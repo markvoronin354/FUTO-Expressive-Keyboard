@@ -196,7 +196,8 @@ android {
     useLibrary 'android.test.mock'
 
     defaultConfig {
-        minSdk 24
+        // 26: required by the Expressive UI module
+        minSdk 26
         targetSdk 35
         versionName getVersionName()
         versionCode getVersionCode()
@@ -448,6 +449,7 @@ dependencies {
     //implementation "androidx.work:work-runtime:$work_version"
 
     implementation project(":voiceinput-shared")
+    implementation project(":expressive")
 
     implementation "com.charleskorn.kaml:kaml:0.61.0"
 

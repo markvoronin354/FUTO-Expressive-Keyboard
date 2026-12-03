@@ -1,0 +1,97 @@
+// Expressive Keyboard UI (MIT, github.com/kotlalipopus/Expressive-Keyboard), hosted by FUTO Keyboard.
+// FUTO's LatinIME is the input method and typing engine; this module provides the Material 3 Expressive
+// UI: keyboard surface, themes and skins, panels, settings screens, plugins and mods.
+plugins {
+    id 'com.android.library'
+    id 'org.jetbrains.kotlin.android'
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
+
+def localProps = new Properties()
+def localPropsFile = rootProject.file('local.properties')
+if (localPropsFile.exists()) {
+    localPropsFile.withInputStream { localProps.load(it) }
+}
+
+android {
+    namespace 'com.expressive.keyboard'
+    compileSdk 35
+    ndkVersion '28.2.13676358'
+
+    defaultConfig {
+        minSdk 26
+        consumerProguardFiles 'consumer-rules.pro'
+
+        // GIF service keys come from local.properties (not in git): KLIPY_API_KEY=… and/or GIPHY_API_KEY=…
+        buildConfigField 'String', 'KLIPY_API_KEY', "\"${localProps.getProperty('KLIPY_API_KEY', '').trim()}\""
+        buildConfigField 'String', 'GIPHY_API_KEY', "\"${localProps.getProperty('GIPHY_API_KEY', '').trim()}\""
+        buildConfigField 'String', 'VERSION_NAME', '"11.3.0-futo"'
+        buildConfigField 'int', 'VERSION_CODE', '42'
+    }
+
+    externalNativeBuild {
+        ndkBuild {
+            // QuickJS for JavaScript mods
+            path file('src/main/jni/Android.mk')
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
+        freeCompilerArgs += ['-opt-in=androidx.compose.material3.ExperimentalMaterial3ExpressiveApi']
+    }
+
+    buildFeatures {
+        compose true
+        buildConfig true
+    }
+
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
+
+    lint {
+        checkReleaseBuilds false
+    }
+}
+
+composeCompiler {
+    enableStrongSkippingMode = true
+}
+
+dependencies {
+    implementation platform('androidx.compose:compose-bom:2025.06.00')
+
+    implementation 'androidx.core:core-ktx:1.13.1'
+    implementation 'androidx.activity:activity-compose:1.9.2'
+    implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.6'
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.8.6'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.6'
+    implementation 'androidx.savedstate:savedstate-ktx:1.2.1'
+
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.ui:ui-graphics'
+    implementation 'androidx.compose.ui:ui-tooling-preview'
+    implementation 'androidx.compose.foundation:foundation'
+    api 'androidx.compose.material3:material3:1.5.0-alpha13'
+    implementation 'androidx.compose.material:material-icons-extended'
+
+    implementation 'androidx.autofill:autofill:1.1.0'
+
+    // AI Fix: Gemini Nano on device (AICore) and Claude with the user's own API key
+    implementation 'com.google.mlkit:genai-proofreading:1.0.0-beta1'
+    implementation 'com.anthropic:anthropic-java:2.34.0'
+
+    implementation 'io.coil-kt:coil-compose:2.6.0'
+    implementation 'io.coil-kt:coil-gif:2.6.0'
+
+    // JavaScript for mods (interpreted)
+    implementation 'org.mozilla:rhino:1.7.15'
+
+    testImplementation 'junit:junit:4.13.2'
+}
