@@ -29,6 +29,7 @@ import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.NinePatchDrawable;
 import android.os.Build;
+import android.os.SystemClock;
 import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.view.View;
@@ -38,10 +39,13 @@ import org.futo.inputmethod.keyboard.internal.KeyVisualAttributes;
 import org.futo.inputmethod.latin.uix.DynamicThemeProvider;
 import org.futo.inputmethod.latin.R;
 import org.futo.inputmethod.latin.common.Constants;
+import org.futo.inputmethod.latin.uix.theme.ExpressiveKeyDrawable;
 import org.futo.inputmethod.latin.uix.theme.KeyDrawingConfiguration;
+import org.futo.inputmethod.latin.uix.theme.KeyPressAnimator;
 import org.futo.inputmethod.latin.uix.theme.KeyOutline;
 import org.futo.inputmethod.latin.utils.TypefaceUtils;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 
@@ -350,6 +354,26 @@ public class KeyboardView extends View {
 
         mInvalidatedKeys.clear();
         mInvalidateAllKeys = false;
+
+        scheduleKeyPressAnimationFrame();
+    }
+
+    // Material 3 Expressive press animation: keys whose spring hasn't settled are redrawn next frame.
+    private final KeyPressAnimator mPressAnimator = new KeyPressAnimator();
+    private boolean mPressAnimationFramePending = false;
+    private final Runnable mPressAnimationFrame = () -> {
+        mPressAnimationFramePending = false;
+        for (final Key key : new ArrayList<>(mPressAnimator.getAnimatingKeys())) {
+            invalidateKey(key);
+        }
+    };
+
+    private void scheduleKeyPressAnimationFrame() {
+        if (mPressAnimationFramePending || mPressAnimator.getAnimatingKeys().isEmpty()) {
+            return;
+        }
+        mPressAnimationFramePending = true;
+        postOnAnimation(mPressAnimationFrame);
     }
 
     private Rect getKeyDrawOffsetAndSize(final Key key, final KeyDrawingConfiguration cfg) {
@@ -433,6 +457,10 @@ public class KeyboardView extends View {
         final Rect bounds = background.getBounds();
         if (bgWidth != bounds.right || bgHeight != bounds.bottom) {
             background.setBounds(0, 0, bgWidth, bgHeight);
+        }
+        if (background instanceof ExpressiveKeyDrawable) {
+            ((ExpressiveKeyDrawable) background).setProgress(
+                    mPressAnimator.progressFor(key, SystemClock.uptimeMillis()));
         }
         canvas.translate(bgX, bgY);
         background.draw(canvas);
@@ -702,6 +730,9 @@ public class KeyboardView extends View {
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        removeCallbacks(mPressAnimationFrame);
+        mPressAnimationFramePending = false;
+        mPressAnimator.reset();
         freeOffscreenBuffer();
     }
 

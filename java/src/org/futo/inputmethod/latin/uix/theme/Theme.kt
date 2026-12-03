@@ -7,7 +7,9 @@ import android.text.TextPaint
 import android.view.View
 import android.view.Window
 import androidx.annotation.ColorInt
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -92,8 +94,9 @@ fun UixThemeWrapper(colorScheme: KeyboardColorScheme, content: @Composable () ->
         LocalCompatEmojiFamily provides emojiFamily,
         LocalCompatEmojiTypeface provides emojiTypeface
     ) {
-        MaterialTheme(
+        MaterialExpressiveTheme(
             colorScheme = colorScheme.base,
+            motionScheme = MotionScheme.expressive(),
             content = content,
         )
     }

@@ -61,6 +61,7 @@ import org.futo.inputmethod.latin.uix.setSetting
 import org.futo.inputmethod.latin.uix.settings.ScreenTitle
 import org.futo.inputmethod.latin.uix.settings.SettingToggleDataStore
 import org.futo.inputmethod.latin.uix.settings.useDataStore
+import org.futo.inputmethod.latin.uix.theme.ExpressiveKeysSetting
 import org.futo.inputmethod.latin.uix.theme.ZipThemes
 import org.futo.inputmethod.latin.uix.theme.ThemeOption
 import org.futo.inputmethod.latin.uix.theme.ThemeOptionKeys
@@ -412,10 +413,17 @@ fun ThemePicker(onDeleteCustomTheme: (String) -> Unit, onCustomTheme: () -> Unit
                 item(span = { GridItemSpan(maxCurrentLineSpan) }) {
                     if(ZipThemes.ThemeFileName.fromSetting(currentTheme) == null) {
                         CompositionLocalProvider(LocalLayoutDirection provides originalDirection) {
-                            SettingToggleDataStore(
-                                title = stringResource(R.string.theme_settings_key_borders),
-                                setting = KeyBordersSetting
-                            )
+                            Column {
+                                SettingToggleDataStore(
+                                    title = stringResource(R.string.theme_settings_expressive_keys),
+                                    subtitle = stringResource(R.string.theme_settings_expressive_keys_subtitle),
+                                    setting = ExpressiveKeysSetting
+                                )
+                                SettingToggleDataStore(
+                                    title = stringResource(R.string.theme_settings_key_borders),
+                                    setting = KeyBordersSetting
+                                )
+                            }
                         }
                     }
                 }
