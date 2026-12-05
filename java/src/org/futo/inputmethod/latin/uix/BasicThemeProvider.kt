@@ -32,7 +32,21 @@ import org.futo.inputmethod.latin.uix.actions.AllActions
 import org.futo.inputmethod.latin.uix.actions.AllActionsMap
 import org.futo.inputmethod.latin.uix.theme.AdvancedThemeMatcher
 import org.futo.inputmethod.latin.uix.theme.ExpressiveKeyDrawable
+import org.futo.inputmethod.latin.uix.theme.AccentShapeSetting
+import org.futo.inputmethod.latin.uix.theme.AnimationSpeedSetting
+import org.futo.inputmethod.latin.uix.theme.KeyPressStyle
+import org.futo.inputmethod.latin.uix.theme.PopupAnimation
+import org.futo.inputmethod.latin.uix.theme.PopupAnimationSetting
+import org.futo.inputmethod.latin.uix.theme.PressAnimation
+import org.futo.inputmethod.latin.uix.theme.PressAnimationSetting
+import org.futo.inputmethod.latin.uix.theme.popupAnimationOf
+import org.futo.inputmethod.latin.uix.theme.pressAnimationOf
 import org.futo.inputmethod.latin.uix.theme.ExpressiveKeysSetting
+import org.futo.inputmethod.latin.uix.theme.ExpressiveShapeDrawable
+import org.futo.inputmethod.latin.uix.theme.ShapeAmount
+import org.futo.inputmethod.latin.uix.theme.ShapeAmountSetting
+import org.futo.inputmethod.latin.uix.theme.accentShapeOf
+import org.futo.inputmethod.latin.uix.theme.shapeAmountOf
 import org.futo.inputmethod.latin.uix.theme.KeyBackground
 import org.futo.inputmethod.latin.uix.theme.KeyboardSkin
 import org.futo.inputmethod.latin.uix.theme.expressiveSkin
@@ -290,6 +304,10 @@ class BasicThemeProvider(val context: Context, val colorScheme: KeyboardColorSch
      */
     val keySkin: KeyboardSkin?
 
+    override val keyPressStyle: KeyPressStyle?
+    override val popupAnimation: PopupAnimation
+    override val animationSpeed: Float
+
     private fun addIcon(iconName: String, drawableIntResId: Int, tint: Int) {
         addIcon(iconName, AppCompatResources.getDrawable(
             context,
@@ -319,6 +337,15 @@ class BasicThemeProvider(val context: Context, val colorScheme: KeyboardColorSch
             else -> null
         }
         val density = context.resources.displayMetrics.density
+
+        animationSpeed = context.getSettingBlocking(AnimationSpeedSetting).coerceIn(0.25f, 3f)
+        popupAnimation = popupAnimationOf(context.getSettingBlocking(PopupAnimationSetting))
+        val pressAnimation = pressAnimationOf(context.getSettingBlocking(PressAnimationSetting))
+        keyPressStyle = when {
+            pressAnimation != PressAnimation.Theme -> KeyPressStyle(pressAnimation.anim!!, animationSpeed)
+            keySkin != null -> KeyPressStyle.forTheme(keySkin, animationSpeed)
+            else -> null
+        }
 
         hintColor = colorScheme.hintColor?.toArgb() ?: colorScheme.onSurfaceVariant.toArgb()
 
@@ -558,10 +585,20 @@ class BasicThemeProvider(val context: Context, val colorScheme: KeyboardColorSch
             if(it is ExpressiveKeyDrawable) it.pinned(0f) else it
         }
 
+        val popupText = keySkin?.popup?.text ?: colorScheme.onKeyboardContainer.toArgb()
+        // "Lots of shapes": the letter preview sits on the accent shape (designs with a fixed popup radius keep it)
+        val shapedPreview = keySkin != null && keySkin.popup.radiusDp == null &&
+                shapeAmountOf(context.getSettingBlocking(ShapeAmountSetting)) == ShapeAmount.Full
+
         keyFeedback = KeyBackground(
-            foregroundColor = colorScheme.onKeyboardContainer.toArgb(),
+            foregroundColor = popupText,
             outlineColor = null,
-            background = if(keySkin != null) {
+            background = if(shapedPreview) {
+                ExpressiveShapeDrawable(
+                    accentShapeOf(context.getSettingBlocking(AccentShapeSetting)),
+                    keySkin.popup.background ?: colorScheme.keyboardPress.toArgb()
+                )
+            } else if(keySkin != null) {
                 skinPopupDrawable(keySkin, colorScheme, density, roundness)
             } else {
                 GradientDrawable(
@@ -573,7 +610,6 @@ class BasicThemeProvider(val context: Context, val colorScheme: KeyboardColorSch
             }
         )
 
-        val popupText = keySkin?.popup?.text ?: colorScheme.onKeyboardContainer.toArgb()
         colors[R.styleable.Keyboard_Key_keyPreviewTextColor] = popupText
         keySkin?.gestureTrail?.let { colors[R.styleable.MainKeyboardView_gestureTrailColor] = it }
 

@@ -12,6 +12,8 @@ import org.futo.inputmethod.keyboard.Keyboard
 import org.futo.inputmethod.keyboard.internal.KeyDrawParams
 import org.futo.inputmethod.latin.uix.theme.KeyBackground
 import org.futo.inputmethod.latin.uix.theme.KeyDrawingConfiguration
+import org.futo.inputmethod.latin.uix.theme.KeyPressStyle
+import org.futo.inputmethod.latin.uix.theme.PopupAnimation
 import org.futo.inputmethod.v2keyboard.Direction
 import org.futo.inputmethod.v2keyboard.KeyVisualStyle
 
@@ -68,6 +70,15 @@ interface DynamicThemeProvider {
 
     fun selectKeyDrawingConfiguration(keyboard: Keyboard?, params: KeyDrawParams, key: Key, layer: Int): KeyDrawingConfiguration?
     fun getPreviewBackground(keyboard: Keyboard?, key: Key): KeyBackground
+
+    /** Whole-key press animation (Expressive); null keeps FUTO's static keys. */
+    val keyPressStyle: KeyPressStyle? get() = null
+
+    /** How key previews appear. */
+    val popupAnimation: PopupAnimation get() = PopupAnimation.Default
+
+    /** Speed multiplier for keyboard animations. */
+    val animationSpeed: Float get() = 1f
 
     companion object {
         @ColorInt

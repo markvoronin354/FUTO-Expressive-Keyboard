@@ -162,11 +162,6 @@ class ExpressiveKeyDrawable(
         val h = rect.height()
         rect.set(0f, 0f, w, h)
 
-        if (look.pressScale != 1f && p != 0f) {
-            val s = 1f + (look.pressScale - 1f) * p
-            canvas.scale(s, s, w / 2f, h / 2f)
-        }
-
         val m = min(w, h)
         val r = cornerRadius(m, p)
         path.reset()
@@ -508,7 +503,14 @@ class KeyPressAnimator {
     /** Keys whose animation has not settled yet; they need another frame. */
     val animatingKeys: Set<Key> get() = animating
 
-    fun progressFor(key: Key, now: Long = SystemClock.uptimeMillis()): Float {
+    @JvmOverloads
+    fun progressFor(
+        key: Key,
+        now: Long = SystemClock.uptimeMillis(),
+        pressStiffness: Float = PRESS_STIFFNESS,
+        releaseStiffness: Float = RELEASE_STIFFNESS,
+        releaseDamping: Float = RELEASE_DAMPING,
+    ): Float {
         val pressed = key.pressed
         val s = states[key] ?: State(pressed, if (pressed) 1f else 0f, now, if (pressed) 1f else 0f).also {
             states[key] = it
@@ -523,9 +525,9 @@ class KeyPressAnimator {
         val target = if (pressed) 1f else 0f
         val t = (now - s.start) / 1000f
         val value = if (pressed) {
-            spring(s.from, target, t, stiffness = PRESS_STIFFNESS, dampingRatio = 1f)
+            spring(s.from, target, t, stiffness = pressStiffness, dampingRatio = 1f)
         } else {
-            spring(s.from, target, t, stiffness = RELEASE_STIFFNESS, dampingRatio = RELEASE_DAMPING)
+            spring(s.from, target, t, stiffness = releaseStiffness, dampingRatio = releaseDamping)
         }
 
         val settled = abs(value - target) < 0.004f && t > 0.03f

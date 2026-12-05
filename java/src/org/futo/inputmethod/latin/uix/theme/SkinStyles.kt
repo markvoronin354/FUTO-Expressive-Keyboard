@@ -61,7 +61,13 @@ fun expressiveSkin(scheme: KeyboardColorScheme, keyBorders: Boolean): KeyboardSk
             text = onPrimary, pressedText = scheme.onPrimaryContainer.toArgb()
         ),
         shiftText = null,
-        popup = PopupLook(radiusDp = null, pressedBackground = primary, pressedText = onPrimary),
+        popup = PopupLook(
+            radiusDp = null,
+            background = scheme.primaryContainer.toArgb(),
+            text = scheme.onPrimaryContainer.toArgb(),
+            pressedBackground = primary,
+            pressedText = onPrimary
+        ),
     )
 }
 

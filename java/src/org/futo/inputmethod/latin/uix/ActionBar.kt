@@ -7,8 +7,17 @@ import android.util.Log
 import android.view.View
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.asComposePath
+import androidx.compose.ui.graphics.drawscope.rotate
+import org.futo.inputmethod.latin.uix.theme.accentShapeOrNull
+import org.futo.inputmethod.latin.uix.theme.buildShapePath
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -567,25 +576,41 @@ fun LazyItemScope.ActionItem(idx: Int, action: Action, onSelect: (Action) -> Uni
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ActionItemSmall(action: Action, onSelect: (Action) -> Unit, onLongSelect: (Action) -> Unit) {
-    val bgCol = LocalKeyboardScheme.current.keyboardContainer
-    val fgCol = LocalKeyboardScheme.current.onKeyboardContainer
+    val accentShape = accentShapeOrNull()
+    val bgCol = if(accentShape != null) LocalKeyboardScheme.current.primaryContainer else LocalKeyboardScheme.current.keyboardContainer
+    val fgCol = if(accentShape != null) LocalKeyboardScheme.current.onPrimaryContainer else LocalKeyboardScheme.current.onKeyboardContainer
 
     val circleRadius = with(LocalDensity.current) {
         16.dp.toPx()
     }
 
+    // Expressive cookie button: squishes and turns a little when pressed
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(if(pressed) 0.86f else 1f, spring(dampingRatio = 0.45f, stiffness = 600f), label = "accentScale")
+    val pressTurn by animateFloatAsState(if(pressed) 25f else 0f, spring(dampingRatio = 0.6f, stiffness = 300f), label = "accentTurn")
+
     Box(modifier = Modifier
         .width(42.dp)
         .fillMaxHeight()
         .drawBehind {
-            drawCircle(
-                color = bgCol,
-                radius = circleRadius,
-                style = Fill
-            )
+            if(accentShape != null) {
+                val path = buildShapePath(accentShape, center.x, center.y, circleRadius * pressScale).asComposePath()
+                rotate(pressTurn, center) { drawPath(path, bgCol) }
+            } else {
+                drawCircle(
+                    color = bgCol,
+                    radius = circleRadius,
+                    style = Fill
+                )
+            }
         }
         .clip(CircleShape)
-        .combinedClickable(onLongClick = action.altPressImpl?.let { { onLongSelect(action) } }) {
+        .combinedClickable(
+            interactionSource = interaction,
+            indication = if(accentShape != null) null else LocalIndication.current,
+            onLongClick = action.altPressImpl?.let { { onLongSelect(action) } }
+        ) {
             onSelect(
                 action
             )
@@ -701,31 +726,43 @@ fun ActionItems(onSelect: (Action) -> Unit, onLongSelect: (Action) -> Unit) {
 
 @Composable
 fun ExpandActionsButton(isActionsOpen: Boolean, onClick: () -> Unit) {
-    val bgCol = LocalKeyboardScheme.current.keyboardContainer
-    val fgCol = LocalKeyboardScheme.current.onKeyboardContainer
+    val accentShape = accentShapeOrNull()
+    val bgCol = if(accentShape != null) LocalKeyboardScheme.current.primaryContainer else LocalKeyboardScheme.current.keyboardContainer
+    val fgCol = if(accentShape != null) LocalKeyboardScheme.current.onPrimaryContainer else LocalKeyboardScheme.current.onKeyboardContainer
 
     val circleRadius = with(LocalDensity.current) {
         16.dp.toPx()
     }
 
+    // Expressive menu button: the shape squishes and turns when pressed, and spins when the actions open
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(if(pressed) 0.86f else 1f, spring(dampingRatio = 0.45f, stiffness = 600f), label = "menuScale")
+    val pressTurn by animateFloatAsState(if(pressed) 25f else 0f, spring(dampingRatio = 0.6f, stiffness = 300f), label = "menuTurn")
+    val openTurn by animateFloatAsState(
+        if (isActionsOpen) -90.0f else 0.0f,
+        if(accentShape != null) spring(dampingRatio = 0.6f, stiffness = 400f) else snap(),
+        label = "menuOpen"
+    )
+
     IconButton(
         onClick = onClick,
+        interactionSource = interaction,
         modifier = Modifier
             .width(42.dp)
-            .rotate(
-                if (isActionsOpen) {
-                    -90.0f
-                } else {
-                    0.0f
-                }
-            )
+            .rotate(openTurn)
             .fillMaxHeight()
             .drawBehind {
-                drawCircle(
-                    color = bgCol,
-                    radius = circleRadius,
-                    style = Fill
-                )
+                if(accentShape != null) {
+                    val path = buildShapePath(accentShape, center.x, center.y, circleRadius * pressScale).asComposePath()
+                    rotate(pressTurn, center) { drawPath(path, bgCol) }
+                } else {
+                    drawCircle(
+                        color = bgCol,
+                        radius = circleRadius,
+                        style = Fill
+                    )
+                }
             },
 
         colors = IconButtonDefaults.iconButtonColors(contentColor = fgCol)

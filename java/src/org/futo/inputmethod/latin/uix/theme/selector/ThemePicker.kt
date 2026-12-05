@@ -61,7 +61,23 @@ import org.futo.inputmethod.latin.uix.setSetting
 import org.futo.inputmethod.latin.uix.settings.ScreenTitle
 import org.futo.inputmethod.latin.uix.settings.SettingToggleDataStore
 import org.futo.inputmethod.latin.uix.settings.useDataStore
+import org.futo.inputmethod.latin.uix.theme.AccentShapeSetting
 import org.futo.inputmethod.latin.uix.theme.ExpressiveKeysSetting
+import org.futo.inputmethod.latin.uix.theme.ExpressiveShape
+import org.futo.inputmethod.latin.uix.theme.ShapeAmount
+import org.futo.inputmethod.latin.uix.theme.ShapeAmountSetting
+import org.futo.inputmethod.latin.uix.theme.accentShapeOf
+import org.futo.inputmethod.latin.uix.theme.expressiveShapeBackground
+import org.futo.inputmethod.latin.uix.theme.shapeAmountOf
+import org.futo.inputmethod.latin.uix.settings.SettingRadio
+import org.futo.inputmethod.latin.uix.settings.SettingSliderForDataStoreItem
+import org.futo.inputmethod.latin.uix.theme.AnimationSpeedSetting
+import org.futo.inputmethod.latin.uix.theme.PopupAnimation
+import org.futo.inputmethod.latin.uix.theme.PopupAnimationSetting
+import org.futo.inputmethod.latin.uix.theme.PressAnimation
+import org.futo.inputmethod.latin.uix.theme.PressAnimationSetting
+import kotlin.math.roundToInt
+import androidx.compose.foundation.layout.FlowRow
 import org.futo.inputmethod.latin.uix.theme.ZipThemes
 import org.futo.inputmethod.latin.uix.theme.ThemeOption
 import org.futo.inputmethod.latin.uix.theme.ThemeOptionKeys
@@ -448,6 +464,80 @@ fun ThemePicker(onDeleteCustomTheme: (String) -> Unit, onCustomTheme: () -> Unit
                         }
                     }
                 }
+
+                item(span = { GridItemSpan(maxCurrentLineSpan) }) {
+                    CompositionLocalProvider(LocalLayoutDirection provides originalDirection) {
+                        if(!isInspecting) {
+                            Column {
+                                ShapeSettings()
+                                AnimationSettings()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Key press animation, key popup animation and animation speed. */
+@Composable
+private fun AnimationSettings() {
+    SettingRadio(
+        title = stringResource(R.string.theme_settings_press_animation),
+        options = PressAnimation.entries.map { it.name },
+        optionNames = PressAnimation.entries.map { stringResource(it.title) },
+        setting = useDataStore(PressAnimationSetting),
+    )
+    SettingRadio(
+        title = stringResource(R.string.theme_settings_popup_animation),
+        options = PopupAnimation.entries.map { it.name },
+        optionNames = PopupAnimation.entries.map { stringResource(it.title) },
+        setting = useDataStore(PopupAnimationSetting),
+    )
+    SettingSliderForDataStoreItem(
+        title = stringResource(R.string.theme_settings_animation_speed),
+        item = useDataStore(AnimationSpeedSetting),
+        default = AnimationSpeedSetting.default,
+        range = 0.5f..2.0f,
+        transform = { (it * 10f).roundToInt() / 10f },
+        indicator = { "${it}×" },
+    )
+}
+
+/** "Shapes": how many Material 3 Expressive shapes to use, and which shape accents use. */
+@Composable
+private fun ShapeSettings() {
+    val amount = useDataStore(ShapeAmountSetting)
+    val accent = useDataStore(AccentShapeSetting)
+
+    SettingRadio(
+        title = stringResource(R.string.theme_settings_shapes),
+        options = ShapeAmount.entries.map { it.name },
+        optionNames = ShapeAmount.entries.map { stringResource(it.title) },
+        setting = amount,
+    )
+
+    if(shapeAmountOf(amount.value) != ShapeAmount.None) {
+        ScreenTitle(stringResource(R.string.theme_settings_accent_shape), showBack = false)
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            ExpressiveShape.entries.forEach { shape ->
+                val selected = accentShapeOf(accent.value) == shape
+                Box(
+                    Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { accent.setValue(shape.name) }
+                        .padding(4.dp)
+                        .expressiveShapeBackground(
+                            shape,
+                            if(selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer
+                        )
+                )
             }
         }
     }

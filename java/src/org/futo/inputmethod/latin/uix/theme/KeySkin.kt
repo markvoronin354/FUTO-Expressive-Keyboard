@@ -110,7 +110,7 @@ data class KeyLook(
     /** Fully rounded ends, regardless of radius settings. */
     val pill: Boolean = false,
     val glass: GlassLook? = null,
-    /** Size of the key plate when fully pressed (1 = no change). */
+    /** Size of the whole key when fully pressed, used by the "From the design" press animation (1 = default). */
     val pressScale: Float = 1f,
     /** Whether the key reads as dark (affects glass/neumorph highlights); null = from the fill's luminance. */
     val dark: Boolean? = null,

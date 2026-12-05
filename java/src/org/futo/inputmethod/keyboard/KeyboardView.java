@@ -42,6 +42,7 @@ import org.futo.inputmethod.latin.common.Constants;
 import org.futo.inputmethod.latin.uix.theme.ExpressiveKeyDrawable;
 import org.futo.inputmethod.latin.uix.theme.KeyDrawingConfiguration;
 import org.futo.inputmethod.latin.uix.theme.KeyPressAnimator;
+import org.futo.inputmethod.latin.uix.theme.KeyPressStyle;
 import org.futo.inputmethod.latin.uix.theme.KeyOutline;
 import org.futo.inputmethod.latin.utils.TypefaceUtils;
 
@@ -419,10 +420,30 @@ public class KeyboardView extends View {
         if (kdc == null) return;
 
         final Rect drawOffsetAndSize = getKeyDrawOffsetAndSize(key, kdc);
+        final int saveCount = canvas.save();
         canvas.translate(drawOffsetAndSize.left, drawOffsetAndSize.top);
 
-
         final Drawable background = kdc.getBackground();
+
+        // Material 3 Expressive press animation: spring progress for the key, applied to the whole key
+        final KeyPressStyle pressStyle = mDrawableProvider.getKeyPressStyle();
+        mCurrentKeyPress = 0f;
+        if (pressStyle != null || background instanceof ExpressiveKeyDrawable) {
+            mCurrentKeyPress = pressStyle != null
+                    ? mPressAnimator.progressFor(key, SystemClock.uptimeMillis(),
+                            pressStyle.getPressStiffness(), pressStyle.getReleaseStiffness(),
+                            pressStyle.getReleaseDamping())
+                    : mPressAnimator.progressFor(key, SystemClock.uptimeMillis());
+        }
+        if (pressStyle != null && mCurrentKeyPress != 0f) {
+            final float alpha = pressStyle.apply(canvas, drawOffsetAndSize.right,
+                    drawOffsetAndSize.bottom, mCurrentKeyPress, getResources().getDisplayMetrics().density);
+            if (alpha < 1f) {
+                canvas.saveLayerAlpha(0f, 0f, drawOffsetAndSize.right, drawOffsetAndSize.bottom,
+                        Math.round(alpha * 255));
+            }
+        }
+
         if (background != null) {
             onDrawKeyBackground(key, canvas, background, drawOffsetAndSize.right, drawOffsetAndSize.bottom);
         }
@@ -431,8 +452,11 @@ public class KeyboardView extends View {
             onDrawKeyTopVisuals(key, canvas, paint, params, kdc, drawOffsetAndSize.right, drawOffsetAndSize.bottom);
         }
 
-        canvas.translate(-drawOffsetAndSize.left, -drawOffsetAndSize.top);
+        canvas.restoreToCount(saveCount);
     }
+
+    /** Press progress of the key being drawn (set in onDrawKey). */
+    private float mCurrentKeyPress = 0f;
 
     // Draw key background.
     protected void onDrawKeyBackground(@Nonnull final Key key, @Nonnull final Canvas canvas,
@@ -459,8 +483,7 @@ public class KeyboardView extends View {
             background.setBounds(0, 0, bgWidth, bgHeight);
         }
         if (background instanceof ExpressiveKeyDrawable) {
-            ((ExpressiveKeyDrawable) background).setProgress(
-                    mPressAnimator.progressFor(key, SystemClock.uptimeMillis()));
+            ((ExpressiveKeyDrawable) background).setProgress(mCurrentKeyPress);
         }
         canvas.translate(bgX, bgY);
         background.draw(canvas);

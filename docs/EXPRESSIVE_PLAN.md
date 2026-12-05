@@ -116,11 +116,21 @@ To do:
       `ExpressiveKeyDrawable` (or add sibling drawables): gradients, outline/border, drop shadow, bevel
       (neumorph light+shadow), glow, glass (translucent fill, highlight, rim), pattern tiles. Carry
       the options through `AdvancedThemeOptions` so presets and custom themes can use them.
-- [ ] **1.3 Shape amount + MaterialShapes accents.** Source: `EK:ExpressiveShapes.kt`
+- [x] **1.3 Shape amount + MaterialShapes accents.** Done: `uix/theme/ExpressiveShapes.kt` (15 accent
+      MaterialShapes, `ShapeAmountSetting` Full/Accents/None, `AccentShapeSetting`, path builder, Compose
+      shape/background, `ExpressiveShapeDrawable`). Applied to the action bar's expand-actions and
+      more-actions buttons (cookie button: squish + turn on press, spin on open) and, with "Lots of shapes",
+      the key preview background. Settings on the theme page. Follow-up: emoji/clipboard tiles in phase 3.
+      Source: `EK:ExpressiveShapes.kt`
       (`ExpressiveShapePreset`, `WavySpec`, `ShapeAmount`, `buildWavyPath`, `WavyShape`). Target:
       `uix/theme/` shapes file; setting FULL/ACCENTS/NONE; apply to accent surfaces (action bar
       buttons, key popups, emoji/clipboard tiles, the Enter key when FULL).
-- [ ] **1.4 Press/popup animation styles.** Source: `EK:Animations.kt` (`Anims`), popup styles in
+- [x] **1.4 Press/popup animation styles.** Done: `uix/theme/KeyAnimations.kt` (11 press animations +
+      "From the design", popup Pop/Zoom/Slide/Fade/None/Classic, animation speed). Press animation
+      transforms the whole key (plate + label) in `KeyboardView.onDrawKey` with per-style springs; popup
+      style hooked into `KeyPreviewDrawParams.createShowUpAnimator`. Not yet: custom user animations
+      (EK lets users build/import their own).
+      Source: `EK:Animations.kt` (`Anims`), popup styles in
       `EK:KeyView.kt` (`PopupLayer`: POP/ZOOM/SLIDE/FADE, SHAPE/CIRCLE). Target: `KeyPressAnimator`
       (style + speed settings: morph, scale, jelly) and FUTO's key preview
       (`keyboard/internal/KeyPreviewView.java`, preview drawing in `MainKeyboardView`).
@@ -222,6 +232,7 @@ The largest and most self-contained phase; only start once 1–5 are solid.
 
 Newest first. One line per landed step: date, commit, what changed.
 
+- 2026-12-05: 1.3 + 1.4 done: shape amount + accent shapes; press/popup animations and speed.
 - 2026-12-05: 1.1 + 1.2 done: key skins (materials, fills, borders, shadows, glow) and 9 design presets.
   Also: `build.gradle` git version lookups switched to `providers.exec` (Gradle 9 removed `Project.exec`).
 - 2026-12-05: phase 0 done: `:expressive` module removed, minSdk back to 24.

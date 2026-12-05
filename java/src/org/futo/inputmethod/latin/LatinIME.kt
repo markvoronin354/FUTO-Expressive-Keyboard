@@ -69,7 +69,12 @@ import org.futo.inputmethod.latin.uix.DynamicThemeProviderOwner
 import org.futo.inputmethod.latin.uix.EmojiTracker.useEmoji
 import org.futo.inputmethod.latin.uix.HiddenKeysSetting
 import org.futo.inputmethod.latin.uix.KeyBordersSetting
+import org.futo.inputmethod.latin.uix.theme.AccentShapeSetting
+import org.futo.inputmethod.latin.uix.theme.AnimationSpeedSetting
+import org.futo.inputmethod.latin.uix.theme.PopupAnimationSetting
+import org.futo.inputmethod.latin.uix.theme.PressAnimationSetting
 import org.futo.inputmethod.latin.uix.theme.ExpressiveKeysSetting
+import org.futo.inputmethod.latin.uix.theme.ShapeAmountSetting
 import org.futo.inputmethod.latin.uix.KeyHintsSetting
 import org.futo.inputmethod.latin.uix.KeyboardColorScheme
 import org.futo.inputmethod.latin.uix.SUGGESTION_BLACKLIST
@@ -425,12 +430,19 @@ class LatinIME : InputMethodServiceCompose(), LatinIMELegacy.SuggestionStripCont
         }
 
         launchJob {
-            combine(
-                getSettingFlow(HiddenKeysSetting),
-                getSettingFlow(KeyBordersSetting),
-                getSettingFlow(KeyHintsSetting),
-                getSettingFlow(ExpressiveKeysSetting)
-            ) { a, b, c, d -> listOf(a, b, c, d) }.collect {
+            combine<Any, List<Any>>(
+                listOf(
+                    getSettingFlow(HiddenKeysSetting),
+                    getSettingFlow(KeyBordersSetting),
+                    getSettingFlow(KeyHintsSetting),
+                    getSettingFlow(ExpressiveKeysSetting),
+                    getSettingFlow(ShapeAmountSetting),
+                    getSettingFlow(AccentShapeSetting),
+                    getSettingFlow(PressAnimationSetting),
+                    getSettingFlow(PopupAnimationSetting),
+                    getSettingFlow(AnimationSpeedSetting),
+                )
+            ) { it.toList() }.collect {
                     drawableProvider?.let { provider ->
                         if(provider is BasicThemeProvider) {
                             activeThemeOption?.obtainColors?.let { f ->

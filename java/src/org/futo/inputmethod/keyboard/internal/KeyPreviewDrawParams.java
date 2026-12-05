@@ -27,6 +27,7 @@ import android.view.animation.AccelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
 
 import org.futo.inputmethod.latin.uix.DynamicThemeProvider;
+import org.futo.inputmethod.latin.uix.theme.KeyAnimationsKt;
 import org.futo.inputmethod.latin.R;
 
 public final class KeyPreviewDrawParams {
@@ -145,6 +146,17 @@ public final class KeyPreviewDrawParams {
             new DecelerateInterpolator();
 
     public Animator createShowUpAnimator(final View target) {
+        // Material 3 Expressive popup styles (pop, zoom, slide, fade), when chosen in theme settings
+        try {
+            final DynamicThemeProvider provider = DynamicThemeProvider.obtainFromContext(target.getContext());
+            final Animator expressive = KeyAnimationsKt.createPopupShowUpAnimator(
+                    target, provider.getPopupAnimation(), provider.getAnimationSpeed());
+            if (expressive != null) {
+                return expressive;
+            }
+        } catch (final IllegalArgumentException e) {
+            // No theme provider for this context: keep the default animation
+        }
         if (mHasCustomAnimationParams) {
             final ObjectAnimator scaleXAnimator = ObjectAnimator.ofFloat(
                     target, View.SCALE_X, mShowUpStartXScale,
