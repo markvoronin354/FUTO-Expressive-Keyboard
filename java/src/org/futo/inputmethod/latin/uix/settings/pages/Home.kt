@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -13,10 +16,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
@@ -194,15 +197,20 @@ fun HomeScreen(navController: NavHostController = rememberNavController()) {
                 .fillMaxWidth()
                 .verticalScroll(scrollState)
         ) {
-            Spacer(modifier = Modifier.height(24.dp))
-            Row(Modifier.padding(16.dp)) {
-                Text(stringResource(R.string.english_ime_settings), style = Typography.Heading.Medium, modifier = Modifier
-                    .align(CenterVertically)
-                    .weight(1.0f))
+            Spacer(modifier = Modifier.height(16.dp))
+            Row(Modifier.padding(start = 24.dp, end = 16.dp, top = 8.dp, bottom = 12.dp)) {
+                Text(
+                    stringResource(R.string.english_ime_settings),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier
+                        .align(CenterVertically)
+                        .weight(1.0f)
+                )
 
                 Spacer(Modifier.width(4.dp))
 
-                IconButton(onClick = {
+                FilledTonalIconButton(onClick = {
                     navController.navigate("search")
                 }) {
                     Icon(Icons.Default.Search, contentDescription = stringResource(
@@ -237,15 +245,19 @@ fun HomeScreen(navController: NavHostController = rememberNavController()) {
             )
             Spacer(modifier = Modifier.height(32.dp))
         }
-        TextButton(onClick = {
-            val intent = Intent()
-            intent.setClass(context, TextEditPopupActivity::class.java)
-            intent.setFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            )
-            context.startActivity(intent)
-        }, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.settings_try_typing_here), color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f), modifier = Modifier.fillMaxWidth())
+        FilledTonalButton(
+            onClick = {
+                val intent = Intent()
+                intent.setClass(context, TextEditPopupActivity::class.java)
+                intent.setFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                )
+                context.startActivity(intent)
+            },
+            shape = RoundedCornerShape(28.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).heightIn(min = 56.dp)
+        ) {
+            Text(stringResource(R.string.settings_try_typing_here), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         }
     }
 }

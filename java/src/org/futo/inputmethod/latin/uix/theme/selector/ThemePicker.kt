@@ -58,7 +58,16 @@ import org.futo.inputmethod.latin.uix.THEME_KEY
 import org.futo.inputmethod.latin.uix.actions.BugInfo
 import org.futo.inputmethod.latin.uix.actions.BugViewerState
 import org.futo.inputmethod.latin.uix.setSetting
+import androidx.annotation.StringRes
+import org.futo.inputmethod.latin.uix.LocalNavController
+import org.futo.inputmethod.latin.uix.settings.BottomSpacer
+import org.futo.inputmethod.latin.uix.settings.NavigationItem
+import org.futo.inputmethod.latin.uix.settings.NavigationItemStyle
 import org.futo.inputmethod.latin.uix.settings.ScreenTitle
+import org.futo.inputmethod.latin.uix.settings.ScrollableList
+import org.futo.inputmethod.latin.uix.settings.SettingsGroup
+import org.futo.inputmethod.latin.uix.settings.UserSettingsMenu
+import org.futo.inputmethod.latin.uix.settings.userSettingNavigationItem
 import org.futo.inputmethod.latin.uix.settings.SettingToggleDataStore
 import org.futo.inputmethod.latin.uix.settings.useDataStore
 import org.futo.inputmethod.latin.uix.theme.AccentShapeSetting
@@ -472,7 +481,7 @@ fun ThemePicker(onDeleteCustomTheme: (String) -> Unit, onCustomTheme: () -> Unit
                 item(span = { GridItemSpan(maxCurrentLineSpan) }) {
                     if(ZipThemes.ThemeFileName.fromSetting(currentTheme) == null) {
                         CompositionLocalProvider(LocalLayoutDirection provides originalDirection) {
-                            Column {
+                            SettingsGroup {
                                 SettingToggleDataStore(
                                     title = stringResource(R.string.theme_settings_expressive_keys),
                                     subtitle = stringResource(R.string.theme_settings_expressive_keys_subtitle),
@@ -490,11 +499,37 @@ fun ThemePicker(onDeleteCustomTheme: (String) -> Unit, onCustomTheme: () -> Unit
                 item(span = { GridItemSpan(maxCurrentLineSpan) }) {
                     CompositionLocalProvider(LocalLayoutDirection provides originalDirection) {
                         if(!isInspecting) {
-                            Column {
-                                ShapeSettings()
-                                PhotoSettings()
-                                FontSettings()
-                                AnimationSettings()
+                            val navController = LocalNavController.current
+                            ScreenTitle(stringResource(R.string.theme_settings_customize))
+                            SettingsGroup {
+                                NavigationItem(
+                                    title = stringResource(R.string.theme_settings_shapes),
+                                    subtitle = stringResource(R.string.theme_settings_shapes_summary),
+                                    style = NavigationItemStyle.HomePrimary,
+                                    icon = painterResource(R.drawable.circle),
+                                    navigate = { navController?.navigate("themeShapes") }
+                                )
+                                NavigationItem(
+                                    title = stringResource(R.string.theme_settings_photo),
+                                    subtitle = stringResource(R.string.theme_settings_photo_summary),
+                                    style = NavigationItemStyle.HomeSecondary,
+                                    icon = painterResource(R.drawable.image),
+                                    navigate = { navController?.navigate("themePhoto") }
+                                )
+                                NavigationItem(
+                                    title = stringResource(R.string.theme_settings_font),
+                                    subtitle = stringResource(R.string.theme_settings_font_summary),
+                                    style = NavigationItemStyle.HomeTertiary,
+                                    icon = painterResource(R.drawable.edit_text),
+                                    navigate = { navController?.navigate("themeFont") }
+                                )
+                                NavigationItem(
+                                    title = stringResource(R.string.theme_settings_animations),
+                                    subtitle = stringResource(R.string.theme_settings_animations_summary),
+                                    style = NavigationItemStyle.HomePrimary,
+                                    icon = painterResource(R.drawable.swipe_icon),
+                                    navigate = { navController?.navigate("themeAnimations") }
+                                )
                             }
                         }
                     }
@@ -503,6 +538,58 @@ fun ThemePicker(onDeleteCustomTheme: (String) -> Unit, onCustomTheme: () -> Unit
         }
     }
 }
+
+/** Not shown as a page of its own: it makes the four customization pages show up in settings search. */
+val ThemeCustomizeMenu = UserSettingsMenu(
+    title = R.string.theme_settings_customize,
+    navPath = "themeCustomize", registerNavPath = false,
+    settings = listOf(
+        userSettingNavigationItem(
+            title = R.string.theme_settings_shapes,
+            subtitle = R.string.theme_settings_shapes_summary,
+            style = NavigationItemStyle.HomePrimary,
+            navigateTo = "themeShapes",
+            icon = R.drawable.circle
+        ),
+        userSettingNavigationItem(
+            title = R.string.theme_settings_photo,
+            subtitle = R.string.theme_settings_photo_summary,
+            style = NavigationItemStyle.HomeSecondary,
+            navigateTo = "themePhoto",
+            icon = R.drawable.image
+        ),
+        userSettingNavigationItem(
+            title = R.string.theme_settings_font,
+            subtitle = R.string.theme_settings_font_summary,
+            style = NavigationItemStyle.HomeTertiary,
+            navigateTo = "themeFont",
+            icon = R.drawable.edit_text
+        ),
+        userSettingNavigationItem(
+            title = R.string.theme_settings_animations,
+            subtitle = R.string.theme_settings_animations_summary,
+            style = NavigationItemStyle.HomePrimary,
+            navigateTo = "themeAnimations",
+            icon = R.drawable.swipe_icon
+        ),
+    )
+)
+
+@Composable
+private fun ThemeSubPage(@StringRes title: Int, content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        ScreenTitle(stringResource(title), showBack = true)
+        ScrollableList(Modifier.weight(1.0f)) {
+            content()
+            BottomSpacer()
+        }
+    }
+}
+
+@Composable fun ThemeShapesScreen() = ThemeSubPage(R.string.theme_settings_shapes) { ShapeSettings() }
+@Composable fun ThemePhotoScreen() = ThemeSubPage(R.string.theme_settings_photo) { PhotoSettings() }
+@Composable fun ThemeFontScreen() = ThemeSubPage(R.string.theme_settings_font) { FontSettings() }
+@Composable fun ThemeAnimationsScreen() = ThemeSubPage(R.string.theme_settings_animations) { AnimationSettings() }
 
 /** A photo behind the keys (any theme), with dim, blur, fit, zoom, position and key opacity. */
 @Composable

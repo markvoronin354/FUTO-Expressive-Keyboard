@@ -6,6 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import org.futo.inputmethod.latin.uix.setSetting
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -36,7 +39,13 @@ fun SetupOrMain(inputMethodEnabled: Boolean, inputMethodSelected: Boolean, doubl
     } else if (!inputMethodSelected) {
         SetupChangeDefaultIME(doublePackage)
     } else {
-        main()
+        val lookDone = useDataStoreValue(LOOK_ONBOARDING_DONE)
+        val scope = rememberCoroutineScope()
+        if (!lookDone) {
+            LookOnboarding { scope.launch { context.setSetting(LOOK_ONBOARDING_DONE, true) } }
+        } else {
+            main()
+        }
     }
 }
 

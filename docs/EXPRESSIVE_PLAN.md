@@ -222,15 +222,25 @@ in this phase.
 
 ## Phase 5: settings app and first-run setup
 
-- [ ] **5.1 Restyle settings.** Source: `EK:SettingsComponents.kt`, `EK:SettingsAppearance.kt`,
+- [x] **5.1 Restyle settings.** Done: new `uix/settings/ExpressiveSettings.kt` (`SettingsGroup`, `SettingsCard` with
+      corner swell on press, `ShapeBadge` with the user's accent shape, theme-derived card color).
+      `Components.kt`: large header with tonal back button / small section labels, `SettingItem` as cards,
+      switch with check thumb, slider with value pill, radio groups, `NavigationItem` shape badges,
+      collapsible sections, pill text field, tip cards. `UserSettingsMenu.render` groups consecutive
+      settings. Springy page transitions in `SettingsNavigator`, restyled Home. The theme page's
+      Shapes / Photo / Font / Animations sections moved onto their own pages. Source: `EK:SettingsComponents.kt`, `EK:SettingsAppearance.kt`,
       `EK:MainActivity.kt` layout. Target: `uix/settings/Components.kt` and pages in
       `uix/settings/pages/`. Expressive components, FUTO's navigation and settings.
-- [ ] **5.2 First-run setup.** Source: `EK:Onboarding.kt`, `EK:NewFeatures.kt`. Target: FUTO's
+- [x] **5.2 First-run setup.** Done as a one-time "Make it yours" step (`uix/settings/LookOnboarding.kt`,
+      hooked into `SetupOrMain`): pick a design and shape amount. Existing installs see it once too.
+      Source: `EK:Onboarding.kt`, `EK:NewFeatures.kt`. Target: FUTO's
       setup flow on the settings home (`uix/settings/pages/Home.kt` and the setup screens). Pick a
       design, shape amount and features to keep.
-- [ ] **5.3 Search and backup.** FUTO has settings search (`pages/Search.kt`) and export
+- [x] **5.3 Search and backup.** Done: `ThemeCustomizeMenu` makes the new pages searchable; the exporter
+      writes the whole DataStore so new settings are included. Not exported: the photo and custom font
+      files in `filesDir`. FUTO has settings search (`pages/Search.kt`) and export
       (`uix/SettingsExporter.kt`); make sure every new setting is included in both.
-- [ ] **5.4 Credits.** Add Expressive Keyboard (MIT) to `pages/Credits.kt`.
+- [x] **5.4 Credits.** Done (Expressive Keyboard MIT and Pixelify Sans OFL in `ThirdPartyList.kt`). Add Expressive Keyboard (MIT) to `pages/Credits.kt`.
 
 ## Phase 6 (optional): plugins, mods, advanced graphics
 
@@ -256,6 +266,7 @@ The largest and most self-contained phase; only start once 1–5 are solid.
 
 Newest first. One line per landed step: date, commit, what changed.
 
+- 2026-12-05: phase 5 done (5.1-5.4): Expressive settings app look, theme subpages, first-run look step, credits.
 - 2026-12-05: phase 2 done (2.1–2.3): expressive header chips/pill toolbar/menu morph + photo transparency; QuickClip collapsed paste button, password masking & live clipboard sync; TextEditAction Home/End/Select All/Cut & select-mode auto-clear.
 - 2026-12-05: 1.5 + 1.6 done (phase 1 complete): key fonts + letter weight; photo behind keys + key opacity.
 - 2026-12-05: 1.3 + 1.4 done: shape amount + accent shapes; press/popup animations and speed.

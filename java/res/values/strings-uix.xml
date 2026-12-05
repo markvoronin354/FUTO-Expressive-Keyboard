@@ -511,6 +511,16 @@
     <string name="theme_settings_expressive_keys">Expressive keys</string>
     <string name="theme_settings_expressive_keys_subtitle">Material 3 Expressive colors, and keys that change shape when pressed</string>
     <string name="theme_settings_designs">Designs</string>
+    <string name="theme_settings_customize">Customize</string>
+    <string name="look_onboarding_title">Make it yours</string>
+    <string name="look_onboarding_body">Pick a design and how many shapes you want. You can change all of this later in Theme settings.</string>
+    <string name="look_onboarding_continue">Continue</string>
+    <string name="look_onboarding_skip">Keep the defaults</string>
+    <string name="theme_settings_animations">Animations</string>
+    <string name="theme_settings_shapes_summary">How many shapes to use and which accent shape</string>
+    <string name="theme_settings_photo_summary">A picture of your own behind the keys</string>
+    <string name="theme_settings_font_summary">Typeface and letter weight</string>
+    <string name="theme_settings_animations_summary">Key press and popup motion, and speed</string>
     <string name="theme_settings_shapes">Shapes</string>
     <string name="theme_settings_shapes_full">Lots of shapes</string>
     <string name="theme_settings_shapes_accents">Accents only</string>

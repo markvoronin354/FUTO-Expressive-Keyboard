@@ -21,6 +21,20 @@ val ThirdPartyList: List<ThirdPartyItem> = listOf(
         License.Apache2
     ),
     TP(
+        "Expressive Keyboard",
+        "Material 3 Expressive look, key designs and features",
+        "https://github.com/kotlalipopus/Expressive-Keyboard",
+        "Copyright (c) 2026 kotlalipopus",
+        License.MIT
+    ),
+    TP(
+        "Pixelify Sans",
+        "Pixel key font",
+        "https://fonts.google.com/specimen/Pixelify+Sans",
+        "Copyright 2021 The Pixelify Sans Project Authors",
+        License.OFL1_1
+    ),
+    TP(
         "OpenAI Whisper",
         "Voice Input powered by OpenAI Whisper",
         "https://github.com/openai/whisper",

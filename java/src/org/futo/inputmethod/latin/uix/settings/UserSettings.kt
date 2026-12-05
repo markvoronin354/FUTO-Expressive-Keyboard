@@ -122,9 +122,23 @@ fun UserSettingsMenu.render(showBack: Boolean = true, showTitle: Boolean = true)
     if(showTitle) {
         ScreenTitle(stringResource(title), showBack = showBack, navController)
     }
-    settings.forEach {
-        if(it.visibilityCheck?.invoke() != false) {
-            it.component()
+    val visible = settings.filter { it.visibilityCheck?.invoke() != false }
+
+    // Consecutive ordinary settings share one rounded group; decorations (section titles, tips)
+    // are drawn between the groups
+    var i = 0
+    while(i < visible.size) {
+        if(visible[i].name == 0) {
+            visible[i].component()
+            i++
+        } else {
+            val start = i
+            while(i < visible.size && visible[i].name != 0) i++
+            SettingsGroup {
+                for(j in start until i) {
+                    visible[j].component()
+                }
+            }
         }
     }
 }

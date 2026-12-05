@@ -1,7 +1,12 @@
 package org.futo.inputmethod.latin.uix.settings
 
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.navigation.NavGraphBuilder
@@ -69,6 +74,11 @@ import org.futo.inputmethod.latin.uix.settings.pages.themes.CustomThemeDialog
 import org.futo.inputmethod.latin.uix.settings.pages.themes.CustomThemeScreen
 import org.futo.inputmethod.latin.uix.settings.pages.themes.DeleteCustomThemeDialog
 import org.futo.inputmethod.latin.uix.settings.pages.themes.ThemeScreen
+import org.futo.inputmethod.latin.uix.theme.selector.ThemeAnimationsScreen
+import org.futo.inputmethod.latin.uix.theme.selector.ThemeCustomizeMenu
+import org.futo.inputmethod.latin.uix.theme.selector.ThemeFontScreen
+import org.futo.inputmethod.latin.uix.theme.selector.ThemePhotoScreen
+import org.futo.inputmethod.latin.uix.theme.selector.ThemeShapesScreen
 
 // Utility function for quick error messages
 fun NavHostController.navigateToError(title: String, body: String) {
@@ -110,6 +120,7 @@ val SettingsMenus = listOf(
     HelpMenu,
     MiscMenu,
     CreditsScreenLite,
+    ThemeCustomizeMenu,
     IMESettingsMenu
 ) + AllActions.mapNotNull { it.settingsMenu } + SettingsByLanguage.values
 
@@ -123,6 +134,8 @@ internal inline fun <reified T : Any> NavGraphBuilderWrapper.composable(noinline
     parent.composable<T> { content(it.toRoute()) }
 
 
+private val PageSpring = spring<IntOffset>(dampingRatio = 0.85f, stiffness = 380f)
+
 @Composable
 fun SettingsNavigator(
     navController: NavHostController = rememberNavController()
@@ -132,10 +145,11 @@ fun SettingsNavigator(
         NavHost(
             navController = navController,
             startDestination = "home",
-            enterTransition = { EnterTransition.None },
-            exitTransition = { ExitTransition.None },
-            popEnterTransition = { EnterTransition.None },
-            popExitTransition = { ExitTransition.None }
+            // Springy page transitions, as in Expressive's settings app
+            enterTransition = { slideInHorizontally(PageSpring) { it / 3 } + fadeIn(tween(220)) },
+            exitTransition = { slideOutHorizontally(PageSpring) { -it / 6 } + fadeOut(tween(160)) },
+            popEnterTransition = { slideInHorizontally(PageSpring) { -it / 6 } + fadeIn(tween(220)) },
+            popExitTransition = { slideOutHorizontally(PageSpring) { it / 3 } + fadeOut(tween(160)) }
         ) {
             with(NavGraphBuilderWrapper(this)) {
                 composable<Route.AddLayout> { SelectLayoutsScreen(nav, it.lang.toLocale()) }
@@ -172,6 +186,10 @@ fun SettingsNavigator(
             composable("keyboardAndTyping") { KeyboardAndTypingScreen(navController) }
             composable("resize") { ResizeScreen(navController) }
             composable("themes") { ThemeScreen(navController) }
+            composable("themeShapes") { ThemeShapesScreen() }
+            composable("themePhoto") { ThemePhotoScreen() }
+            composable("themeFont") { ThemeFontScreen() }
+            composable("themeAnimations") { ThemeAnimationsScreen() }
             composable("developer") { DeveloperScreen(navController) }
             composable("devtextedit") { DevEditTextVariationsScreen(navController) }
             composable("devbuggytextedit") { BuggyTextEditVariations(navController) }

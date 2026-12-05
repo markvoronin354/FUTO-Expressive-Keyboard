@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.InlineTextContent
@@ -38,10 +39,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -49,8 +53,10 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -74,6 +80,9 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
@@ -107,90 +116,114 @@ import org.futo.inputmethod.latin.uix.getSettingBlocking
 import org.futo.inputmethod.latin.uix.theme.Typography
 import kotlin.math.pow
 
+/**
+ * Page title (with [showBack]) or section label (without). The page title is the large Expressive header
+ * with a tonal back button; a section label is the small primary-colored caption above a group.
+ */
 @Composable
 fun ScreenTitle(title: String, showBack: Boolean = false, navController: NavHostController? = LocalNavController.current ?: rememberNavController()) {
-    val rowModifier = if(showBack) {
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClickLabel = "Navigate back") {
-                navController!!.navigateUp()
+    if(showBack) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+            verticalAlignment = CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FilledTonalIconButton(onClick = { navController!!.navigateUp() }) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Navigate back"
+                )
             }
-    } else {
-        Modifier.fillMaxWidth()
-    }
-    Row(modifier = rowModifier) {
-        Spacer(modifier = Modifier.width(16.dp))
-
-        if(showBack) {
-            Icon(Icons.Default.ArrowBack, contentDescription = null, modifier = Modifier.align(CenterVertically))
-            Spacer(modifier = Modifier.width(18.dp))
+            Text(
+                title,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1.0f)
+            )
         }
-        Text(title, style = Typography.Heading.Medium, modifier = Modifier
-            .align(CenterVertically)
-            .padding(0.dp, 16.dp))
+    } else {
+        val inGroup = LocalSettingsInGroup.current
+        Text(
+            title,
+            style = MaterialTheme.typography.titleSmall.copy(letterSpacing = 0.15.sp),
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = if(inGroup) 16.dp else 32.dp, end = 16.dp, top = 20.dp, bottom = 8.dp)
+        )
     }
 }
 
 @Composable
 fun ScreenTitleWithIcon(title: String, painter: Painter) {
-    Row(modifier = Modifier.fillMaxWidth()) {
-        Spacer(modifier = Modifier.width(16.dp))
-
-        Icon(painter, contentDescription = null, modifier = Modifier.align(CenterVertically))
-        Spacer(modifier = Modifier.width(18.dp))
-        Text(title, style = Typography.Heading.Medium, modifier = Modifier
-            .align(CenterVertically)
-            .padding(0.dp, 16.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        ShapeBadge(MaterialTheme.colorScheme.primaryContainer) {
+            Icon(painter, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+        }
+        Text(
+            title,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
     }
 }
 
+/** Rounded info card with a badge icon, in the spirit of Expressive's InfoCard. */
 @Composable
-@Preview
-fun Tip(text: String = "This is an example tip") {
-    Surface(
-        color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier
+private fun TipCard(
+    text: String,
+    icon: ImageVector,
+    container: Color,
+    onContainer: Color,
+) {
+    Row(
+        Modifier
             .fillMaxWidth()
-            .padding(8.dp), shape = RoundedCornerShape(4.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(container)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = CenterVertically
     ) {
+        Box(
+            Modifier.size(36.dp).clip(CircleShape).background(onContainer.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = onContainer, modifier = Modifier.size(20.dp))
+        }
         Text(
             text,
-            modifier = Modifier.padding(8.dp),
             style = Typography.Body.RegularMl,
-            color = MaterialTheme.colorScheme.onPrimaryContainer
+            color = onContainer,
+            modifier = Modifier.weight(1.0f)
         )
     }
 }
 
 @Composable
 @Preview
-fun WarningTip(text: String = "This is an example tip") {
-    Surface(
-        color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier
-            .fillMaxWidth()
-            .padding(8.dp), shape = RoundedCornerShape(4.dp)
-    ) {
+fun Tip(text: String = "This is an example tip") {
+    TipCard(
+        text, Icons.Default.Info,
+        MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer
+    )
+}
 
-        Text(
-            buildAnnotatedString {
-                appendInlineContent("icon")
-                append(' ')
-                append(text)
-            },
-            modifier = Modifier.padding(8.dp),
-            style = Typography.Body.RegularMl,
-            color = MaterialTheme.colorScheme.onErrorContainer,
-            inlineContent = mapOf(
-                "icon" to InlineTextContent(
-                    Placeholder(
-                        width = with(LocalDensity.current) { 24.dp.toPx().toSp() },
-                        height = with(LocalDensity.current) { 24.dp.toPx().toSp() },
-                        placeholderVerticalAlign = PlaceholderVerticalAlign.Center
-                    )
-                ){
-                    Icon(Icons.Default.Warning, contentDescription = null)
-                }
-            ))
-    }
+@Composable
+@Preview
+fun WarningTip(text: String = "This is an example tip") {
+    TipCard(
+        text, Icons.Default.Warning,
+        MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer
+    )
 }
 
 @Composable
@@ -230,109 +263,112 @@ fun SettingItem(
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .defaultMinSize(0.dp, if(compact) { 48.dp } else { 68.dp })
-            .let {
-                if(onClick != null && onSubmenuNavigate == null) {
-                    it.clickable(enabled = !disabled, onClick = {
-                        if (!disabled) {
-                            onClick()
-                        }
-                    })
-                } else if(onSubmenuNavigate != null) {
-                    it.clickable(enabled = !disabled, onClick = {
-                        if (!disabled) {
-                            onSubmenuNavigate()
-                        }
-                    })
-                } else {
-                    it
-                }
-            }
-            .height(intrinsicSize = IntrinsicSize.Min),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(Modifier.weight(1.0f).fillMaxHeight().padding(0.dp, 4.dp)) {
-            Spacer(Modifier.width(4.dp))
-            Spacer(Modifier.width(16.dp))
-            Column(
-                modifier = Modifier
-                    .width(48.dp)
-                    .align(Alignment.CenterVertically)
+    // Drawn on a colored accent surface (the content color is an "on accent" one): no card around it
+    val onAccentSurface = LocalContentColor.current.let {
+        it == MaterialTheme.colorScheme.onPrimary ||
+                it == MaterialTheme.colorScheme.onSecondary ||
+                it == MaterialTheme.colorScheme.onTertiary
+    }
+
+    // The whole card is clickable, except when there is a separate submenu button: then the left part
+    // navigates and the right part (the content) does its own thing.
+    val cardClick: (() -> Unit)? = when {
+        onSubmenuNavigate != null -> null
+        onClick != null -> onClick
+        else -> null
+    }
+
+    val body: @Composable () -> Unit = {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(0.dp, if(compact) { 52.dp } else { 72.dp })
+                .height(intrinsicSize = IntrinsicSize.Min),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                Modifier
+                    .weight(1.0f)
+                    .fillMaxHeight()
+                    .let {
+                        if(onSubmenuNavigate != null) {
+                            it.clickable(enabled = !disabled, onClick = { onSubmenuNavigate() })
+                        } else it
+                    }
+                    .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    if (icon != null) {
+                if (icon != null) {
+                    Box(
+                        modifier = Modifier.width(48.dp).alpha(if (disabled) 0.5f else 1.0f),
+                        contentAlignment = Alignment.Center
+                    ) {
                         icon()
                     }
+                    Spacer(Modifier.width(16.dp))
+                }
+
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .alpha(if (disabled) 0.5f else 1.0f)
+                ) {
+                    SpacedColumn(2.dp) {
+                        Text(
+                            title,
+                            style = Typography.Heading.RegularMl,
+                            color = textColor,
+                            modifier = Modifier.heightIn(min = 24.dp)
+                        )
+
+                        if (subtitle != null) {
+                            Text(
+                                subtitle,
+                                style = Typography.SmallMl,
+                                color = subTextColor
+                            )
+                        } else if (subcontent != null) {
+                            subcontent()
+                        }
+                    }
                 }
             }
 
-            Spacer(Modifier.width(12.dp))
+            if(onSubmenuNavigate != null) {
+                VerticalDivider(
+                    Modifier.height(40.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
+            }
 
             Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .align(Alignment.CenterVertically)
-                    .alpha(
-                        if (disabled) {
-                            0.5f
+                Modifier
+                    .let {
+                        if(onSubmenuNavigate != null && onClick != null) {
+                            it.clickable(enabled = !disabled, onClick = { onClick() })
                         } else {
-                            1.0f
+                            it
                         }
-                    )
-            ) {
-                SpacedColumn(4.dp) {
-                    Text(
-                        title,
-                        style = Typography.Heading.RegularMl,
-                        color = textColor,
-                        modifier = Modifier.heightIn(min = 24.dp)
-                    )
-
-                    if (subtitle != null) {
-                        Text(
-                            subtitle,
-                            style = Typography.SmallMl,
-                            color = subTextColor
-                        )
-                    } else if (subcontent != null) {
-                        subcontent()
                     }
+                    .fillMaxHeight()
+                    .padding(start = if(onSubmenuNavigate != null) 16.dp else 0.dp, end = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    content()
                 }
             }
-            if(onSubmenuNavigate != null) { Spacer(Modifier.width(8.dp)) }
         }
+    }
 
-        if(onSubmenuNavigate != null) {
-            VerticalDivider(
-                Modifier.height(64.dp),
-                color = MaterialTheme.colorScheme.outline
-            )
-        } else {
-            Spacer(Modifier.width(4.dp))
-        }
-
-        Row(Modifier.let {
-            if(onSubmenuNavigate != null && onClick != null) {
-                it.clickable(enabled = !disabled, onClick = {
-                    if(!disabled) {
-                        onClick()
-                    }
-                })
-            } else {
-                it
+    if(onAccentSurface) {
+        Box(
+            modifier.let {
+                if(cardClick != null) it.clickable(enabled = !disabled, onClick = { cardClick() }) else it
             }
-        }.fillMaxHeight()) {
-            if(onSubmenuNavigate != null) { Spacer(Modifier.width(8.dp)) }
-            Box(modifier = Modifier.align(Alignment.CenterVertically), contentAlignment = Alignment.Center) {
-                content()
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-            Spacer(Modifier.width(4.dp))
-        }
+        ) { body() }
+    } else {
+        SettingsCard(modifier = modifier, onClick = cardClick, enabled = !disabled) { body() }
     }
 }
 
@@ -370,11 +406,18 @@ fun SettingToggleRaw(
         onSubmenuNavigate = onSubmenuNavigate,
         compact = compact
     ) {
-        Switch(checked = enabled, onCheckedChange = {
-            if (!disabled) {
-                setValue(!enabled)
-            }
-        }, enabled = !disabled)
+        Switch(
+            checked = enabled,
+            onCheckedChange = {
+                if (!disabled) {
+                    setValue(!enabled)
+                }
+            },
+            enabled = !disabled,
+            thumbContent = if (enabled) {
+                { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize)) }
+            } else null
+        )
     }
 }
 
@@ -451,7 +494,7 @@ fun<T> SettingRadio(
     subcontent: List<@Composable () -> Unit>? = null,
 ) {
     ScreenTitle(title, showBack = false)
-    Column {
+    SettingsGroup {
         options.zip(optionNames).forEachIndexed { i, it ->
             SettingItem(title = it.second, onClick = { setting.setValue(it.first) }, icon = {
                 RadioButton(selected = setting.value == it.first, onClick = null)
@@ -505,12 +548,21 @@ fun<T: Number> SettingSliderForDataStoreItem(
         if(isTextFieldVisible) focusRequester.requestFocus()
     }
 
-    Column {
-        ScreenTitle(title, showBack = false)
-        if(subtitle != null) {
-            Text(subtitle, style = Typography.Body.MediumMl, modifier = Modifier.padding(12.dp, 0.dp))
-        }
-        Row(modifier = Modifier.padding(16.dp, 0.dp)) {
+    SettingsCard {
+        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp)) {
+            Row(verticalAlignment = CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    title,
+                    style = Typography.Heading.RegularMl,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1.0f).heightIn(min = 24.dp)
+                )
+                Box(
+                    Modifier
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer)
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                ) {
             if (isTextFieldVisible) {
                 val apply = {
                     if(isTextFieldVisible) {
@@ -533,8 +585,7 @@ fun<T: Number> SettingSliderForDataStoreItem(
                     value = textFieldValue,
                     onValueChange = { textFieldValue = it },
                     modifier = Modifier
-                        .weight(0.33f)
-                        .align(CenterVertically)
+                        .width(72.dp)
                         .focusRequester(focusRequester)
                         .onFocusChanged {
                             if (it.isFocused) hasTextFieldFocusedYet = true
@@ -547,20 +598,28 @@ fun<T: Number> SettingSliderForDataStoreItem(
                         }
                     ),
                     singleLine = true,
-                    textStyle = Typography.SmallMl.copy(color = MaterialTheme.colorScheme.onBackground),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary)
+                    textStyle = Typography.SmallMl.copy(color = MaterialTheme.colorScheme.onPrimaryContainer),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.onPrimaryContainer)
                 )
             } else {
                 Text(
                     text = indicator(value),
                     modifier = Modifier
-                        .weight(0.33f)
-                        .align(Alignment.CenterVertically)
                         .clickable {
                             hasTextFieldFocusedYet = false
                             isTextFieldVisible = true
                         },
-                    style = Typography.SmallMl
+                    style = Typography.SmallMl,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
+                }
+            }
+            if(subtitle != null) {
+                Text(
+                    subtitle,
+                    style = Typography.SmallMl,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Slider(
@@ -570,7 +629,7 @@ fun<T: Number> SettingSliderForDataStoreItem(
                     setValue(transform(it.pow(power))) },
                 valueRange = range.start.pow(1.0f / power) .. range.endInclusive.pow(1.0f / power),
                 enabled = !isTextFieldVisible,
-                modifier = Modifier.weight(1.0f),
+                modifier = Modifier.fillMaxWidth(),
                 steps = steps
             )
         }
@@ -699,15 +758,12 @@ fun NavigationItem(title: String, style: NavigationItemStyle, navigate: () -> Un
                     NavigationItemStyle.Misc -> LocalContentColor.current.copy(alpha = 0.75f)
                 }
 
-                Canvas(modifier = Modifier.size(48.dp)) {
-                    drawCircle(circleColor, this.size.maxDimension / 2.4f)
-                    translate(
-                        left = this.size.width / 2.0f - icon.intrinsicSize.width / 2.0f,
-                        top = this.size.height / 2.0f - icon.intrinsicSize.height / 2.0f
-                    ) {
-                        with(icon) {
-                            draw(icon.intrinsicSize, colorFilter = ColorFilter.tint(iconColor))
-                        }
+                // Home tiles: the icon sits on the user's accent shape (a circle when shapes are off)
+                if(circleColor == Color.Transparent) {
+                    Icon(icon, contentDescription = null, tint = iconColor, modifier = Modifier.size(24.dp))
+                } else {
+                    ShapeBadge(circleColor, size = 46.dp) {
+                        Icon(icon, contentDescription = null, tint = iconColor, modifier = Modifier.size(24.dp))
                     }
                 }
             }
@@ -742,9 +798,17 @@ fun SettingTextField(title: String, placeholder: String, field: SettingsKey<Stri
             textFieldValue.value = it
         },
         placeholder = { Text(placeholder) },
+        shape = RoundedCornerShape(28.dp),
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+            disabledIndicatorColor = Color.Transparent
+        ),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(8.dp, 4.dp),
+            .padding(16.dp, 4.dp),
     )
 }
 
@@ -816,29 +880,30 @@ fun CollapsibleSection(title: String, modifier: Modifier = Modifier, section: @C
     var expanded by remember { mutableStateOf(false) }
 
     Column {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable {
-                expanded = !expanded
-            }.padding(16.dp).semantics {
-                stateDescription = resources.getString(
-                    if(expanded)
-                        R.string.setting_section_expanded
-                    else
-                        R.string.setting_section_collapsed
+        SettingsCard(onClick = { expanded = !expanded }) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(16.dp).semantics {
+                    stateDescription = resources.getString(
+                        if(expanded)
+                            R.string.setting_section_expanded
+                        else
+                            R.string.setting_section_collapsed
+                    )
+                    role = Role.DropdownList
+                },
+                verticalAlignment = CenterVertically
+            ) {
+                Text(
+                    text = title,
+                    style = Typography.Heading.RegularMl,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1.0f)
                 )
-                role = Role.DropdownList
+
+                Spacer(Modifier.width(16.dp))
+
+                RotatingChevronIcon(expanded, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        ) {
-            RotatingChevronIcon(expanded, tint = LocalContentColor.current)
-
-            Spacer(Modifier.width(16.dp))
-
-            Text(
-                text = title,
-                style = Typography.Body.Regular,
-                color = LocalContentColor.current,
-                modifier = Modifier.weight(1.0f)
-            )
         }
 
         AnimatedVisibility(expanded, enter = expandVertically(), exit = shrinkVertically()) {
@@ -850,7 +915,7 @@ fun CollapsibleSection(title: String, modifier: Modifier = Modifier, section: @C
 }
 
 
-private val DropDownShape = RoundedCornerShape(12.dp)
+private val DropDownShape = RoundedCornerShape(20.dp)
 @Composable
 fun<T> DropDownPicker(
     options: List<T>,
