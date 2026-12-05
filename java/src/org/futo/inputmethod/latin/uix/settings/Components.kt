@@ -114,33 +114,54 @@ import org.futo.inputmethod.latin.uix.LocalNavController
 import org.futo.inputmethod.latin.uix.SettingsKey
 import org.futo.inputmethod.latin.uix.getSettingBlocking
 import org.futo.inputmethod.latin.uix.theme.Typography
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import kotlin.math.pow
 
 /**
- * Page title (with [showBack]) or section label (without). The page title is the large Expressive header
- * with a tonal back button; a section label is the small primary-colored caption above a group.
+ * Where a settings page keeps the title of its fixed top bar. A [ScreenTitle] with a back button hands its
+ * title to this slot instead of drawing itself, so the bar stays put while the page scrolls.
+ */
+val LocalPageHeader = compositionLocalOf<MutableState<String?>?> { null }
+
+/** The large Expressive page title with a tonal back button. */
+@Composable
+fun PageTitleBar(title: String, onBack: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        FilledTonalIconButton(onClick = onBack) {
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Navigate back"
+            )
+        }
+        Text(
+            title,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1.0f)
+        )
+    }
+}
+
+/**
+ * Page title (with [showBack]) or section label (without). The page title becomes the page's fixed top bar
+ * (see [LocalPageHeader]), or is drawn in place where there is none; a section label is the small
+ * primary-colored caption above a group.
  */
 @Composable
 fun ScreenTitle(title: String, showBack: Boolean = false, navController: NavHostController? = LocalNavController.current ?: rememberNavController()) {
     if(showBack) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
-            verticalAlignment = CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            FilledTonalIconButton(onClick = { navController!!.navigateUp() }) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Navigate back"
-                )
-            }
-            Text(
-                title,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1.0f)
-            )
+        val header = LocalPageHeader.current
+        if(header != null) {
+            SideEffect { header.value = title }
+        } else {
+            PageTitleBar(title) { navController!!.navigateUp() }
         }
     } else {
         val inGroup = LocalSettingsInGroup.current

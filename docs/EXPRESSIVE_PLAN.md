@@ -290,6 +290,9 @@ The largest and most self-contained phase; only start once 1–5 are solid.
 
 Newest first. One line per landed step: date, commit, what changed.
 
+- 2026-12-05: sub-pages keep their title bar fixed while scrolling (`PageSurface` + `LocalPageHeader`;
+  `ScreenTitle(showBack = true)` hands its title to the page; wrap new nav destinations in `PageSurface`).
+  Removed the Theme page's own keyboard preview button (the pinned typing field replaces it).
 - 2026-12-05: live settings preview: a typing field pinned to the bottom of every settings page (`TryTypingField` in
   `SettingsNavigator`, activity `adjustResize`) keeps the keyboard open under a scrolling page; layout prefs
   (space bar width, row spacing, key gap, custom symbols) rebuild the keyboard at once (`LatinIME.liveLayoutListener`).

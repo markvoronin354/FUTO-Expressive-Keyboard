@@ -1142,7 +1142,7 @@ val TypingSettingsMenu = UserSettingsMenu(
 fun KeyboardAndTypingScreen(navController: NavHostController = rememberNavController()) {
     ScrollableList {
         if(IMESettingsMenu.visibilityCheck!!()) {
-            ScreenTitle("", showBack = true, navController)
+            ScreenTitle(stringResource(R.string.settings_keyboard_typing_title), showBack = true, navController)
             IMESettingsMenu.render(showBack = false)
             ScreenTitle(
                 stringResource(

@@ -159,10 +159,26 @@ internal inline fun <reified T : Any> NavGraphBuilderWrapper.composable(noinline
         PageSurface { content(route) }
     }
 
-/** Every page paints its own background so pages don't show through each other while sliding. */
+/**
+ * Every page paints its own background so pages don't show through each other while sliding, and keeps
+ * its title bar above the scrolling content.
+ */
 @Composable
 internal fun PageSurface(content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content() }
+    val navController = LocalNavController.current
+    // Saved with the page: a lazy list restored at a scrolled position doesn't compose its title again
+    val title = rememberSaveable { mutableStateOf<String?>(null) }
+
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        title.value?.let {
+            PageTitleBar(it) { navController?.navigateUp() }
+        }
+        Box(Modifier.weight(1.0f).fillMaxWidth()) {
+            CompositionLocalProvider(LocalPageHeader provides title) {
+                content()
+            }
+        }
+    }
 }
 
 private fun NavGraphBuilder.composable(route: String, content: @Composable () -> Unit) {
