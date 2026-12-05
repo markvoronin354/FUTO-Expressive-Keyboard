@@ -30,7 +30,6 @@ import org.futo.inputmethod.latin.uix.LocalNavController
 import org.futo.inputmethod.latin.uix.SettingsExporter.ExportingMenu
 import org.futo.inputmethod.latin.uix.actions.AllActions
 import org.futo.inputmethod.latin.uix.settings.pages.ActionEditorScreen
-import org.futo.inputmethod.latin.uix.settings.pages.AiSettingsMenu
 import org.futo.inputmethod.latin.uix.settings.pages.ActionsScreen
 import org.futo.inputmethod.latin.uix.settings.pages.AdvancedParametersScreen
 import org.futo.inputmethod.latin.uix.settings.pages.AlreadyPaidDialog
@@ -126,7 +125,6 @@ val SettingsMenus = listOf(
     MiscMenu,
     CreditsScreenLite,
     ThemeCustomizeMenu,
-    AiSettingsMenu,
     IMESettingsMenu
 ) + AllActions.mapNotNull { it.settingsMenu } + SettingsByLanguage.values
 

@@ -139,14 +139,6 @@ val HomeScreenLite = UserSettingsMenu(
             icon = R.drawable.themes
         ),
 
-        userSettingNavigationItem(
-            title = R.string.ai_settings_title,
-            subtitle = R.string.ai_settings_subtitle,
-            style = NavigationItemStyle.HomePrimary,
-            navigateTo = "ai",
-            icon = R.drawable.sparkles
-        ),
-
         //if(!isPaid) {
         userSettingNavigationItem(
             title = R.string.payment_screen_short_title,

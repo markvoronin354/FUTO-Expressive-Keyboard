@@ -25,9 +25,10 @@ Source of the features: [Expressive Keyboard](https://github.com/kotlalipopus/Ex
 3. **Merge with FUTO's existing features, don't duplicate them.** Where FUTO already has a feature
    (emoji, clipboard, themes, resizing, one-handed, long-press config, settings search/export), extend
    it with Expressive's extras and look instead of adding a second version.
-4. **Keep AI Fix** (Claude with the user's API key, plus Gemini Nano on the device). This needs the
-   `INTERNET` permission, which stock FUTO doesn't have. The user accepted that. Add it in the phase
-   that first needs it (phase 3), not before.
+4. **No AI features.** AI Fix / AI tools / Rambler (3.5) and media controls (3.6) are dropped (the user
+   decided on 2026-12-05; an AI Fix implementation was built and removed again, see the log). The
+   `INTERNET` permission stays: GIF search (3.3) and the translator (3.4) need it. Nothing may use the
+   network in the background.
 5. **Everything is behind a setting**, so FUTO's original look and behaviour can always be restored.
 6. **Not ported:** Expressive's engine (`EK:WordPredictor.kt`, `EK:Dictionaries.kt`, the decoder in
    `EK:GlideTyping.kt`, `EK:VoiceActivity.kt`, `VoiceInput` in `EK:KeyboardState.kt`,
@@ -180,8 +181,8 @@ To do:
 
 ## Phase 3: panels as FUTO Actions
 
-Add `<uses-permission android:name="android.permission.INTERNET" />` to `java/AndroidManifest.xml`
-in this phase.
+`INTERNET` is already in `java/AndroidManifest.xml` (for GIFs and the translator). 3.5 and 3.6 are not
+being built.
 
 - [ ] **3.1 Emoji.** Source: `EK:Emoji.kt` (`EmojiCatalog`, `EmojiStyles`), emoji assets
       `EK:app/src/main/assets/emoji/{twemoji,noto,blob,openmoji}` (~14 MB), skin tones, search
@@ -199,21 +200,9 @@ in this phase.
       `EK:Panels.kt`, `insertTranslation`/`setTranslatorCursor` in `EK:KeyboardService.kt`. Target:
       new `uix/actions/TranslateAction.kt`. Typing inside the panel should use FUTO's action-window
       text input (see `uix/actions/fonttyper` and `ActionTextEdit.kt` for prior art).
-- [~] **3.5 AI Fix, AI tools, Rambler.** Done: INTERNET permission; `uix/ai/` (`AiFix` engine with Gemini Nano,
-      Gemini, Claude over plain HTTP (no Anthropic SDK), OpenAI, Groq, OpenRouter, LanguageTool and one custom
-      endpoint; `SecretBox` encrypted keys); actions `AiFixAction` (one tap) and `AiToolsAction` (tone, shorter,
-      longer, continue, custom instruction, undo) in `uix/actions/AiActions.kt`; settings page `ai`
-      (`AiSettingsPage.kt`); keys excluded from backups and kept on import; password fields blocked.
-      Not done: Rambler / dictation cleanup (hook into `VoiceInputAction`), a list of custom services (only one),
-      cleartext http endpoints (Ollama over http; the app is https-only on purpose). Source: `EK:AiFix.kt`, `EK:AiCustomUi.kt`,
-      `EK:LocalSpeechClean.kt`, `aiFix`/`aiTool`/`aiRun`/`rambler`/`cleanVoice` in
-      `EK:KeyboardService.kt`, `EK:SecretBox.kt` (encrypted API key storage). Deps:
-      `com.anthropic:anthropic-java`, `com.google.mlkit:genai-proofreading`. Network security config
-      allowing user-entered http endpoints (Ollama/LM Studio): `EK:app/src/main/res/xml/network_security_config.xml`.
-      Target: new `uix/actions/AiAction.kt` (+ settings page). Rambler hooks into FUTO voice input
-      results (`uix/actions/VoiceInputAction.kt`). Never send text from password fields.
-- [ ] **3.6 Media controls.** Source: `EK:MediaAccess.kt` (`MediaListenerService`, notification
-      listener). Target: new action + manifest service entry.
+- [-] **3.5 AI Fix, AI tools, Rambler.** Dropped by the user (2026-12-05). An implementation had landed and
+      was removed again (commit after `aa3f867ab`); it can be recovered from that commit if wanted.
+- [-] **3.6 Media controls.** Dropped by the user (2026-12-05).
 
 ## Phase 4: feedback and layout extras
 
@@ -272,7 +261,7 @@ The largest and most self-contained phase; only start once 1–5 are solid.
 
 Newest first. One line per landed step: date, commit, what changed.
 
-- 2026-12-05: 3.5 (AI Fix + AI tools + settings page, INTERNET permission) landed; the rest of phase 3 is open.
+- 2026-12-05: 3.5 and 3.6 dropped by the user; the AI Fix implementation was removed again. INTERNET kept for 3.3/3.4.
 - 2026-12-05: app renamed "FUTO Expressive" (English `strings-appname.xml`, dev flavor, setup/credits text; translated
   locales still use the old name); icons for Misc/Credits on Home; settings pages slide, and predictive back
   slides instead of the library's default zoom-out (`predictivePop*Transition` in `SettingsNavigator`).
