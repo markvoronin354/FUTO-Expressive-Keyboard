@@ -524,6 +524,12 @@
     <string name="custom_long_press_empty">You haven\'t added any symbols yet, so keys show the standard ones.</string>
     <string name="custom_long_press_remove">Remove</string>
 
+    <!-- Row spacing and key corners -->
+    <string name="row_spacing_setting">Space between rows</string>
+    <string name="row_spacing_setting_subtitle">Shows up the next time the keyboard opens. Rows get less tall when the space grows.</string>
+    <string name="theme_settings_key_corners">Key corners</string>
+    <string name="theme_settings_key_corners_subtitle">0% is square, 100% is the theme\'s own roundness, more is rounder</string>
+
     <!-- Key gap -->
     <string name="key_gap_setting">Gap between keys</string>
     <string name="key_gap_setting_subtitle">Shows up the next time the keyboard opens</string>

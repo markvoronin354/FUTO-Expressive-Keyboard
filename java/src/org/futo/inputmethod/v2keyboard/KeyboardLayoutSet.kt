@@ -96,6 +96,9 @@ data class KeyboardLayoutSetV2Params(
 /** SharedPreferences key: space bar width in percent of the width the layout gives it (100 = unchanged). */
 const val PREF_SPACE_BAR_WIDTH = "pref_space_bar_width"
 
+/** SharedPreferences key: vertical gap between rows in percent of the automatic gap (100 = unchanged). */
+const val PREF_ROW_SPACING = "pref_row_spacing_percent"
+
 class KeyboardLayoutSetV2 internal constructor(
     private val context: Context,
     private val params: KeyboardLayoutSetV2Params
@@ -311,6 +314,7 @@ Layout: $layoutName
             params.alternativePeriodKey,
             params.longPressKeySettings ?: LongPressKeySettings.load(context),
             PreferenceUtils.getDefaultSharedPreferences(context).getInt(PREF_SPACE_BAR_WIDTH, 100),
+            PreferenceUtils.getDefaultSharedPreferences(context).getInt(PREF_ROW_SPACING, 100),
             element
         )
 

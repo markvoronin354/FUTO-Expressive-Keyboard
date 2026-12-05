@@ -82,6 +82,7 @@ import org.futo.inputmethod.latin.uix.settings.SettingRadio
 import org.futo.inputmethod.latin.uix.settings.SettingItem
 import org.futo.inputmethod.latin.uix.settings.DataStoreItem
 import org.futo.inputmethod.latin.uix.theme.KeyFont
+import org.futo.inputmethod.latin.uix.theme.KeyCornerRoundnessSetting
 import org.futo.inputmethod.latin.uix.theme.KeyOpacitySetting
 import org.futo.inputmethod.latin.uix.theme.KeyboardPhotos
 import org.futo.inputmethod.latin.uix.theme.PhotoBlurSetting
@@ -764,6 +765,16 @@ private fun ShapeSettings() {
         options = ShapeAmount.entries.map { it.name },
         optionNames = ShapeAmount.entries.map { stringResource(it.title) },
         setting = amount,
+    )
+
+    SettingSliderForDataStoreItem(
+        title = stringResource(R.string.theme_settings_key_corners),
+        item = useDataStore(KeyCornerRoundnessSetting),
+        default = KeyCornerRoundnessSetting.default,
+        range = 0f..200f,
+        transform = { ((it / 10f).roundToInt() * 10) },
+        indicator = { "$it%" },
+        subtitle = stringResource(R.string.theme_settings_key_corners_subtitle),
     )
 
     if(shapeAmountOf(amount.value) != ShapeAmount.None) {

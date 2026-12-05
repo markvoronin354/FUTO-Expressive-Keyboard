@@ -233,8 +233,10 @@ being built.
 - [x] **4.3 Layout options.** Done: Space bar width (50-130%, requested by the user; `LayoutEngine.applySpaceBarWidth`,
       part of `KeyboardId` so layouts rebuild; not used in split layouts) and Gap between keys (0-200% of FUTO's
       automatic gap, `KeyboardSizingCalculator.calculateGap`), both on the Keyboard settings page. FUTO's
-      resizer already covers height, width, one-handed and floating. Not ported: row spacing, corner radius
-      (skins cover shape). Original note: Compare `EK:SettingsTyping.kt` / `EK:MoreSettings.kt` sizing, spacing,
+      resizer already covers height, width, one-handed and floating. Also done at the user's request: Space between
+      rows (0-300% of the vertical gap; `KeyboardId.mRowSpacingPercent`, `LayoutEngine.verticalGap`, Keyboard settings
+      page) and Key corners (0-200%, `KeyCornerRoundnessSetting` multiplies the theme's `keyRoundness` in
+      `BasicThemeProvider`, so it works with every theme and skin; Theme -> Shapes page). Original note: Compare `EK:SettingsTyping.kt` / `EK:MoreSettings.kt` sizing, spacing,
       width, one-handed and floating options against FUTO's (`uix/resizing/`,
       `uix/actions/KeyboardSizingActions.kt`). Port only what FUTO lacks.
 - [x] **4.4 Long-press symbols editor.** Done: per-key custom symbols (`LongPressKeySettings.userVariants`, merged

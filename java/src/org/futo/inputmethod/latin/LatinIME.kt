@@ -71,6 +71,7 @@ import org.futo.inputmethod.latin.uix.HiddenKeysSetting
 import org.futo.inputmethod.latin.uix.KeyBordersSetting
 import org.futo.inputmethod.latin.uix.theme.AccentShapeSetting
 import org.futo.inputmethod.latin.uix.theme.KeyFontSetting
+import org.futo.inputmethod.latin.uix.theme.KeyCornerRoundnessSetting
 import org.futo.inputmethod.latin.uix.theme.KeyOpacitySetting
 import org.futo.inputmethod.latin.uix.theme.KeyFontVersionSetting
 import org.futo.inputmethod.latin.uix.theme.KeyFontWeightSetting
@@ -452,6 +453,7 @@ class LatinIME : InputMethodServiceCompose(), LatinIMELegacy.SuggestionStripCont
                     getSettingFlow(KeyFontVersionSetting),
                     getSettingFlow(KeyFontWeightSetting),
                     getSettingFlow(KeyOpacitySetting),
+                    getSettingFlow(KeyCornerRoundnessSetting),
                 )
             ) { it.toList() }.collect {
                     drawableProvider?.let { provider ->

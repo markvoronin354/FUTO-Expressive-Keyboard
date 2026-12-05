@@ -33,6 +33,7 @@ import org.futo.inputmethod.latin.uix.actions.AllActionsMap
 import org.futo.inputmethod.latin.uix.theme.AdvancedThemeMatcher
 import org.futo.inputmethod.latin.uix.theme.ExpressiveKeyDrawable
 import org.futo.inputmethod.latin.uix.theme.AccentShapeSetting
+import org.futo.inputmethod.latin.uix.theme.KeyCornerRoundnessSetting
 import org.futo.inputmethod.latin.uix.theme.KeyOpacitySetting
 import org.futo.inputmethod.latin.uix.theme.AnimationSpeedSetting
 import org.futo.inputmethod.latin.uix.theme.KeyPressStyle
@@ -467,7 +468,9 @@ class BasicThemeProvider(val context: Context, val colorScheme: KeyboardColorSch
 
         keyboardBackground = coloredRectangle(0x00000000)
 
-        val roundness = advanced.keyRoundness
+        // The theme's roundness, scaled by the user's corner setting (100% = as the theme says)
+        val roundness = advanced.keyRoundness *
+                (context.getSettingBlocking(KeyCornerRoundnessSetting).coerceIn(0, 300) / 100.0f)
         val keyCornerRadius = 9.dp * roundness
 
         val spaceCornerRadius = if(keyBorders) {

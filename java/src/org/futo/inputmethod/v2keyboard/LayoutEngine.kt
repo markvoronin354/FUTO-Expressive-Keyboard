@@ -113,7 +113,8 @@ data class LayoutEngine(
     val layoutParams: LayoutParams
 ) {
     val horizontalGap = layoutParams.gap
-    val verticalGap = layoutParams.gap * 2
+    // The user can make the space between rows smaller or larger (percent, 100 = unchanged)
+    val verticalGap = layoutParams.gap * 2 * (params.mId.mRowSpacingPercent.coerceIn(0, 300) / 100.0f)
 
     val effectiveRows = keyboard.getEffectiveRows(params.mId.mNumberRowMode)
 

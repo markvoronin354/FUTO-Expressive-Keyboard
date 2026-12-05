@@ -121,6 +121,7 @@ import org.futo.inputmethod.latin.FeedbackStyles
 import org.futo.inputmethod.latin.HapticFeel
 import org.futo.inputmethod.latin.KeySoundStyle
 import org.futo.inputmethod.v2keyboard.KeyboardSizingCalculator
+import org.futo.inputmethod.v2keyboard.PREF_ROW_SPACING
 import org.futo.inputmethod.v2keyboard.PREF_SPACE_BAR_WIDTH
 import org.futo.inputmethod.latin.uix.settings.SyncDataStoreToPreferencesFloat
 import org.futo.inputmethod.latin.uix.settings.SyncDataStoreToPreferencesInt
@@ -846,6 +847,21 @@ val KeyboardSettingsMenu = UserSettingsMenu(
                     transform = { (it / 5.0f).roundToInt() * 5 },
                     indicator = { "$it%" },
                     subtitle = stringResource(R.string.space_bar_width_setting_subtitle),
+                )
+            }
+        ),
+        UserSetting(
+            name = R.string.row_spacing_setting,
+            component = {
+                SettingSliderSharedPrefsInt(
+                    title = stringResource(R.string.row_spacing_setting),
+                    key = PREF_ROW_SPACING,
+                    default = 100,
+                    range = 0.0f..300.0f,
+                    hardRange = 0.0f..300.0f,
+                    transform = { (it / 10.0f).roundToInt() * 10 },
+                    indicator = { "$it%" },
+                    subtitle = stringResource(R.string.row_spacing_setting_subtitle),
                 )
             }
         ),

@@ -45,6 +45,12 @@ import kotlin.math.sqrt
 /** Turns the Material 3 Expressive key look (shape morphing, expressive palette) on or off. */
 val ExpressiveKeysSetting = SettingsKey(booleanPreferencesKey("expressiveKeys"), true)
 
+/**
+ * How round the keys are, in percent of what the theme asks for (100 = unchanged, 0 = square corners).
+ * Multiplies the theme's own roundness, so it works with every theme and key skin.
+ */
+val KeyCornerRoundnessSetting = SettingsKey(androidx.datastore.preferences.core.intPreferencesKey("keyCornerRoundness"), 100)
+
 /** Corner radius as a fraction of the shorter side: at rest, and when fully pressed. */
 data class ExpressiveShapeFractions(val rest: Float, val pressed: Float) {
     companion object {
