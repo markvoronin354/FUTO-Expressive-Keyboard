@@ -117,6 +117,11 @@ import org.futo.inputmethod.latin.uix.settings.SettingRadio
 import org.futo.inputmethod.latin.uix.settings.SettingSlider
 import org.futo.inputmethod.latin.uix.settings.SettingSliderSharedPrefsInt
 import org.futo.inputmethod.latin.uix.settings.SettingToggleRaw
+import org.futo.inputmethod.latin.FeedbackStyles
+import org.futo.inputmethod.latin.HapticFeel
+import org.futo.inputmethod.latin.KeySoundStyle
+import org.futo.inputmethod.v2keyboard.KeyboardSizingCalculator
+import org.futo.inputmethod.v2keyboard.PREF_SPACE_BAR_WIDTH
 import org.futo.inputmethod.latin.uix.settings.SyncDataStoreToPreferencesFloat
 import org.futo.inputmethod.latin.uix.settings.SyncDataStoreToPreferencesInt
 import org.futo.inputmethod.latin.uix.settings.Tip
@@ -541,6 +546,13 @@ val LongPressMenu = UserSettingsMenu(
     title = R.string.morekey_settings_keys,
     navPath = "longPress", registerNavPath = true,
     settings = listOf(
+        userSettingNavigationItem(
+            title = R.string.custom_long_press_title,
+            subtitle = R.string.custom_long_press_subtitle,
+            style = NavigationItemStyle.Misc,
+            navigateTo = "customLongPress",
+            icon = R.drawable.arrow_up
+        ),
         userSettingToggleDataStore(
             title = R.string.morekey_settings_show_hints,
             subtitle = R.string.morekey_settings_show_hints_subtitle,
@@ -821,6 +833,37 @@ val KeyboardSettingsMenu = UserSettingsMenu(
                 Icon(painterResource(id = R.drawable.direction_arrows), contentDescription = null)
             }
         ),
+        UserSetting(
+            name = R.string.space_bar_width_setting,
+            subtitle = R.string.space_bar_width_setting_subtitle,
+            component = {
+                SettingSliderSharedPrefsInt(
+                    title = stringResource(R.string.space_bar_width_setting),
+                    key = PREF_SPACE_BAR_WIDTH,
+                    default = 100,
+                    range = 50.0f..130.0f,
+                    hardRange = 50.0f..130.0f,
+                    transform = { (it / 5.0f).roundToInt() * 5 },
+                    indicator = { "$it%" },
+                    subtitle = stringResource(R.string.space_bar_width_setting_subtitle),
+                )
+            }
+        ),
+        UserSetting(
+            name = R.string.key_gap_setting,
+            component = {
+                SettingSliderSharedPrefsInt(
+                    title = stringResource(R.string.key_gap_setting),
+                    key = KeyboardSizingCalculator.PREF_KEY_GAP,
+                    default = 100,
+                    range = 0.0f..200.0f,
+                    hardRange = 0.0f..200.0f,
+                    transform = { (it / 10.0f).roundToInt() * 10 },
+                    indicator = { "$it%" },
+                    subtitle = stringResource(R.string.key_gap_setting_subtitle),
+                )
+            }
+        ),
         userSettingNavigationItem(
             title = R.string.morekey_settings_title,
             subtitle = R.string.morekey_settings_subtitle,
@@ -945,6 +988,35 @@ val TypingSettingsMenu = UserSettingsMenu(
                 )
             }
         ),
+        UserSetting(
+            name = R.string.haptic_feel_setting,
+            subtitle = R.string.haptic_feel_setting_subtitle,
+            visibilityCheck = {
+                LocalSharedPrefsCache.current!!.currSharedPrefs.getBoolean(
+                    Settings.PREF_VIBRATE_ON,
+                    booleanResource(R.bool.config_default_vibration_enabled)
+                )
+            },
+            component = {
+                SettingRadio(
+                    title = stringResource(R.string.haptic_feel_setting),
+                    options = HapticFeel.entries.map { it.ordinal },
+                    optionNames = HapticFeel.entries.map { stringResource(it.title) },
+                    setting = useSharedPrefsInt(FeedbackStyles.PREF_HAPTIC_FEEL, 0),
+                )
+            }
+        ),
+        userSettingToggleSharedPrefs(
+            title = R.string.haptic_strong_special,
+            key = FeedbackStyles.PREF_HAPTIC_STRONG_SPECIAL,
+            default = { false }
+        ).copy(visibilityCheck = {
+            val prefs = LocalSharedPrefsCache.current!!.currSharedPrefs
+            prefs.getBoolean(
+                Settings.PREF_VIBRATE_ON,
+                booleanResource(R.bool.config_default_vibration_enabled)
+            ) && prefs.getInt(FeedbackStyles.PREF_HAPTIC_FEEL, 0) != 0
+        }),
         userSettingToggleSharedPrefs(
             title = R.string.sound_on_keypress,
             key = Settings.PREF_SOUND_ON,
@@ -1019,6 +1091,30 @@ val TypingSettingsMenu = UserSettingsMenu(
                             "${(it * 100.0f).roundToInt()}%"
                         }
                     }
+                )
+            }
+        ),
+        UserSetting(
+            name = R.string.key_sound_style_setting,
+            visibilityCheck = {
+                LocalSharedPrefsCache.current!!.currSharedPrefs.getBoolean(
+                    Settings.PREF_SOUND_ON,
+                    booleanResource(R.bool.config_default_sound_enabled)
+                )
+            },
+            component = {
+                val context = LocalContext.current
+                val item = useSharedPrefsInt(FeedbackStyles.PREF_SOUND_STYLE, 0)
+                // Choosing a style plays it once
+                val withPreview = DataStoreItem(item.value) { chosen: Int ->
+                    item.setValue(chosen)
+                    KeySoundStyle.entries.getOrNull(chosen)?.let { FeedbackStyles.preview(context, it) }
+                }
+                SettingRadio(
+                    title = stringResource(R.string.key_sound_style_setting),
+                    options = KeySoundStyle.entries.map { it.ordinal },
+                    optionNames = KeySoundStyle.entries.map { stringResource(it.title) },
+                    setting = withPreview,
                 )
             }
         ),

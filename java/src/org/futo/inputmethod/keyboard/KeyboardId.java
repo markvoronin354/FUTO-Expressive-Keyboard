@@ -74,11 +74,13 @@ public final class KeyboardId {
     public final boolean mArrowRow;
     public final boolean mAlternativePeriodKey;
     public final LongPressKeySettings mLongPressKeySettings;
+    /** Space bar width as a percentage of what the layout gives it (100 = unchanged). */
+    public final int mSpaceBarWidthPercent;
     public final KeyboardLayoutElement mElement;
 
     private final int mHashCode;
 
-    public KeyboardId(String mKeyboardLayoutSetName, Locale mLocale, int mWidth, int mHeight, int mMode, int mElementId, EditorInfo mEditorInfo, boolean mClobberSettingsKey, boolean mBottomEmojiKeyEnabled, int mBottomActionKeyId, String mCustomActionLabel, boolean mHasShortcutKey, boolean mIsSplitLayout, boolean mNumberRow, int mNumberRowMode, boolean mUseLocalNumbers, boolean mArrowRow, boolean mAlternativePeriodKey, LongPressKeySettings mLongPressKeySettings, KeyboardLayoutElement mElement) {
+    public KeyboardId(String mKeyboardLayoutSetName, Locale mLocale, int mWidth, int mHeight, int mMode, int mElementId, EditorInfo mEditorInfo, boolean mClobberSettingsKey, boolean mBottomEmojiKeyEnabled, int mBottomActionKeyId, String mCustomActionLabel, boolean mHasShortcutKey, boolean mIsSplitLayout, boolean mNumberRow, int mNumberRowMode, boolean mUseLocalNumbers, boolean mArrowRow, boolean mAlternativePeriodKey, LongPressKeySettings mLongPressKeySettings, int mSpaceBarWidthPercent, KeyboardLayoutElement mElement) {
         this.mKeyboardLayoutSetName = mKeyboardLayoutSetName;
         this.mLocale = mLocale;
         this.mWidth = mWidth;
@@ -98,6 +100,7 @@ public final class KeyboardId {
         this.mArrowRow = mArrowRow;
         this.mAlternativePeriodKey = mAlternativePeriodKey;
         this.mLongPressKeySettings = mLongPressKeySettings;
+        this.mSpaceBarWidthPercent = mSpaceBarWidthPercent;
         this.mElement = mElement;
 
         mHashCode = computeHashCode(this);
@@ -127,6 +130,7 @@ public final class KeyboardId {
                 id.mUseLocalNumbers,
                 id.mAlternativePeriodKey,
                 id.mLongPressKeySettings.hashCode(),
+                id.mSpaceBarWidthPercent,
                 id.mElement.hashCode()
         });
     }
@@ -157,6 +161,7 @@ public final class KeyboardId {
                 && other.mAlternativePeriodKey == mAlternativePeriodKey
                 && other.mArrowRow == mArrowRow
                 && other.mLongPressKeySettings.equals(mLongPressKeySettings)
+                && other.mSpaceBarWidthPercent == mSpaceBarWidthPercent
                 && other.mElement.equals(mElement);
     }
 

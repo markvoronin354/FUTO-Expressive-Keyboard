@@ -481,11 +481,52 @@ data class LayoutEngine(
         }
 
         var result = computedRowWithWidths
+        result = applySpaceBarWidth(result)
         result = processRowSpan(result)
         result = mirrorForOneHanded(result)
         result = alignForSplitLayout(result)
 
         return result
+    }
+
+    /**
+     * The space bar normally takes whatever width the other keys of its row leave. With the "space bar
+     * width" setting it is made narrower or wider, and the difference goes to (or comes from) the other
+     * keys of the row in proportion to their width, so the row still fills the keyboard.
+     */
+    private fun applySpaceBarWidth(rows: List<LayoutRow>): List<LayoutRow> {
+        val percent = params.mId.mSpaceBarWidthPercent
+        // Split layouts re-measure growing keys afterwards, so the setting doesn't apply there
+        if(percent == 100 || isSplitLayout) return rows
+
+        return rows.map { row ->
+            val spaceIdx = row.entries.indexOfFirst {
+                it is LayoutEntry.Key && it.data.code == Constants.CODE_SPACE && it.data.style == KeyVisualStyle.Spacebar
+            }
+            if(spaceIdx < 0) return@map row
+
+            val space = row.entries[spaceIdx] as LayoutEntry.Key
+            val othersWidth = row.entries.withIndex().sumOf { (i, e) ->
+                if(i != spaceIdx && e is LayoutEntry.Key) e.widthPx.toDouble() else 0.0
+            }.toFloat()
+            if(othersWidth <= 0.0f || space.widthPx <= 0.0f) return@map row
+
+            // Other keys may lose at most 40% of their width
+            val delta = (space.widthPx * (percent / 100.0f - 1.0f)).coerceAtMost(othersWidth * 0.4f)
+            val othersScale = (othersWidth - delta) / othersWidth
+
+            row.copy(entries = row.entries.mapIndexed { i, entry ->
+                when {
+                    entry !is LayoutEntry.Key -> entry
+                    i == spaceIdx -> LayoutEntry.Key(
+                        entry.data, entry.widthPx + delta, rowSpan = entry.rowSpan, heightOverride = entry.heightOverride
+                    )
+                    else -> LayoutEntry.Key(
+                        entry.data, entry.widthPx * othersScale, rowSpan = entry.rowSpan, heightOverride = entry.heightOverride
+                    )
+                }
+            })
+        }
     }
 
     private fun processRowSpan(rows: List<LayoutRow>): List<LayoutRow> {

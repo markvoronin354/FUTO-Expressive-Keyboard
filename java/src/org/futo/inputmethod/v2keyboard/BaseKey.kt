@@ -397,6 +397,12 @@ data class BaseKey(
         val moreKeyMode = attributes.moreKeyMode!!
         var moreKeysBuilder = MoreKeysBuilder(code = code, mode = moreKeyMode, coordinate = coordinate, row = row, keyboard = keyboard, params = params)
 
+        // 0. The user's own symbols for this key (settings): they come before everything else
+        params.mId.mLongPressKeySettings.userVariants[label.lowercase()]?.let { own ->
+            moreKeysBuilder =
+                moreKeysBuilder.insertMoreKeys(LongPressKeySettings.joinMoreKeys(own))
+        }
+
         // 1. Add layout-defined moreKeys
         moreKeysBuilder =
             moreKeysBuilder.insertMoreKeys(LongPressKeySettings.joinMoreKeys(moreKeys))

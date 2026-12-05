@@ -513,6 +513,41 @@
     <string name="theme_settings_designs">Designs</string>
     <string name="theme_settings_customize">Customize</string>
 
+    <!-- Custom long-press symbols -->
+    <string name="custom_long_press_title">Your own symbols</string>
+    <string name="custom_long_press_subtitle">Add symbols to any key\'s long-press menu</string>
+    <string name="custom_long_press_tip">Your symbols come first when you hold a key, for example g → ғ, or d → $ ₽ €. They apply to every layout that has that key. Changes show up the next time the keyboard opens.</string>
+    <string name="custom_long_press_add">Add or change a key</string>
+    <string name="custom_long_press_key">Key</string>
+    <string name="custom_long_press_symbols">Symbols</string>
+    <string name="custom_long_press_save">Save</string>
+    <string name="custom_long_press_empty">You haven\'t added any symbols yet, so keys show the standard ones.</string>
+    <string name="custom_long_press_remove">Remove</string>
+
+    <!-- Key gap -->
+    <string name="key_gap_setting">Gap between keys</string>
+    <string name="key_gap_setting_subtitle">Shows up the next time the keyboard opens</string>
+
+    <!-- Space bar width -->
+    <string name="space_bar_width_setting">Space bar width</string>
+    <string name="space_bar_width_setting_subtitle">The other keys in the bottom row take up or give back the difference. Not used with a split keyboard.</string>
+
+    <!-- Haptics and key sounds -->
+    <string name="haptic_feel_setting">Vibration feel</string>
+    <string name="haptic_feel_setting_subtitle">A style other than the default replaces the strength above</string>
+    <string name="haptic_feel_default">Default (system tap or the strength above)</string>
+    <string name="haptic_feel_click">Click</string>
+    <string name="haptic_feel_tick">Light tick</string>
+    <string name="haptic_feel_heavy">Heavy click</string>
+    <string name="haptic_strong_special">Stronger vibration on Space, Enter and Backspace</string>
+    <string name="key_sound_style_setting">Key sound</string>
+    <string name="key_sound_system">System sound</string>
+    <string name="key_sound_soft">Soft</string>
+    <string name="key_sound_bubble">Bubble</string>
+    <string name="key_sound_wood">Wood</string>
+    <string name="key_sound_mechanical">Mechanical</string>
+    <string name="key_sound_glass">Glass</string>
+
     <!-- Emoji styles -->
     <string name="emoji_style_setting">Emoji style</string>
     <string name="emoji_style_system">System font</string>

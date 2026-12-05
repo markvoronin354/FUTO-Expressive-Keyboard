@@ -221,13 +221,25 @@ being built.
 
 ## Phase 4: feedback and layout extras
 
-- [ ] **4.1 Haptics.** Source: `EK:HapticsEngine.kt` (patterns, per-key-type strength). Target:
+- [x] **4.1 Haptics.** Done: `latin/FeedbackStyles.kt` (`HapticFeel`: default / click / tick / heavy, stronger
+      vibration on Space, Enter and Backspace, lightest tick for repeating keys) hooked into
+      `AudioAndHapticFeedbackManager.java`; settings on the Typing page. Default keeps FUTO's behavior. Not
+      ported: vibrate on release, per-key-type strength sliders. Source: `EK:HapticsEngine.kt` (patterns, per-key-type strength). Target:
       `latin/AudioAndHapticFeedbackManager.java` + typing settings page.
-- [ ] **4.2 Key sounds.** Source: `EK:KeySounds.kt`. Target: same manager; sound pack picker.
-- [ ] **4.3 Layout options.** Compare `EK:SettingsTyping.kt` / `EK:MoreSettings.kt` sizing, spacing,
+- [x] **4.2 Key sounds.** Done: five synthesized styles (soft, bubble, wood, mechanical, glass) in
+      `FeedbackStyles.kt` (`KeySounds`, played through a SoundPool, letters vs Space/Enter/Backspace
+      variants), picker with preview on the Typing page; FUTO's own volume and ringer-mode rules still apply.
+      Not ported: custom sound file. Source: `EK:KeySounds.kt`. Target: same manager; sound pack picker.
+- [x] **4.3 Layout options.** Done: Space bar width (50-130%, requested by the user; `LayoutEngine.applySpaceBarWidth`,
+      part of `KeyboardId` so layouts rebuild; not used in split layouts) and Gap between keys (0-200% of FUTO's
+      automatic gap, `KeyboardSizingCalculator.calculateGap`), both on the Keyboard settings page. FUTO's
+      resizer already covers height, width, one-handed and floating. Not ported: row spacing, corner radius
+      (skins cover shape). Original note: Compare `EK:SettingsTyping.kt` / `EK:MoreSettings.kt` sizing, spacing,
       width, one-handed and floating options against FUTO's (`uix/resizing/`,
       `uix/actions/KeyboardSizingActions.kt`). Port only what FUTO lacks.
-- [ ] **4.4 Long-press symbols editor.** Source: `EK:LongPress.kt` (`UserVariants`). Compare with
+- [x] **4.4 Long-press symbols editor.** Done: per-key custom symbols (`LongPressKeySettings.userVariants`, merged
+      in `BaseKey.computeData`, editor page `CustomLongPress.kt` linked from the long-press page). FUTO's
+      existing order/hints settings are unchanged. Source: `EK:LongPress.kt` (`UserVariants`). Compare with
       FUTO's `latin/settings/LongPressKeySettings.kt`; port missing parts.
 
 ## Phase 5: settings app and first-run setup
@@ -276,6 +288,7 @@ The largest and most self-contained phase; only start once 1–5 are solid.
 
 Newest first. One line per landed step: date, commit, what changed.
 
+- 2026-12-05: phase 4 done: haptic feels, synthesized key sounds, space bar width, key gap, custom long-press symbols.
 - 2026-12-05: 3.1 emoji styles done: phase 3 complete (3.5 and 3.6 dropped).
 - 2026-12-05: 3.3 GIF action and 3.2 clipboard look done.
 - 2026-12-05: 3.4 translator action done.

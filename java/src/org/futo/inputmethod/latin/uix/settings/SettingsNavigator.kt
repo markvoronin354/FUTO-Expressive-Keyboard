@@ -36,6 +36,7 @@ import org.futo.inputmethod.latin.uix.settings.pages.AlreadyPaidDialog
 import org.futo.inputmethod.latin.uix.settings.pages.BlacklistScreen
 import org.futo.inputmethod.latin.uix.settings.pages.BlacklistScreenLite
 import org.futo.inputmethod.latin.uix.settings.pages.CreditsScreen
+import org.futo.inputmethod.latin.uix.settings.pages.CustomLongPressScreen
 import org.futo.inputmethod.latin.uix.settings.pages.CreditsScreenLite
 import org.futo.inputmethod.latin.uix.settings.pages.DevEditTextVariationsScreen
 import org.futo.inputmethod.latin.uix.settings.pages.DevKeyboardScreen
@@ -212,6 +213,7 @@ fun SettingsNavigator(
             composable("keyboardAndTyping") { KeyboardAndTypingScreen(navController) }
             composable("resize") { ResizeScreen(navController) }
             composable("themes") { ThemeScreen(navController) }
+            composable("customLongPress") { CustomLongPressScreen(navController) }
             composable("themeShapes") { ThemeShapesScreen() }
             composable("themePhoto") { ThemePhotoScreen() }
             composable("themeFont") { ThemeFontScreen() }

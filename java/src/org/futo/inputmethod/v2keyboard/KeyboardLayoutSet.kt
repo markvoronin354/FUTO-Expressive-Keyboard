@@ -15,6 +15,7 @@ import org.futo.inputmethod.keyboard.internal.KeyboardLayoutPage
 import org.futo.inputmethod.keyboard.internal.KeyboardParams
 import org.futo.inputmethod.keyboard.internal.KeyboardTextsMultiSet
 import org.futo.inputmethod.latin.settings.LongPressKeySettings
+import org.futo.inputmethod.latin.uix.PreferenceUtils
 import org.futo.inputmethod.latin.uix.actions.BugInfo
 import org.futo.inputmethod.latin.uix.actions.BugViewerState
 import org.futo.inputmethod.latin.uix.settings.pages.CustomLayout
@@ -91,6 +92,9 @@ data class KeyboardLayoutSetV2Params(
     val bottomActionKey: Int?,
     val longPressKeySettings: LongPressKeySettings? = null
 )
+
+/** SharedPreferences key: space bar width in percent of the width the layout gives it (100 = unchanged). */
+const val PREF_SPACE_BAR_WIDTH = "pref_space_bar_width"
 
 class KeyboardLayoutSetV2 internal constructor(
     private val context: Context,
@@ -306,6 +310,7 @@ Layout: $layoutName
             params.arrowRow,
             params.alternativePeriodKey,
             params.longPressKeySettings ?: LongPressKeySettings.load(context),
+            PreferenceUtils.getDefaultSharedPreferences(context).getInt(PREF_SPACE_BAR_WIDTH, 100),
             element
         )
 

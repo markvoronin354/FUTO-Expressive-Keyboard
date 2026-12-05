@@ -573,6 +573,11 @@ class KeyboardSizingCalculator(val context: Context, val uixManager: UixManager)
         }
     }
 
+    companion object {
+        /** SharedPreferences key: gap between keys in percent of the automatic gap. */
+        const val PREF_KEY_GAP = "pref_key_gap_percent"
+    }
+
     fun calculateGap(): Float {
         val displayMetrics = context.resources.displayMetrics
 
@@ -581,7 +586,11 @@ class KeyboardSizingCalculator(val context: Context, val uixManager: UixManager)
 
         val minDp = Math.min(widthDp, heightDp)
 
-        return (minDp / 100.0f).coerceIn(3.0f, 6.0f)
+        // The user can make the gaps smaller or larger (percent of the automatic gap, 100 = unchanged)
+        val userPercent = org.futo.inputmethod.latin.uix.PreferenceUtils.getDefaultSharedPreferences(context)
+            .getInt(PREF_KEY_GAP, 100).coerceIn(0, 200)
+
+        return (minDp / 100.0f).coerceIn(3.0f, 6.0f) * (userPercent / 100.0f)
     }
 
     fun calculateSuggestionBarHeightDp(): Float {

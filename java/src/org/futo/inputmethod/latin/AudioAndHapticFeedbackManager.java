@@ -34,6 +34,7 @@ import org.futo.inputmethod.latin.settings.SettingsValues;
 public final class AudioAndHapticFeedbackManager {
     private AudioManager mAudioManager;
     private Vibrator mVibrator;
+    private Context mContext;
 
     private SettingsValues mSettingsValues;
     private boolean mSoundOn;
@@ -54,14 +55,21 @@ public final class AudioAndHapticFeedbackManager {
     }
 
     private void initInternal(final Context context) {
+        mContext = context.getApplicationContext();
         mAudioManager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
         mVibrator = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
     }
 
     public void performHapticAndAudioFeedback(final int code,
             final View viewToPerformHapticFeedbackOn) {
-        performHapticFeedback(viewToPerformHapticFeedbackOn, false);
+        performHapticFeedback(viewToPerformHapticFeedbackOn, false, isSpecialKey(code));
         performAudioFeedback(code);
+    }
+
+    /** Space, Enter and Backspace get the heavier sound and (optionally) a stronger vibration. */
+    private static boolean isSpecialKey(final int code) {
+        return code == Constants.CODE_SPACE || code == Constants.CODE_ENTER
+                || code == Constants.CODE_DELETE;
     }
 
     public boolean hasVibrator() {
@@ -90,6 +98,11 @@ public final class AudioAndHapticFeedbackManager {
         if (!mSoundOn) {
             return;
         }
+        // A synthesized sound style, if one is chosen in settings
+        if (mContext != null && FeedbackStyles.playSound(mContext, isSpecialKey(code),
+                mSettingsValues.mKeypressSoundVolume)) {
+            return;
+        }
         final int sound;
         switch (code) {
         case Constants.CODE_DELETE:
@@ -109,7 +122,16 @@ public final class AudioAndHapticFeedbackManager {
     }
 
     public void performHapticFeedback(final View viewToPerformHapticFeedbackOn, final boolean repeatKey) {
+        performHapticFeedback(viewToPerformHapticFeedbackOn, repeatKey, false);
+    }
+
+    public void performHapticFeedback(final View viewToPerformHapticFeedbackOn,
+            final boolean repeatKey, final boolean special) {
         if (!mSettingsValues.mVibrateOn) {
+            return;
+        }
+        // A haptic feel chosen in settings; false means "like before"
+        if (FeedbackStyles.vibrate(mVibrator, special, repeatKey)) {
             return;
         }
         if (mSettingsValues.mKeypressVibrationDuration >= 0) {
@@ -126,6 +148,9 @@ public final class AudioAndHapticFeedbackManager {
     public void onSettingsChanged(final SettingsValues settingsValues) {
         mSettingsValues = settingsValues;
         mSoundOn = reevaluateIfSoundIsOn();
+        if (mContext != null) {
+            FeedbackStyles.INSTANCE.load(mContext);
+        }
     }
 
     public void onRingerModeChanged() {
