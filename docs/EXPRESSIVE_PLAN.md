@@ -1,0 +1,217 @@
+# Expressive features in FUTO Keyboard: implementation plan
+
+Living document. Update the status checkboxes and the [Progress log](#progress-log) as work lands.
+Branch: `expressive-merge`.
+
+## Goal
+
+FUTO Keyboard with all of Expressive Keyboard's customisation and UI features, implemented natively
+inside FUTO's architecture. FUTO's engine stays as is: native dictionaries, ggml language model and
+training, swipe decoder, `InputLogic` autocorrect and Whisper voice input.
+
+Source of the features: [Expressive Keyboard](https://github.com/kotlalipopus/Expressive-Keyboard)
+(MIT), cloned locally at `~/StudioProjects/Expressive-Keyboard`. Kotlin sources are in
+`app/src/main/java/com/expressive/keyboard/`; this doc refers to them as `EK:<File>.kt`.
+
+## Decisions (settled, don't revisit without the user)
+
+1. **FUTO is the base.** Starting from Expressive and swapping in FUTO's engine was considered and
+   rejected: FUTO's `InputLogic` autocorrect behaviour can't be transplanted without most of FUTO's
+   legacy stack.
+2. **Native port, no translation layer.** Each Expressive feature is re-implemented inside FUTO's
+   existing systems (themes, `BasicThemeProvider`, Actions, `UixManager`/`ActionBar`, settings
+   pages). Expressive is a reference to copy code from. We are not hosting Expressive's `KeyboardRoot`
+   behind an adapter.
+3. **Merge with FUTO's existing features, don't duplicate them.** Where FUTO already has a feature
+   (emoji, clipboard, themes, resizing, one-handed, long-press config, settings search/export), extend
+   it with Expressive's extras and look instead of adding a second version.
+4. **Keep AI Fix** (Claude with the user's API key, plus Gemini Nano on the device). This needs the
+   `INTERNET` permission, which stock FUTO doesn't have. The user accepted that. Add it in the phase
+   that first needs it (phase 3), not before.
+5. **Everything is behind a setting**, so FUTO's original look and behaviour can always be restored.
+6. **Not ported:** Expressive's engine (`EK:WordPredictor.kt`, `EK:Dictionaries.kt`, the decoder in
+   `EK:GlideTyping.kt`, `EK:VoiceActivity.kt`, `VoiceInput` in `EK:KeyboardState.kt`,
+   `EK:LearnedBackup.kt`, `EK:DynamicZones.kt`), its CJK input (`EK:Cjk.kt`; FUTO has Mozc/RIME),
+   other script input helpers (`EK:MyanmarInput.kt`, `EK:Ethiopic.kt`, Hangul/Telex in
+   `EK:Languages.kt`), its language and layout definitions (`EK:Languages.kt`, `EK:KeyboardData.kt`
+   layouts, `EK:LayoutEditor.kt`; FUTO has its own layouts and custom layouts), its system subtypes
+   (`EK:Subtypes.kt`) and its self-updater (`EK:Updater.kt`).
+
+## Conventions
+
+- New FUTO-side code that comes from Expressive keeps a header comment naming the source:
+  `Ported from Expressive Keyboard (MIT), EK:<File>.kt`.
+- Attribution: `NOTICE-EXPRESSIVE.md` (FUTO license notice that this is a modified version, plus
+  Expressive's MIT text). Also credit it on FUTO's Credits page (`uix/settings/pages/Credits.kt`) in
+  phase 5.
+- New user-facing strings go in `java/res/values/strings-uix.xml` (English). Expressive's strings are
+  Russian, translated through `tr()`; translate them when porting.
+- Settings use FUTO's `SettingsKey` + DataStore (`getSetting`, `useDataStoreValue`,
+  `SettingToggleDataStore`), not Expressive's `KeyboardPrefs`/`SharedPreferences`.
+- Theme changes that affect key drawing must be added to the settings flow in `LatinIME.kt` that
+  calls `updateDrawableProvider` (see `ExpressiveKeysSetting`).
+- Code under `org.futo.inputmethod.*` must not be renamed or moved: native code registers JNI
+  methods against those class names.
+
+## Build, install and test
+
+- No Java on the shell PATH. Build with Android Studio's Gradle tooling (the IDE's `gradle_build`
+  and `gradle_sync`), not `./gradlew`.
+- Fast compile check: `compileUnstableDebugKotlin compileUnstableDebugJavaWithJavac`.
+- Install: `installUnstableDebug`. The `unstable` flavor installs side by side as
+  `org.futo.inputmethod.latin.unstable`. The first build compiles the native engine and takes
+  several minutes.
+- Test device: the user's Galaxy (adb serial `R3GL2041YQJ`). **Never change the user's default
+  keyboard or uninstall apps without asking.** Launching the settings activity and reading logcat is
+  fine.
+- After each phase: build, install, check logcat for crashes, ask the user to try it, commit.
+
+---
+
+## Phase 0: clean up the branch
+
+The branch currently contains an earlier experiment (commit `e64d9fa04`) that imported all of
+Expressive as an `:expressive` library module for the abandoned adapter approach.
+
+- [ ] Remove `include ':expressive'` from `settings.gradle` and `implementation project(":expressive")`
+      from `build.gradle`; delete the `expressive/` directory.
+- [ ] Revert app `minSdk` 26 → 24. Ported code must guard any API 26+ calls.
+- [ ] Keep `material3:1.5.0-alpha13`, `graphics-shapes` and `material-icons-core`; remove nothing from
+      phase 1.
+- [ ] Build `compileUnstableDebugKotlin`, commit ("Remove :expressive module; port features natively").
+
+## Phase 1: look and feel
+
+Already done (commit `042ae818e`):
+- [x] `material3:1.5.0-alpha13`; `UixThemeWrapper` uses `MaterialExpressiveTheme` +
+      `MotionScheme.expressive()` (`uix/theme/Theme.kt`).
+- [x] `ExpressiveKeyDrawable` (corner radius as a fraction of the key's shorter side, morphs on
+      press) and `KeyPressAnimator` (spring) in `uix/theme/ExpressiveKeys.kt`; animation driven from
+      `keyboard/KeyboardView.java`.
+- [x] Expressive palette in `BasicThemeProvider.makeExpressiveStyles`; "Expressive keys" toggle in
+      `ThemePicker.kt` (`ExpressiveKeysSetting`, default on).
+- [ ] **User hasn't checked it on the phone yet.** Get feedback before building more on top of it.
+
+To do:
+- [ ] **1.1 Design presets.** Source: `EK:Design.kt` (`DesignStyle`), the skins in
+      `EK:app/src/main/assets/plugins` (builtin.material, builtin.liquid-glass, builtin.classic,
+      builtin.neon, builtin.neumorph, builtin.minecraft, builtin.samsung, builtin.nothing),
+      `EK:ThemeOptions.kt`. Target: new `ThemeOption`s in `uix/theme/presets/` (one file per design,
+      light/dark variants where Expressive has them), shown as their own section in `ThemePicker.kt`.
+      Each preset sets colours plus key style (shape fractions, corner cap, outline, material).
+- [ ] **1.2 Skin materials.** Source: `EK:Skins.kt` (`SkinFill`, `SkinMaterial`, `KeyStyle`,
+      `drawSkinKey`, `PatternTiles`, `Backdrop`), `EK:KeyPalette.kt`. Target: extend
+      `ExpressiveKeyDrawable` (or add sibling drawables): gradients, outline/border, drop shadow, bevel
+      (neumorph light+shadow), glow, glass (translucent fill, highlight, rim), pattern tiles. Carry
+      the options through `AdvancedThemeOptions` so presets and custom themes can use them.
+- [ ] **1.3 Shape amount + MaterialShapes accents.** Source: `EK:ExpressiveShapes.kt`
+      (`ExpressiveShapePreset`, `WavySpec`, `ShapeAmount`, `buildWavyPath`, `WavyShape`). Target:
+      `uix/theme/` shapes file; setting FULL/ACCENTS/NONE; apply to accent surfaces (action bar
+      buttons, key popups, emoji/clipboard tiles, the Enter key when FULL).
+- [ ] **1.4 Press/popup animation styles.** Source: `EK:Animations.kt` (`Anims`), popup styles in
+      `EK:KeyView.kt` (`PopupLayer`: POP/ZOOM/SLIDE/FADE, SHAPE/CIRCLE). Target: `KeyPressAnimator`
+      (style + speed settings: morph, scale, jelly) and FUTO's key preview
+      (`keyboard/internal/KeyPreviewView.java`, preview drawing in `MainKeyboardView`).
+- [ ] **1.5 Custom fonts.** Source: `EK:FontRepository.kt` (import .ttf/.otf, built-in fonts,
+      weight). Target: FUTO's key typeface (`DynamicThemeProvider.typefaceOverride` / theme font);
+      settings UI on the theme page.
+- [ ] **1.6 Photo background.** Source: `EK:KeyboardPhoto.kt`, `EK:UserPictures.kt`. FUTO already
+      supports background images in custom themes (`CustomThemeBuilder.kt`, `ZipThemes.kt`); add
+      Expressive's crop/dim/blur options and a quick "photo behind keys" entry point.
+- [ ] Settings: every item above has a toggle or picker on the theme page.
+
+## Phase 2: top bar and suggestions
+
+- [ ] **2.1 Expressive header.** Source: `EK:KeyboardHeader.kt` (`Toolbar`, chip suggestions,
+      expanding toolbar, menu button morph). Target: `uix/ActionBar.kt` (suggestion strip, action
+      buttons, expanded actions) and `UixManager.kt`. Keep FUTO's action registry
+      (`uix/actions/Registry.kt`) and inline autofill; change look and motion.
+- [ ] **2.2 Paste offer.** Source: clip offer logic in `EK:KeyboardService.kt` (`syncClipboard`,
+      `offerSecretClip`, `clipOffer*` in `EK:KeyboardState.kt`). Target: FUTO's existing
+      `uix/QuickClip.kt`; add Expressive's collapsed state and sensitive (password) masking.
+- [ ] **2.3 Edit panel extras.** Source: `editKey` in `EK:KeyboardService.kt`, select mode. Target:
+      `uix/actions/TextEditAction.kt`.
+
+## Phase 3: panels as FUTO Actions
+
+Add `<uses-permission android:name="android.permission.INTERNET" />` to `java/AndroidManifest.xml`
+in this phase.
+
+- [ ] **3.1 Emoji.** Source: `EK:Emoji.kt` (`EmojiCatalog`, `EmojiStyles`), emoji assets
+      `EK:app/src/main/assets/emoji/{twemoji,noto,blob,openmoji}` (~14 MB), skin tones, search
+      (English + Russian). Target: `uix/actions/EmojiAction.kt`, `uix/actions/emoji/`. Add a
+      style picker; keep FUTO's emoji suggestions and tracker.
+- [ ] **3.2 Clipboard.** Source: `EK:Clipboard.kt` (`ClipStore`, `ClipImages`), pinning, screenshot
+      capture (`onScreenshot` in `EK:KeyboardService.kt`; needs `READ_MEDIA_IMAGES`). Target:
+      `uix/actions/clipboard/ClipboardHistoryAction.kt`. Merge features; keep FUTO's storage.
+- [ ] **3.3 GIFs.** Source: `GifCatalog`/`GifImageLoader` in `EK:KeyboardData.kt`, GIF panel in
+      `EK:Panels.kt`, commit via `commitGif` in `EK:KeyboardService.kt`. Needs Coil
+      (`io.coil-kt:coil-compose`, `coil-gif`). API keys from `local.properties`
+      (`KLIPY_API_KEY`, `GIPHY_API_KEY`) via `buildConfigField`, plus the user's own key in
+      settings. Target: new `uix/actions/GifAction.kt`.
+- [ ] **3.4 Translator.** Source: `Translator` in `EK:KeyboardData.kt`, translator panel in
+      `EK:Panels.kt`, `insertTranslation`/`setTranslatorCursor` in `EK:KeyboardService.kt`. Target:
+      new `uix/actions/TranslateAction.kt`. Typing inside the panel should use FUTO's action-window
+      text input (see `uix/actions/fonttyper` and `ActionTextEdit.kt` for prior art).
+- [ ] **3.5 AI Fix, AI tools, Rambler.** Source: `EK:AiFix.kt`, `EK:AiCustomUi.kt`,
+      `EK:LocalSpeechClean.kt`, `aiFix`/`aiTool`/`aiRun`/`rambler`/`cleanVoice` in
+      `EK:KeyboardService.kt`, `EK:SecretBox.kt` (encrypted API key storage). Deps:
+      `com.anthropic:anthropic-java`, `com.google.mlkit:genai-proofreading`. Network security config
+      allowing user-entered http endpoints (Ollama/LM Studio): `EK:app/src/main/res/xml/network_security_config.xml`.
+      Target: new `uix/actions/AiAction.kt` (+ settings page). Rambler hooks into FUTO voice input
+      results (`uix/actions/VoiceInputAction.kt`). Never send text from password fields.
+- [ ] **3.6 Media controls.** Source: `EK:MediaAccess.kt` (`MediaListenerService`, notification
+      listener). Target: new action + manifest service entry.
+
+## Phase 4: feedback and layout extras
+
+- [ ] **4.1 Haptics.** Source: `EK:HapticsEngine.kt` (patterns, per-key-type strength). Target:
+      `latin/AudioAndHapticFeedbackManager.java` + typing settings page.
+- [ ] **4.2 Key sounds.** Source: `EK:KeySounds.kt`. Target: same manager; sound pack picker.
+- [ ] **4.3 Layout options.** Compare `EK:SettingsTyping.kt` / `EK:MoreSettings.kt` sizing, spacing,
+      width, one-handed and floating options against FUTO's (`uix/resizing/`,
+      `uix/actions/KeyboardSizingActions.kt`). Port only what FUTO lacks.
+- [ ] **4.4 Long-press symbols editor.** Source: `EK:LongPress.kt` (`UserVariants`). Compare with
+      FUTO's `latin/settings/LongPressKeySettings.kt`; port missing parts.
+
+## Phase 5: settings app and first-run setup
+
+- [ ] **5.1 Restyle settings.** Source: `EK:SettingsComponents.kt`, `EK:SettingsAppearance.kt`,
+      `EK:MainActivity.kt` layout. Target: `uix/settings/Components.kt` and pages in
+      `uix/settings/pages/`. Expressive components, FUTO's navigation and settings.
+- [ ] **5.2 First-run setup.** Source: `EK:Onboarding.kt`, `EK:NewFeatures.kt`. Target: FUTO's
+      setup flow on the settings home (`uix/settings/pages/Home.kt` and the setup screens). Pick a
+      design, shape amount and features to keep.
+- [ ] **5.3 Search and backup.** FUTO has settings search (`pages/Search.kt`) and export
+      (`uix/SettingsExporter.kt`); make sure every new setting is included in both.
+- [ ] **5.4 Credits.** Add Expressive Keyboard (MIT) to `pages/Credits.kt`.
+
+## Phase 6 (optional): plugins, mods, advanced graphics
+
+The largest and most self-contained phase; only start once 1–5 are solid.
+
+- [ ] **6.1 Plugin format and repository.** Source: `EK:Plugins.kt` (`PluginParser`,
+      `PluginRepository`, `ModConfig`), `EK:PluginArchive.kt`, `EK:SettingsPlugins.kt`,
+      `PLUGINS.md` in the Expressive repo, examples in `EK:app/src/main/assets/plugins`.
+- [ ] **6.2 Script runtime.** Source: `EK:ScriptEngine.kt` (`ScriptBridge`, `ScriptHost`),
+      `EK:QuickJsPluginRuntime.kt` + native `EK:app/src/main/jni/` (QuickJS; add to FUTO's
+      `native/jni/CMakeLists.txt` or a separate ndk-build module), `EK:PluginScriptRuntime.kt`
+      (Rhino). Implement `ScriptBridge` against `LatinIME` (text before/after cursor, commit,
+      delete, press keys, switch layouts).
+- [ ] **6.3 Overlays and effects.** Source: `EK:Overlay.kt`, `EK:OverlayExtras.kt`,
+      `EK:ModEffects.kt` (shaders, particles), `EK:PluginGl.kt`, `EK:GlLayer.kt`, `EK:GlTextures.kt`,
+      `EK:GlQuality.kt`. Target: a Compose/GL layer above the keyboard view in `UixManager`.
+- [ ] **6.4 Video backgrounds and Liquid Glass blur.** Source: `EK:KeyboardVideo.kt`,
+      `EK:KeyboardSurfaces.kt` (`WindowBlur`), `EK:GlassMerge.kt`.
+
+---
+
+## Progress log
+
+Newest first. One line per landed step: date, commit, what changed.
+
+- 2026-12-05: plan written (this file).
+- 2026-12-03 `e64d9fa04`: experiment: imported all of Expressive as an `:expressive` module (to be
+  removed in phase 0).
+- 2026-12-03 `042ae818e`: Material 3 Expressive theme, Expressive key shapes, palette and spring
+  press animation behind the "Expressive keys" setting; `NOTICE-EXPRESSIVE.md`.
