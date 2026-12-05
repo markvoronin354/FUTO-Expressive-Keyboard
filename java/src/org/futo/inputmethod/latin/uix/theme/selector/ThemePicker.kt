@@ -75,6 +75,7 @@ import org.futo.inputmethod.latin.uix.theme.presets.DefaultLightScheme
 import org.futo.inputmethod.latin.uix.theme.presets.DynamicDarkTheme
 import org.futo.inputmethod.latin.uix.theme.presets.DynamicLightTheme
 import org.futo.inputmethod.latin.uix.theme.presets.DynamicSystemTheme
+import org.futo.inputmethod.latin.uix.theme.presets.ExpressiveDesigns
 import org.futo.inputmethod.latin.uix.theme.presets.VoiceInputTheme
 import org.futo.inputmethod.updates.openURI
 
@@ -337,8 +338,12 @@ fun ThemePicker(onDeleteCustomTheme: (String) -> Unit, onCustomTheme: () -> Unit
                 true -> !it.second.dynamic
                 else -> true
             }
+        }.filter { (_, option) ->
+            // Design presets get their own section
+            option !in ExpressiveDesigns
         }
     }
+    val designOptions = remember { ExpressiveDesigns.filter { it.available(context) } }
 
     val originalDirection = LocalLayoutDirection.current
 
@@ -360,6 +365,22 @@ fun ThemePicker(onDeleteCustomTheme: (String) -> Unit, onCustomTheme: () -> Unit
                     Arrangement.Start
                 }
             ) {
+                item(span = { GridItemSpan(maxCurrentLineSpan) }) {
+                    ScreenTitle(stringResource(R.string.theme_settings_designs))
+                }
+
+                items(designOptions.size) {
+                    val themeOption = designOptions[it]
+
+                    ThemePreview(themeOption, isSelected = themeOption.key == currentTheme) {
+                        lifecycle.lifecycleScope.launch {
+                            context.setSetting(THEME_KEY, themeOption.key)
+                        }
+                    }
+                }
+
+                item(span = { GridItemSpan(maxCurrentLineSpan) }) { }
+
                 item(span = { GridItemSpan(maxCurrentLineSpan) }) {
                     ScreenTitle(stringResource(R.string.theme_settings_custom_themes))
                 }

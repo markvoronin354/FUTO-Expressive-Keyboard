@@ -42,4 +42,7 @@ data class AdvancedThemeOptions(
     val hintWeight: Float? = null,
 
     val centerHints: Boolean = false,
+
+    /** Key skin from a design preset (materials, shapes, per-key colors); see KeySkin.kt. */
+    val keySkin: KeyboardSkin? = null,
 )

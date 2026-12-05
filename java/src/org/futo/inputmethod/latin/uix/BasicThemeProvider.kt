@@ -33,8 +33,11 @@ import org.futo.inputmethod.latin.uix.actions.AllActionsMap
 import org.futo.inputmethod.latin.uix.theme.AdvancedThemeMatcher
 import org.futo.inputmethod.latin.uix.theme.ExpressiveKeyDrawable
 import org.futo.inputmethod.latin.uix.theme.ExpressiveKeysSetting
-import org.futo.inputmethod.latin.uix.theme.ExpressiveShapeFractions
 import org.futo.inputmethod.latin.uix.theme.KeyBackground
+import org.futo.inputmethod.latin.uix.theme.KeyboardSkin
+import org.futo.inputmethod.latin.uix.theme.expressiveSkin
+import org.futo.inputmethod.latin.uix.theme.skinPopupDrawable
+import org.futo.inputmethod.latin.uix.theme.skinStyles
 import org.futo.inputmethod.v2keyboard.Direction
 import org.futo.inputmethod.v2keyboard.KeyVisualStyle
 
@@ -278,87 +281,14 @@ class BasicThemeProvider(val context: Context, val colorScheme: KeyboardColorSch
         )
     }
 
-    /**
-     * Material 3 Expressive key styles (from Expressive Keyboard): keys morph their corner radius when
-     * pressed and use the expressive palette. Letters press to primary, functional keys sit on
-     * secondaryContainer, Shift-on uses primaryContainer and the action key is primary.
-     */
-    private fun makeExpressiveStyles(roundness: Float): Map<KeyVisualStyle, VisualStyleDescriptor> {
-        val transparent = Color.Transparent.toArgb()
-        val primary = colorScheme.primary
-        val onPrimary = colorScheme.onPrimary
-        val primaryContainer = colorScheme.primaryContainer
-        val onPrimaryContainer = colorScheme.onPrimaryContainer
-
-        val letter = if (keyBorders) colorScheme.keyboardContainer.toArgb() else transparent
-        val onLetter = if (keyBorders) colorScheme.onKeyboardContainer.toArgb() else colorScheme.onBackground.toArgb()
-        val func = if (keyBorders) colorScheme.secondaryContainer.toArgb() else transparent
-        val onFunc = if (keyBorders) colorScheme.onSecondaryContainer.toArgb() else colorScheme.onBackground.toArgb()
-
-        fun ExpressiveShapeFractions.scaled() = ExpressiveShapeFractions(
-            (rest * roundness).coerceIn(0f, 0.5f),
-            (pressed * roundness).coerceIn(0f, 0.5f)
-        )
-
-        val letterCap = dp(16.dp * roundness)
-
-        fun style(
-            bg: Int, fg: Int, pressedBg: Color, pressedFg: Color,
-            fractions: ExpressiveShapeFractions, cap: Float = Float.MAX_VALUE
-        ): VisualStyleDescriptor {
-            val drawable = ExpressiveKeyDrawable(bg, pressedBg.toArgb(), fractions.scaled(), cap)
-            val pressedDrawable = drawable.pinned(1f)
-            val flickInner = ExpressiveKeyDrawable(
-                Color(fg).copy(alpha = Color(fg).alpha * 0.92f).toArgb(),
-                Color(fg).copy(alpha = Color(fg).alpha * 0.92f).toArgb(),
-                fractions.scaled(), cap
-            )
-            return VisualStyleDescriptor(
-                backgroundDrawable = drawable,
-                foregroundColor = fg,
-                // Same instance: KeyboardView animates the press via ExpressiveKeyDrawable.progress
-                backgroundDrawablePressed = drawable,
-                foregroundColorPressed = pressedFg.toArgb(),
-                backgroundDrawableFlicking = buildMap {
-                    Direction.entries.forEach { put(it, FlickClipDrawable(pressedDrawable, flickInner, it)) }
-                    put(null, pressedDrawable)
-                }
-            )
-        }
-
-        val actionPressed = androidx.compose.ui.graphics.lerp(primary, onPrimary, 0.18f)
-
-        return mapOf(
-            KeyVisualStyle.Normal to style(letter, onLetter, primary, onPrimary, ExpressiveShapeFractions.Letter, letterCap),
-            KeyVisualStyle.Functional to style(func, onFunc, primary, onPrimary, ExpressiveShapeFractions.Functional),
-            KeyVisualStyle.StickyOff to style(func, onFunc, primary, onPrimary, ExpressiveShapeFractions.Letter, letterCap),
-            KeyVisualStyle.StickyOn to style(
-                primary.toArgb(), onPrimary.toArgb(), primaryContainer, onPrimaryContainer,
-                ExpressiveShapeFractions.Letter, letterCap
-            ),
-            KeyVisualStyle.Action to style(primary.toArgb(), onPrimary.toArgb(), actionPressed, onPrimary, ExpressiveShapeFractions.Action),
-            KeyVisualStyle.Spacebar to style(
-                if (keyBorders) func else colorScheme.keyboardContainerPressed.toArgb(), onFunc,
-                primaryContainer, onPrimaryContainer, ExpressiveShapeFractions.Spacebar
-            ),
-            KeyVisualStyle.NoBackground to style(
-                transparent, colorScheme.onBackground.toArgb(), primaryContainer, onPrimaryContainer,
-                ExpressiveShapeFractions.Letter, letterCap
-            ),
-            KeyVisualStyle.MoreKey to VisualStyleDescriptor(
-                backgroundDrawable = null,
-                foregroundColor = colorScheme.onKeyboardContainer.toArgb(),
-                backgroundDrawablePressed = ExpressiveKeyDrawable(
-                    primary.toArgb(), primary.toArgb(), ExpressiveShapeFractions.Popup.scaled(), letterCap
-                ),
-                foregroundColorPressed = onPrimary.toArgb()
-            ),
-        )
-    }
-
     val expertMode: Boolean
     val showKeyHints: Boolean
-    val expressiveKeys: Boolean
+
+    /**
+     * Skin used to draw keys: a design preset's skin, or the Material 3 Expressive skin derived from the
+     * theme when "Expressive keys" is on. Null means FUTO's original key drawing.
+     */
+    val keySkin: KeyboardSkin?
 
     private fun addIcon(iconName: String, drawableIntResId: Int, tint: Int) {
         addIcon(iconName, AppCompatResources.getDrawable(
@@ -382,7 +312,13 @@ class BasicThemeProvider(val context: Context, val colorScheme: KeyboardColorSch
         expertMode = context.getSettingBlocking(HiddenKeysSetting)
         keyBorders = advanced.keyBorders ?: context.getSettingBlocking(KeyBordersSetting)
         showKeyHints = context.getSettingBlocking(KeyHintsSetting)
-        expressiveKeys = context.getSettingBlocking(ExpressiveKeysSetting) && !expertMode
+        keySkin = when {
+            expertMode -> null
+            advanced.keySkin != null -> advanced.keySkin
+            context.getSettingBlocking(ExpressiveKeysSetting) -> expressiveSkin(colorScheme, keyBorders)
+            else -> null
+        }
+        val density = context.resources.displayMetrics.density
 
         hintColor = colorScheme.hintColor?.toArgb() ?: colorScheme.onSurfaceVariant.toArgb()
 
@@ -514,7 +450,7 @@ class BasicThemeProvider(val context: Context, val colorScheme: KeyboardColorSch
 
         val actionKeyRadius = 128.dp * roundness
 
-        keyStyles = if(expressiveKeys) makeExpressiveStyles(roundness) else mapOf(
+        keyStyles = if(keySkin != null) skinStyles(keySkin, colorScheme, density, roundness) else mapOf(
             KeyVisualStyle.Action to if(expertMode) {
                 VisualStyleDescriptor(
                     backgroundDrawable = coloredRoundedRectangle(colorScheme.outline.copy(alpha = 0.1f).toArgb(), dp(actionKeyRadius)),
@@ -625,13 +561,8 @@ class BasicThemeProvider(val context: Context, val colorScheme: KeyboardColorSch
         keyFeedback = KeyBackground(
             foregroundColor = colorScheme.onKeyboardContainer.toArgb(),
             outlineColor = null,
-            background = if(expressiveKeys) {
-                ExpressiveKeyDrawable(
-                    colorScheme.keyboardPress.toArgb(),
-                    colorScheme.keyboardPress.toArgb(),
-                    ExpressiveShapeFractions.Popup,
-                    dp(20.dp * roundness)
-                )
+            background = if(keySkin != null) {
+                skinPopupDrawable(keySkin, colorScheme, density, roundness)
             } else {
                 GradientDrawable(
                     GradientDrawable.Orientation.TOP_BOTTOM,
@@ -642,13 +573,14 @@ class BasicThemeProvider(val context: Context, val colorScheme: KeyboardColorSch
             }
         )
 
-        colors[R.styleable.Keyboard_Key_keyPreviewTextColor] = colorScheme.onKeyboardContainer.toArgb()
+        val popupText = keySkin?.popup?.text ?: colorScheme.onKeyboardContainer.toArgb()
+        colors[R.styleable.Keyboard_Key_keyPreviewTextColor] = popupText
+        keySkin?.gestureTrail?.let { colors[R.styleable.MainKeyboardView_gestureTrailColor] = it }
 
-        moreKeysTextColor = colorScheme.onKeyboardContainer.toArgb()
-        moreKeysKeyboardBackground = kdcMatcher.matchMoreKeysKeyboardBackground("") ?: coloredRoundedRectangle(
-            colorScheme.keyboardPress.toArgb(),
-            dp(if(expressiveKeys) 20.dp * roundness else keyCornerRadius)
-        )
+        moreKeysTextColor = popupText
+        moreKeysKeyboardBackground = kdcMatcher.matchMoreKeysKeyboardBackground("")
+            ?: keySkin?.let { skinPopupDrawable(it, colorScheme, density, roundness) }
+            ?: coloredRoundedRectangle(colorScheme.keyboardPress.toArgb(), dp(keyCornerRadius))
 
         assert(icons.keys == KeyboardIconsSet.validIcons) {
             "Icons differ. Missing: ${KeyboardIconsSet.validIcons - icons.keys}, extraneous: ${icons.keys - KeyboardIconsSet.validIcons}"

@@ -93,13 +93,25 @@ Already done (commit `042ae818e`):
 - [ ] **User hasn't checked it on the phone yet.** Get feedback before building more on top of it.
 
 To do:
-- [ ] **1.1 Design presets.** Source: `EK:Design.kt` (`DesignStyle`), the skins in
+- [x] **1.1 Design presets.** Done: `uix/theme/presets/ExpressiveDesigns.kt` (Expressive, Material 3,
+      Liquid Glass, Classic, Neon, Neumorphism, Samsung-like, Nothing-like, Pixel Blocks; follow system
+      light/dark), "Designs" section at the top of `ThemePicker.kt`. The Minecraft skin is renamed "Pixel
+      Blocks" (no game name or trademark). Follow-ups: theme previews still show FUTO's generic mini
+      keyboard (render real skinned keys); per-skin options (e.g. Samsung blue Enter, Nothing red Enter,
+      glass tint, pixel textures) not exposed yet.
+      Source: `EK:Design.kt` (`DesignStyle`), the skins in
       `EK:app/src/main/assets/plugins` (builtin.material, builtin.liquid-glass, builtin.classic,
       builtin.neon, builtin.neumorph, builtin.minecraft, builtin.samsung, builtin.nothing),
       `EK:ThemeOptions.kt`. Target: new `ThemeOption`s in `uix/theme/presets/` (one file per design,
       light/dark variants where Expressive has them), shown as their own section in `ThemePicker.kt`.
       Each preset sets colours plus key style (shape fractions, corner cap, outline, material).
-- [ ] **1.2 Skin materials.** Source: `EK:Skins.kt` (`SkinFill`, `SkinMaterial`, `KeyStyle`,
+- [x] **1.2 Skin materials.** Done: `uix/theme/KeySkin.kt` (model, pattern tiles, background brush
+      with orbs), `ExpressiveKeyDrawable` renders Solid/Outline/Neumorph/Bevel/pixel Bevel/Glass, gradients,
+      patterns, solid/dotted/dashed borders, shadows (cached at rest, Android 9+), glow, press scale;
+      `uix/theme/SkinStyles.kt` maps a skin to FUTO visual styles; `AdvancedThemeOptions.keySkin`.
+      Not yet: dot-matrix labels and text shadow (needs key label drawing in `KeyboardView`), blurred
+      backdrop/refraction behind glass (phase 6.4), skins in custom/zip themes (TOML/JSON fields).
+      Source: `EK:Skins.kt` (`SkinFill`, `SkinMaterial`, `KeyStyle`,
       `drawSkinKey`, `PatternTiles`, `Backdrop`), `EK:KeyPalette.kt`. Target: extend
       `ExpressiveKeyDrawable` (or add sibling drawables): gradients, outline/border, drop shadow, bevel
       (neumorph light+shadow), glow, glass (translucent fill, highlight, rim), pattern tiles. Carry
@@ -210,6 +222,8 @@ The largest and most self-contained phase; only start once 1–5 are solid.
 
 Newest first. One line per landed step: date, commit, what changed.
 
+- 2026-12-05: 1.1 + 1.2 done: key skins (materials, fills, borders, shadows, glow) and 9 design presets.
+  Also: `build.gradle` git version lookups switched to `providers.exec` (Gradle 9 removed `Project.exec`).
 - 2026-12-05: phase 0 done: `:expressive` module removed, minSdk back to 24.
 - 2026-12-05: plan written (this file).
 - 2026-12-03 `e64d9fa04`: experiment: imported all of Expressive as an `:expressive` module (to be

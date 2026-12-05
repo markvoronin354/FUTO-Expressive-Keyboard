@@ -510,6 +510,16 @@
     <string name="theme_settings_key_borders">Key borders</string>
     <string name="theme_settings_expressive_keys">Expressive keys</string>
     <string name="theme_settings_expressive_keys_subtitle">Material 3 Expressive colors, and keys that change shape when pressed</string>
+    <string name="theme_settings_designs">Designs</string>
+    <string name="theme_design_expressive">Material 3 Expressive</string>
+    <string name="theme_design_material">Material 3</string>
+    <string name="theme_design_glass">Liquid Glass</string>
+    <string name="theme_design_classic">Classic</string>
+    <string name="theme_design_neon">Neon</string>
+    <string name="theme_design_neumorph">Neumorphism</string>
+    <string name="theme_design_samsung">Samsung-like</string>
+    <string name="theme_design_nothing">Nothing-like</string>
+    <string name="theme_design_pixel">Pixel Blocks</string>
     <string name="theme_settings_default_themes">Built-in</string>
     <string name="theme_settings_seasonal_themes">Seasonal</string>
     <string name="theme_settings_custom_themes">Your themes</string>
