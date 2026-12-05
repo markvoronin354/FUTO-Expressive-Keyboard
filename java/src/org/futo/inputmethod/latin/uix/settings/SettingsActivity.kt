@@ -32,6 +32,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.futo.inputmethod.latin.ATLCompat
@@ -46,6 +47,7 @@ import org.futo.inputmethod.latin.uix.THEME_KEY
 import org.futo.inputmethod.latin.uix.getSettingBlocking
 import org.futo.inputmethod.latin.uix.getSettingFlow
 import org.futo.inputmethod.latin.uix.theme.ThemeOption
+import org.futo.inputmethod.latin.uix.theme.ThemeSeedColorSetting
 import org.futo.inputmethod.latin.uix.theme.UixThemeAuto
 import org.futo.inputmethod.latin.uix.theme.getThemeOption
 import org.futo.inputmethod.latin.uix.theme.orDefault
@@ -238,7 +240,8 @@ class SettingsActivity : ComponentActivity(), DynamicThemeProviderOwner {
         }
 
         lifecycleScope.launch {
-            getSettingFlow(THEME_KEY).collect {
+            // Rebuilt when the theme or the user's theme color changes
+            combine(getSettingFlow(THEME_KEY), getSettingFlow(ThemeSeedColorSetting)) { key, _ -> key }.collect {
                 val themeOption = getThemeOption(this@SettingsActivity, it).orDefault(this@SettingsActivity)
 
                 this@SettingsActivity.themeOption.value = themeOption

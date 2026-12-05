@@ -119,10 +119,10 @@ fun ThemeScreen(navController: NavHostController = rememberNavController()) {
     // To see a theme on the keyboard, use the typing field pinned under every settings page
     Column(modifier = Modifier.fillMaxSize()) {
         ScreenTitle(stringResource(R.string.theme_settings_title), showBack = true, navController)
-        ThemePicker({
-            navController.navigate(Route.DeleteTheme(it))
-        }, {
-            navController.navigate("customThemeDialog")
-        })
+        ThemePicker(
+            onDeleteCustomTheme = { navController.navigate(Route.DeleteTheme(it)) },
+            onCustomTheme = { navController.navigate("customThemeDialog") },
+            showThemeColor = true,
+        )
     }
 }

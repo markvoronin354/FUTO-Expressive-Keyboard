@@ -290,6 +290,10 @@ The largest and most self-contained phase; only start once 1–5 are solid.
 
 Newest first. One line per landed step: date, commit, what changed.
 
+- 2026-12-05: "Theme color" at the top of the Themes page (swatches, any color by hue/saturation/hex, automatic):
+  `uix/theme/ThemeColor.kt` (`ThemeSeedColorSetting`, seed scheme from EK:Theme.kt), used by the Expressive and
+  Material 3 designs and the Dynamic themes. Not ported: EK's per-element color overrides (accent, key background,
+  key text, function keys). The Compose preview renderer fails on this project's material3 (NoSuchMethodError).
 - 2026-12-05: fixed a crash opening the GIF (and Emoji) settings from the Actions page: the page linked to
   `actions/<id>` instead of the menu's `navPath`.
 - 2026-12-05: "Key corner roundness" slider also on Keyboard settings, next to the spacing sliders (it was hard to find

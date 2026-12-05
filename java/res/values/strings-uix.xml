@@ -513,6 +513,17 @@
     <string name="theme_settings_designs">Designs</string>
     <string name="theme_settings_customize">Customize</string>
 
+    <!-- Theme color -->
+    <string name="theme_color_title">Theme color</string>
+    <string name="theme_color_automatic">Automatic</string>
+    <string name="theme_color_any">Any color…</string>
+    <string name="theme_color_hint">Colors the keyboard and this app. Automatic uses the theme\'s own colors. Picking a color while a fixed-color theme is selected switches to the Expressive design.</string>
+    <string name="theme_color_description">Color %s</string>
+    <string name="theme_color_hue">Hue</string>
+    <string name="theme_color_saturation">Saturation</string>
+    <string name="theme_color_hex">Hex code</string>
+    <string name="theme_color_brightness_note">Brightness follows light or dark mode.</string>
+
     <!-- Custom long-press symbols -->
     <string name="custom_long_press_title">Your own symbols</string>
     <string name="custom_long_press_subtitle">Add symbols to any key\'s long-press menu</string>

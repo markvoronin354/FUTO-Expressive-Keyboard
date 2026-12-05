@@ -8,6 +8,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import org.futo.inputmethod.latin.R
 import org.futo.inputmethod.latin.uix.theme.ThemeOption
+import org.futo.inputmethod.latin.uix.theme.seedKeyboardScheme
 import org.futo.inputmethod.latin.uix.wrapDarkColorScheme
 import org.futo.inputmethod.latin.uix.wrapLightColorScheme
 
@@ -24,7 +25,8 @@ val DynamicSystemTheme = ThemeOption(
         val isLight = (it.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
                 Configuration.UI_MODE_NIGHT_NO
 
-        when {
+        // The user's theme color, when chosen, replaces the wallpaper colors
+        it.seedKeyboardScheme(isLight) ?: when {
             isLight -> wrapLightColorScheme(dynamicLightColorScheme(it))
             else -> wrapDarkColorScheme(dynamicDarkColorScheme(it))
         }
@@ -41,7 +43,7 @@ val DynamicDarkTheme = ThemeOption(
             throw IllegalStateException("DynamicDarkTheme obtainColors called when available() == false")
         }
 
-        wrapDarkColorScheme(dynamicDarkColorScheme(it))
+        it.seedKeyboardScheme(light = false) ?: wrapDarkColorScheme(dynamicDarkColorScheme(it))
     }
 )
 
@@ -55,6 +57,6 @@ val DynamicLightTheme = ThemeOption(
             throw IllegalStateException("DynamicLightTheme obtainColors called when available() == false")
         }
 
-        wrapLightColorScheme(dynamicLightColorScheme(it))
+        it.seedKeyboardScheme(light = true) ?: wrapLightColorScheme(dynamicLightColorScheme(it))
     }
 )

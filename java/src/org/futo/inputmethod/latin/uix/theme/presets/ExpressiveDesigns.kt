@@ -37,6 +37,7 @@ import org.futo.inputmethod.latin.uix.theme.SkinOrb
 import org.futo.inputmethod.latin.uix.theme.ThemeOption
 import org.futo.inputmethod.latin.uix.theme.expressiveSkin
 import org.futo.inputmethod.latin.uix.theme.gradient
+import org.futo.inputmethod.latin.uix.theme.seedKeyboardScheme
 import org.futo.inputmethod.latin.uix.theme.solid
 import org.futo.inputmethod.latin.uix.wrapDarkColorScheme
 import org.futo.inputmethod.latin.uix.wrapLightColorScheme
@@ -129,9 +130,10 @@ private fun skinnedScheme(
     )
 }
 
-/** Material You colors when available, FUTO's default scheme otherwise. */
+/** The user's theme color if chosen, else Material You colors when available, FUTO's default scheme otherwise. */
 private fun dynamicOrDefault(context: Context): KeyboardColorScheme {
     val light = context.isLightMode()
+    context.seedKeyboardScheme(light)?.let { return it }
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         if (light) wrapLightColorScheme(dynamicLightColorScheme(context))
         else wrapDarkColorScheme(dynamicDarkColorScheme(context))

@@ -70,6 +70,11 @@ import org.futo.inputmethod.latin.uix.settings.UserSettingsMenu
 import org.futo.inputmethod.latin.uix.settings.userSettingNavigationItem
 import org.futo.inputmethod.latin.uix.settings.SettingToggleDataStore
 import org.futo.inputmethod.latin.uix.settings.useDataStore
+import org.futo.inputmethod.latin.uix.settings.useDataStoreValue
+import org.futo.inputmethod.latin.uix.theme.ThemeSeedColorSetting
+import org.futo.inputmethod.latin.uix.theme.themeUsesSeedColor
+import org.futo.inputmethod.latin.uix.theme.orDefault
+import org.futo.inputmethod.latin.uix.theme.presets.ExpressiveDesign
 import org.futo.inputmethod.latin.uix.theme.AccentShapeSetting
 import org.futo.inputmethod.latin.uix.theme.ExpressiveKeysSetting
 import org.futo.inputmethod.latin.uix.theme.ExpressiveShape
@@ -132,7 +137,9 @@ fun ThemePreview(theme: ThemeOption, isSelected: Boolean = false, overrideName: 
     if(theme == DynamicSystemTheme) return DynamicThemePreview(isSelected, onClick)
 
     val context = LocalContext.current
-    val colors = remember(theme) { theme.obtainColors(context) }
+    // The user's theme color changes what Material You themes look like
+    val seedColor = useDataStoreValue(ThemeSeedColorSetting)
+    val colors = remember(theme, seedColor) { theme.obtainColors(context) }
 
     return ThemePreview(
         colors = colors,
@@ -370,7 +377,12 @@ fun VisitThemeStoreButton(short: Boolean = false) {
 }
 
 @Composable
-fun ThemePicker(onDeleteCustomTheme: (String) -> Unit, onCustomTheme: () -> Unit) {
+fun ThemePicker(
+    onDeleteCustomTheme: (String) -> Unit,
+    onCustomTheme: () -> Unit,
+    // Settings app only: its dialog and text field can't be used inside the keyboard's theme panel
+    showThemeColor: Boolean = false,
+) {
     val context = LocalContext.current
 
     val currentTheme = useDataStore(THEME_KEY.key, "").value.trimEnd('_')
@@ -413,6 +425,22 @@ fun ThemePicker(onDeleteCustomTheme: (String) -> Unit, onCustomTheme: () -> Unit
                     Arrangement.Start
                 }
             ) {
+                if (showThemeColor) item(span = { GridItemSpan(maxCurrentLineSpan) }) {
+                    CompositionLocalProvider(LocalLayoutDirection provides originalDirection) {
+                        ThemeColorSection(
+                            currentTheme = getThemeOption(context, currentTheme).orDefault(context).key,
+                            onColorPicked = {
+                                val effective = getThemeOption(context, currentTheme).orDefault(context).key
+                                if (!themeUsesSeedColor(effective)) {
+                                    lifecycle.lifecycleScope.launch {
+                                        context.setSetting(THEME_KEY, ExpressiveDesign.key)
+                                    }
+                                }
+                            }
+                        )
+                    }
+                }
+
                 item(span = { GridItemSpan(maxCurrentLineSpan) }) {
                     ScreenTitle(stringResource(R.string.theme_settings_designs))
                 }
@@ -545,6 +573,13 @@ val ThemeCustomizeMenu = UserSettingsMenu(
     title = R.string.theme_settings_customize,
     navPath = "themeCustomize", registerNavPath = false,
     settings = listOf(
+        // Lives at the top of the Themes page
+        userSettingNavigationItem(
+            title = R.string.theme_color_title,
+            style = NavigationItemStyle.HomeSecondary,
+            navigateTo = "themes",
+            icon = R.drawable.circle
+        ),
         userSettingNavigationItem(
             title = R.string.theme_settings_shapes,
             subtitle = R.string.theme_settings_shapes_summary,

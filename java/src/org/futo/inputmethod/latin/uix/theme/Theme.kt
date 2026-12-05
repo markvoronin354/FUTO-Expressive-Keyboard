@@ -122,7 +122,8 @@ fun UixThemeAuto(content: @Composable () -> Unit) {
 
     val theme: ThemeOption = getThemeOption(context, themeIdx).orDefault(context)
 
-    val colors = remember(theme.key) { theme.obtainColors(context) }
+    val seedColor = useDataStoreValue(ThemeSeedColorSetting)
+    val colors = remember(theme.key, seedColor) { theme.obtainColors(context) }
 
     UixThemeWrapper(colorScheme = colors, content)
 }
