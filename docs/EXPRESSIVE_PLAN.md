@@ -188,10 +188,16 @@ being built.
       `EK:app/src/main/assets/emoji/{twemoji,noto,blob,openmoji}` (~14 MB), skin tones, search
       (English + Russian). Target: `uix/actions/EmojiAction.kt`, `uix/actions/emoji/`. Add a
       style picker; keep FUTO's emoji suggestions and tracker.
-- [ ] **3.2 Clipboard.** Source: `EK:Clipboard.kt` (`ClipStore`, `ClipImages`), pinning, screenshot
+- [x] **3.2 Clipboard.** Done: FUTO already has everything Expressive has here (pinning, images, screenshots,
+      search, retention, pinned on top), so only the look was ported: rounder tiles with a corner swell on
+      press (`ClipboardEntryView`). Source: `EK:Clipboard.kt` (`ClipStore`, `ClipImages`), pinning, screenshot
       capture (`onScreenshot` in `EK:KeyboardService.kt`; needs `READ_MEDIA_IMAGES`). Target:
       `uix/actions/clipboard/ClipboardHistoryAction.kt`. Merge features; keep FUTO's storage.
-- [ ] **3.3 GIFs.** Source: `GifCatalog`/`GifImageLoader` in `EK:KeyboardData.kt`, GIF panel in
+- [x] **3.3 GIFs.** Done: `uix/gif/GifCatalog.kt` (KLIPY / GIPHY / built-in selection, Coil loader),
+      `uix/actions/GifAction.kt` (categories, search in the title bar, endless grid, sends the GIF through
+      `ClipboardProviderState` + `typeUri`, or the link when the app takes no GIFs); settings menu on the
+      Actions page; Coil deps. The user's own KLIPY/GIPHY keys live in DataStore and are excluded from backups
+      (`SettingsExporter`); no key is baked into the build. Source: `GifCatalog`/`GifImageLoader` in `EK:KeyboardData.kt`, GIF panel in
       `EK:Panels.kt`, commit via `commitGif` in `EK:KeyboardService.kt`. Needs Coil
       (`io.coil-kt:coil-compose`, `coil-gif`). API keys from `local.properties`
       (`KLIPY_API_KEY`, `GIPHY_API_KEY`) via `buildConfigField`, plus the user's own key in
@@ -265,6 +271,7 @@ The largest and most self-contained phase; only start once 1–5 are solid.
 
 Newest first. One line per landed step: date, commit, what changed.
 
+- 2026-12-05: 3.3 GIF action and 3.2 clipboard look done.
 - 2026-12-05: 3.4 translator action done.
 - 2026-12-05: 3.5 and 3.6 dropped by the user; the AI Fix implementation was removed again. INTERNET kept for 3.3/3.4.
 - 2026-12-05: app renamed "FUTO Expressive" (English `strings-appname.xml`, dev flavor, setup/credits text; translated

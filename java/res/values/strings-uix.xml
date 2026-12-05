@@ -513,6 +513,21 @@
     <string name="theme_settings_designs">Designs</string>
     <string name="theme_settings_customize">Customize</string>
 
+    <!-- GIFs -->
+    <string name="action_gif_title">GIFs</string>
+    <string name="gif_search">Search</string>
+    <string name="gif_search_hint">Search GIFs…</string>
+    <string name="gif_retry">Retry</string>
+    <string name="gif_nothing_found">Nothing found</string>
+    <string name="gif_load_failed">Couldn\'t load GIFs: <xliff:g name="error" example="HTTP 401">%s</xliff:g></string>
+    <string name="gif_sent_link">This field doesn\'t accept GIFs, so the link was typed instead</string>
+    <string name="gif_built_in_hint">This is a small built-in selection. To search any GIF, add a free KLIPY key in Settings → Actions → GIFs.</string>
+    <string name="gif_settings_privacy">GIF search sends your search words (and your IP address) to KLIPY or GIPHY. Nothing is requested until you open the GIF panel. The keys are left out of settings backups.</string>
+    <string name="gif_settings_klipy_key">KLIPY key</string>
+    <string name="gif_settings_klipy_key_subtitle">Free at partner.klipy.com</string>
+    <string name="gif_settings_giphy_key">GIPHY API key</string>
+    <string name="gif_settings_giphy_key_subtitle">Optional backup source, from developers.giphy.com</string>
+
     <!-- Translator -->
     <string name="action_translate_title">Translate</string>
     <string name="translate_auto">Auto</string>

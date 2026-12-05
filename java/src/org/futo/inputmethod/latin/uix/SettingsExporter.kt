@@ -44,6 +44,8 @@ import org.futo.inputmethod.latin.uix.actions.clipboard.ClipboardFileName
 import org.futo.inputmethod.latin.uix.actions.clipboard.ClipboardHistoryManager.Companion.onClipboardImportedFlow
 import org.futo.inputmethod.latin.uix.actions.clipboard.clipboardDir
 import org.futo.inputmethod.latin.uix.actions.clipboard.clipboardFile
+import org.futo.inputmethod.latin.uix.gif.GifGiphyKey
+import org.futo.inputmethod.latin.uix.gif.GifKlipyKey
 import org.futo.inputmethod.latin.uix.settings.ScreenTitle
 import org.futo.inputmethod.latin.uix.settings.ScrollableList
 import org.futo.inputmethod.latin.uix.theme.ZipThemes
@@ -76,6 +78,9 @@ data class PersonalWord(
 
 
 @Suppress("HardCodedStringLiteral")
+/** Preference keys that hold the user's own API keys: left out of backups, kept on import. */
+private val SecretPreferenceKeys = listOf(GifKlipyKey.key, GifGiphyKey.key)
+
 object SettingsExporter {
     @Suppress("HardCodedStringLiteral")
     @Throws(Exception::class)
@@ -202,7 +207,11 @@ object SettingsExporter {
         zipOut.closeEntry()
 
         // Collect preferences
-        context.getUnlockedPreferences()?.let { prefs ->
+        context.getUnlockedPreferences()?.let { allPrefs ->
+            // API keys never leave the phone, not even in a backup
+            val prefs = allPrefs.toMutablePreferences().apply {
+                SecretPreferenceKeys.forEach { remove(it) }
+            }
             zipOut.putNextEntry(ZipEntry(datastoreFileName))
             val array = ByteArrayOutputStream()
             val sink = array.sink().buffer()
@@ -355,7 +364,14 @@ object SettingsExporter {
                 entry.name == datastoreFileName -> {
                     val prefsData = zipIn.readAllBytesCompat()
                     val prefs = PreferencesSerializer.readFrom(prefsData.inputStream().source().buffer())
-                    context.dataStore.updateData { prefs }
+                    // Backups don't contain API keys: keep the ones already on this phone
+                    context.dataStore.updateData { current ->
+                        val merged = prefs.toMutablePreferences()
+                        SecretPreferenceKeys.forEach { key ->
+                            current[key]?.let { merged[key] = it }
+                        }
+                        merged
+                    }
                 }
 
                 entry.name == sharedPreferencesFileName -> {

@@ -13,7 +13,10 @@ import androidx.collection.LruCache
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -269,7 +273,15 @@ fun ClipboardEntryView(modifier: Modifier, clipboardEntry: ClipboardEntry, onPas
         }
     }
 
-    val shape = RoundedCornerShape(8.dp)
+    // Expressive: rounder tiles whose corners swell while pressed
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val radius by animateDpAsState(
+        if(pressed) 28.dp else 16.dp,
+        spring(dampingRatio = 0.6f, stiffness = 700f),
+        label = "clipCorner"
+    )
+    val shape = RoundedCornerShape(radius)
 
     val color = if(clipboardEntry.pinned) {
         MaterialTheme.colorScheme.primaryContainer
@@ -280,7 +292,7 @@ fun ClipboardEntryView(modifier: Modifier, clipboardEntry: ClipboardEntry, onPas
     val mainModifier = modifier
         .padding(2.dp)
         .combinedClickable(
-            interactionSource = remember { MutableInteractionSource() },
+            interactionSource = interaction,
             indication = ripple(),
             enabled = true,
             onClick = { onPaste(clipboardEntry) },
@@ -292,7 +304,7 @@ fun ClipboardEntryView(modifier: Modifier, clipboardEntry: ClipboardEntry, onPas
                     .requiredHeightIn(max = maxHeight)
                     .aspectRatio(bitmap.width.toFloat() / bitmap.height.toFloat())
                     .requiredHeightIn(max = maxHeight)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(shape)
                     .drawBehind {
                         val canvasWidth = size.width
                         val canvasHeight = size.height
