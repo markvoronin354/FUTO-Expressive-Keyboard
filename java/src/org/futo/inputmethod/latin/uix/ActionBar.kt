@@ -3,29 +3,37 @@ package org.futo.inputmethod.latin.uix
 import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
-import android.util.Log
 import android.view.View
 import androidx.annotation.RequiresApi
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.ui.graphics.asComposePath
-import androidx.compose.ui.graphics.drawscope.rotate
-import org.futo.inputmethod.latin.uix.theme.accentShapeOrNull
-import org.futo.inputmethod.latin.uix.theme.buildShapePath
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -37,6 +45,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -45,6 +54,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.ButtonDefaults
@@ -78,14 +88,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -135,11 +152,17 @@ import org.futo.inputmethod.latin.uix.actions.PinnedActions
 import org.futo.inputmethod.latin.uix.actions.toActionList
 import org.futo.inputmethod.latin.uix.settings.useDataStore
 import org.futo.inputmethod.latin.uix.settings.useDataStoreValue
+import org.futo.inputmethod.latin.uix.theme.AnimationSpeedSetting
+import org.futo.inputmethod.latin.uix.theme.ExpressiveKeyDrawable
 import org.futo.inputmethod.latin.uix.theme.LocalCompatEmojiFamily
 import org.futo.inputmethod.latin.uix.theme.LocalCompatEmojiTypeface
+import org.futo.inputmethod.latin.uix.theme.PhotoVersionSetting
+import org.futo.inputmethod.latin.uix.theme.SkinMaterial
 import org.futo.inputmethod.latin.uix.theme.ThemeOption
 import org.futo.inputmethod.latin.uix.theme.Typography
 import org.futo.inputmethod.latin.uix.theme.UixThemeWrapper
+import org.futo.inputmethod.latin.uix.theme.accentShapeOrNull
+import org.futo.inputmethod.latin.uix.theme.buildShapePath
 import org.futo.inputmethod.latin.uix.theme.emojiNeedsCompat
 import org.futo.inputmethod.latin.uix.theme.presets.DefaultDarkScheme
 import org.futo.inputmethod.latin.uix.theme.presets.DynamicDarkTheme
@@ -147,6 +170,12 @@ import org.futo.inputmethod.latin.uix.theme.presets.DynamicLightTheme
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
+
+/*
+ * Expressive header look and motion (chip suggestions, pill toolbar, morphing menu button,
+ * smooth header mode transitions). Ported in part from Expressive Keyboard (MIT),
+ * EK:KeyboardHeader.kt and EK:KeyboardSurfaces.kt.
+ */
 
 /*
  * The UIX Action Bar is intended to replace the previous top bar of the AOSP keyboard.
@@ -198,6 +227,19 @@ val OldStyleActionsBar = SettingsKey(
     false
 )
 
+val ExpressiveHeaderSetting = SettingsKey(
+    booleanPreferencesKey("expressiveHeader"),
+    true
+)
+
+@Composable
+internal fun isExpressiveHeader(): Boolean =
+    LocalInspectionMode.current || useDataStoreValue(ExpressiveHeaderSetting)
+
+@Composable
+private fun headerAnimSpeed(): Float =
+    if (LocalInspectionMode.current) 1f else useDataStoreValue(AnimationSpeedSetting).coerceIn(0.5f, 2f)
+
 
 interface ImportantNotice {
     @Composable fun getText(): String
@@ -238,12 +280,30 @@ val suggestionStyleCandidateDescription = TextStyle(
 fun actionBarColor(): Color =
     if(LocalInspectionMode.current) {
         LocalKeyboardScheme.current.keyboardSurface
+    } else if(useDataStoreValue(PhotoVersionSetting) != 0L) {
+        Color.Transparent
     } else if(LocalKeyboardScheme.current.extended.advancedThemeOptions.backgroundImage != null) {
         LocalKeyboardScheme.current.keyboardSurface.copy(alpha = LocalKeyboardScheme.current.extended.advancedThemeOptions.actionBarOpacity)
     } else if(LocalKeyboardScheme.current.keyboardBackgroundGradient != null) {
         Color.Transparent
     } else {
         LocalThemeProvider.current.actionBarColor
+    }
+
+@Composable
+private fun expandedBarColor(): Color =
+    if (LocalInspectionMode.current) {
+        LocalKeyboardScheme.current.keyboardSurfaceDim
+    } else if (
+        useDataStoreValue(PhotoVersionSetting) != 0L ||
+        LocalKeyboardScheme.current.extended.advancedThemeOptions.backgroundImage != null ||
+        LocalKeyboardScheme.current.keyboardBackgroundGradient != null
+    ) {
+        Color.Transparent
+    } else if (isExpressiveHeader()) {
+        actionBarColor()
+    } else {
+        LocalKeyboardScheme.current.keyboardSurfaceDim
     }
 
 
@@ -485,6 +545,185 @@ fun makeSuggestionLayout(words: SuggestedWords, blacklist: SuggestionBlacklist?,
     )
 }
 
+private fun suggestionWeight(word: String?, isCenterSlot: Boolean): Float {
+    val len = word?.length ?: 0
+    val base = if (word == null) 0.75f else (len / 7f).coerceIn(1f, 1.8f)
+    return if (isCenterSlot) base * 1.15f else base
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun RowScope.ExpressiveSuggestionItem(
+    words: SuggestedWords,
+    idx: Int,
+    isPrimary: Boolean,
+    isCenterSlot: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    forcePrimary: Boolean,
+    isEmoji: Boolean,
+    plainChips: Boolean,
+) {
+    val wordInfo = words.getInfoOrNull(idx)
+    val isVerbatim = wordInfo?.kind == KIND_TYPED
+    val word = wordInfo?.mWord
+    val isAutocorrect = forcePrimary || (isPrimary && words.mWillAutoCorrect)
+    val scheme = LocalKeyboardScheme.current
+    val animSpeed = headerAnimSpeed()
+
+    val iconToUse = when {
+        wordInfo?.mOriginatesFromTransformerLM == true -> painterResource(id = R.drawable.transformer_suggestion)
+        wordInfo?.mOriginatesFromSwipeModel == true -> painterResource(id = R.drawable.swipemodel_indicator)
+        else -> null
+    }
+
+    val compatTypeface = LocalCompatEmojiTypeface.current
+    val compatFamily = LocalCompatEmojiFamily.current
+    val potentiallyCompatEmojiFont = remember(word, isEmoji) {
+        if (word != null && isEmoji && emojiNeedsCompat(word, compatTypeface)) {
+            compatFamily
+        } else {
+            null
+        }
+    }
+
+    val weight = suggestionWeight(word, isCenterSlot && !plainChips)
+
+    if (word == null) {
+        Spacer(Modifier.weight(weight))
+        return
+    }
+
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+
+    if (plainChips) {
+        val fg = if (isAutocorrect) scheme.onSurface else scheme.onSurface.copy(alpha = 0.82f)
+        val textStyle = (if (isAutocorrect) suggestionStylePrimary else suggestionStyleAlternative)
+            .copy(
+                color = fg,
+                fontWeight = if (isAutocorrect || isCenterSlot) FontWeight.Bold else FontWeight.Normal,
+                fontSize = 16.sp
+            )
+            .withCustomFont(potentiallyCompatEmojiFont)
+
+        Box(
+            modifier = Modifier
+                .weight(weight)
+                .fillMaxHeight()
+                .padding(vertical = 2.dp)
+                .clip(CircleShape)
+                .background(if (pressed) fg.copy(alpha = 0.1f) else Color.Transparent)
+                .then(
+                    if (iconToUse != null) {
+                        Modifier.drawBehind {
+                            with(iconToUse) {
+                                val iconSize = iconToUse.intrinsicSize
+                                translate(
+                                    left = (size.width - iconSize.width) / 2.0f,
+                                    top = size.height - iconSize.height * (if (wordInfo.mOriginatesFromSwipeModel) 1.3f else 2.0f)
+                                ) {
+                                    draw(iconToUse.intrinsicSize, colorFilter = ColorFilter.tint(color = fg))
+                                }
+                            }
+                        }
+                    } else Modifier
+                )
+                .combinedClickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    onClick = onClick,
+                    onLongClick = onLongClick
+                )
+                .testTag("SuggestionItem"),
+            contentAlignment = Center
+        ) {
+            CompositionLocalProvider(LocalContentColor provides fg) {
+                val mod = Modifier
+                    .align(Center)
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                    .testTag("SuggestionItemText")
+                if (isVerbatim) {
+                    AutoFitText('"' + word + '"', style = textStyle.copy(fontStyle = FontStyle.Italic), modifier = mod)
+                } else {
+                    AutoFitText(word, style = textStyle, modifier = mod)
+                }
+            }
+        }
+    } else {
+        val corner by animateDpAsState(
+            targetValue = if (pressed) 10.dp else 20.dp,
+            animationSpec = spring(dampingRatio = 0.6f, stiffness = 800f * animSpeed),
+            label = "chipCorner"
+        )
+        val highlighted = isAutocorrect || (isCenterSlot && !isVerbatim)
+        val bg = if (highlighted) scheme.primaryContainer else scheme.keyboardContainer
+        val fg = if (highlighted) scheme.onPrimaryContainer else scheme.onKeyboardContainer
+        val textStyle = (if (highlighted) suggestionStylePrimary else suggestionStyleAlternative)
+            .copy(
+                color = fg,
+                fontWeight = if (isAutocorrect) FontWeight.ExtraBold else FontWeight.SemiBold,
+                fontSize = 15.sp
+            )
+            .withCustomFont(potentiallyCompatEmojiFont)
+
+        Box(
+            modifier = Modifier
+                .weight(weight)
+                .height(36.dp)
+                .clip(RoundedCornerShape(corner))
+                .background(bg)
+                .then(
+                    if (iconToUse != null) {
+                        Modifier.drawBehind {
+                            with(iconToUse) {
+                                val iconSize = iconToUse.intrinsicSize
+                                translate(
+                                    left = (size.width - iconSize.width) / 2.0f,
+                                    top = size.height - iconSize.height * (if (wordInfo.mOriginatesFromSwipeModel) 1.15f else 1.75f)
+                                ) {
+                                    draw(iconToUse.intrinsicSize, colorFilter = ColorFilter.tint(color = fg.copy(alpha = 0.75f)))
+                                }
+                            }
+                        }
+                    } else Modifier
+                )
+                .combinedClickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    onClick = onClick,
+                    onLongClick = onLongClick
+                )
+                .padding(horizontal = 8.dp)
+                .testTag("SuggestionItem"),
+            contentAlignment = Center
+        ) {
+            CompositionLocalProvider(LocalContentColor provides fg) {
+                val mod = Modifier
+                    .align(Center)
+                    .padding(horizontal = 2.dp)
+                    .testTag("SuggestionItemText")
+                if (isVerbatim) {
+                    AutoFitText('"' + word + '"', style = textStyle.copy(fontStyle = FontStyle.Italic), modifier = mod)
+                } else {
+                    AutoFitText(word, style = textStyle, modifier = mod)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.PlainSuggestionDivider() {
+    Box(
+        modifier = Modifier
+            .height(20.dp)
+            .align(CenterVertically)
+            .background(color = LocalKeyboardScheme.current.onSurface.copy(alpha = 0.18f))
+            .width(1.dp)
+    )
+}
+
 @Composable
 fun RowScope.SuggestionItems(words: SuggestedWords, onClick: (i: Int) -> Unit, onLongClick: (i: Int) -> Unit) {
     val layout = makeSuggestionLayout(
@@ -492,58 +731,131 @@ fun RowScope.SuggestionItems(words: SuggestedWords, onClick: (i: Int) -> Unit, o
         blacklist = null,
         swipeTailRemovePrimarySuggestion = useDataStoreValue(DisplayTop4Setting)
     )
+    val expressive = isExpressiveHeader()
+    val plainChips = LocalKeyboardScheme.current.extended.advancedThemeOptions.keySkin?.plainChips == true
 
-    val suggestionItem = @Composable { suggestion: SuggestedWordInfo? ->
+    val suggestionItem = @Composable { suggestion: SuggestedWordInfo?, isCenterSlot: Boolean ->
         if(suggestion != null) {
             val idx = words.indexOf(suggestion)
-            SuggestionItem(
-                words,
-                idx,
-                isPrimary = idx == SuggestedWords.INDEX_OF_AUTO_CORRECTION,
-                forcePrimary = suggestion == layout.swipePrimaryElement,
-                onClick = { onClick(idx) },
-                onLongClick = { onLongClick(idx) },
-                isEmoji = suggestion in layout.emojiMatches
-            )
+            if (expressive) {
+                ExpressiveSuggestionItem(
+                    words = words,
+                    idx = idx,
+                    isPrimary = idx == SuggestedWords.INDEX_OF_AUTO_CORRECTION,
+                    isCenterSlot = isCenterSlot,
+                    onClick = { onClick(idx) },
+                    onLongClick = { onLongClick(idx) },
+                    forcePrimary = suggestion == layout.swipePrimaryElement,
+                    isEmoji = suggestion in layout.emojiMatches,
+                    plainChips = plainChips
+                )
+            } else {
+                SuggestionItem(
+                    words,
+                    idx,
+                    isPrimary = idx == SuggestedWords.INDEX_OF_AUTO_CORRECTION,
+                    forcePrimary = suggestion == layout.swipePrimaryElement,
+                    onClick = { onClick(idx) },
+                    onLongClick = { onLongClick(idx) },
+                    isEmoji = suggestion in layout.emojiMatches
+                )
+            }
         } else {
             Spacer(Modifier.weight(1.0f))
         }
     }
 
+    if (expressive) {
+        Row(
+            modifier = Modifier
+                .weight(1.0f)
+                .fillMaxHeight()
+                .padding(horizontal = if (plainChips) 2.dp else 4.dp),
+            horizontalArrangement = if (plainChips) Arrangement.Start else Arrangement.spacedBy(6.dp),
+            verticalAlignment = CenterVertically
+        ) {
+            when {
+                layout.isGestureBatch ||
+                        (layout.emojiMatches.isEmpty() && layout.presentableSuggestions.size <= 1) -> {
+                    val only = layout.presentableSuggestions.firstOrNull()
+                    if (only != null) {
+                        Spacer(Modifier.weight(0.55f))
+                        suggestionItem(only, true)
+                        Spacer(Modifier.weight(0.55f))
+                    } else {
+                        Spacer(Modifier.weight(1.0f))
+                    }
+                }
+
+                layout.autocorrectMatch != null -> {
+                    var supplementalSuggestionIndex = 0
+                    if (layout.emojiMatches.isEmpty()) {
+                        suggestionItem(layout.sortedMatches.getOrNull(supplementalSuggestionIndex++), false)
+                    } else {
+                        suggestionItem(layout.emojiMatches[0], false)
+                    }
+                    if (plainChips) PlainSuggestionDivider()
+                    suggestionItem(layout.autocorrectMatch, true)
+                    if (plainChips) PlainSuggestionDivider()
+
+                    if (layout.verbatimWord != null && layout.verbatimWord.mWord != layout.autocorrectMatch.mWord) {
+                        suggestionItem(layout.verbatimWord, false)
+                    } else {
+                        suggestionItem(layout.sortedMatches.getOrNull(supplementalSuggestionIndex), false)
+                    }
+                }
+
+                else -> {
+                    var supplementalSuggestionIndex = 1
+                    if (layout.emojiMatches.isEmpty()) {
+                        suggestionItem(layout.sortedMatches.getOrNull(supplementalSuggestionIndex++), false)
+                    } else {
+                        suggestionItem(layout.emojiMatches[0], false)
+                    }
+                    if (plainChips) PlainSuggestionDivider()
+                    suggestionItem(layout.sortedMatches.getOrNull(0), true)
+                    if (plainChips) PlainSuggestionDivider()
+                    suggestionItem(layout.sortedMatches.getOrNull(supplementalSuggestionIndex), false)
+                }
+            }
+        }
+        return
+    }
+
     when {
         layout.isGestureBatch ||
                 (layout.emojiMatches.isEmpty() && layout.presentableSuggestions.size <= 1) ->
-            suggestionItem(layout.presentableSuggestions.firstOrNull())
+            suggestionItem(layout.presentableSuggestions.firstOrNull(), true)
 
         layout.autocorrectMatch != null -> {
             var supplementalSuggestionIndex = 0
             if(layout.emojiMatches.isEmpty()) {
-                suggestionItem(layout.sortedMatches.getOrNull(supplementalSuggestionIndex++))
+                suggestionItem(layout.sortedMatches.getOrNull(supplementalSuggestionIndex++), false)
             } else {
-                suggestionItem(layout.emojiMatches[0])
+                suggestionItem(layout.emojiMatches[0], false)
             }
             SuggestionSeparator()
-            suggestionItem(layout.autocorrectMatch)
+            suggestionItem(layout.autocorrectMatch, true)
             SuggestionSeparator()
 
             if(layout.verbatimWord != null && layout.verbatimWord.mWord != layout.autocorrectMatch.mWord) {
-                suggestionItem(layout.verbatimWord)
+                suggestionItem(layout.verbatimWord, false)
             } else {
-                suggestionItem(layout.sortedMatches.getOrNull(supplementalSuggestionIndex))
+                suggestionItem(layout.sortedMatches.getOrNull(supplementalSuggestionIndex), false)
             }
         }
 
         else -> {
             var supplementalSuggestionIndex = 1
             if(layout.emojiMatches.isEmpty()) {
-                suggestionItem(layout.sortedMatches.getOrNull(supplementalSuggestionIndex++))
+                suggestionItem(layout.sortedMatches.getOrNull(supplementalSuggestionIndex++), false)
             } else {
-                suggestionItem(layout.emojiMatches[0])
+                suggestionItem(layout.emojiMatches[0], false)
             }
             SuggestionSeparator()
-            suggestionItem(layout.sortedMatches.getOrNull(0))
+            suggestionItem(layout.sortedMatches.getOrNull(0), true)
             SuggestionSeparator()
-            suggestionItem(layout.sortedMatches.getOrNull(supplementalSuggestionIndex))
+            suggestionItem(layout.sortedMatches.getOrNull(supplementalSuggestionIndex), false)
         }
     }
 }
@@ -551,6 +863,54 @@ fun RowScope.SuggestionItems(words: SuggestedWords, onClick: (i: Int) -> Unit, o
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LazyItemScope.ActionItem(idx: Int, action: Action, onSelect: (Action) -> Unit, onLongSelect: (Action) -> Unit) {
+    val expressive = isExpressiveHeader()
+    if (expressive) {
+        val scheme = LocalKeyboardScheme.current
+        val animSpeed = headerAnimSpeed()
+        val interaction = remember { MutableInteractionSource() }
+        val pressed by interaction.collectIsPressedAsState()
+        val highlight by animateFloatAsState(
+            if (pressed) 1f else 0f,
+            spring(dampingRatio = 0.55f, stiffness = 700f * animSpeed),
+            label = "toolHighlight"
+        )
+        val contentCol = scheme.onKeyboardContainer
+
+        Box(
+            modifier = Modifier
+                .size(width = 44.dp, height = 34.dp)
+                .clip(CircleShape)
+                .drawBehind {
+                    if (highlight > 0.01f) {
+                        val s = 0.6f + 0.4f * highlight
+                        val w = size.width * s
+                        val h = size.height * s
+                        drawRoundRect(
+                            color = scheme.primaryContainer.copy(alpha = scheme.primaryContainer.alpha * highlight.coerceIn(0f, 1f)),
+                            topLeft = Offset((size.width - w) / 2f, (size.height - h) / 2f),
+                            size = Size(w, h),
+                            cornerRadius = CornerRadius(h / 2f)
+                        )
+                    }
+                }
+                .combinedClickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    onLongClick = action.altPressImpl?.let { { onLongSelect(action) } },
+                    onClick = { onSelect(action) }
+                ),
+            contentAlignment = Center
+        ) {
+            Icon(
+                painter = painterResource(id = action.icon),
+                contentDescription = stringResource(action.name),
+                tint = if (pressed) scheme.onPrimaryContainer else contentCol,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        return
+    }
+
     val width = 56.dp
 
     val modifier = Modifier
@@ -573,50 +933,124 @@ fun LazyItemScope.ActionItem(idx: Int, action: Action, onSelect: (Action) -> Uni
     }
 }
 
+@Composable
+private fun HeaderActionButtonSurface(
+    sizeDp: Dp = 32.dp,
+    widthDp: Dp = 42.dp,
+    rotationDeg: Float = 0f,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+    contentDescription: String? = null,
+    content: @Composable BoxScope.(fgColor: Color) -> Unit
+) {
+    val scheme = LocalKeyboardScheme.current
+    val expressive = isExpressiveHeader()
+    val skinButton = scheme.extended.advancedThemeOptions.keySkin?.headerButton
+    val accentShape = accentShapeOrNull()
+    val animSpeed = headerAnimSpeed()
+    val density = LocalDensity.current.density
+
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+
+    if (expressive && skinButton != null) {
+        val pressScale by animateFloatAsState(
+            if (pressed) 0.90f else 1f,
+            spring(dampingRatio = 0.6f, stiffness = 700f * animSpeed),
+            label = "skinBtnScale"
+        )
+        val isNone = skinButton.material == SkinMaterial.None
+        val fgCol = skinButton.text?.let { Color(it) } ?: scheme.onBackground
+        val skinDrawable = remember(skinButton, density, scheme) {
+            if (isNone) null else ExpressiveKeyDrawable(skinButton, density, roundness = 1f, fixedProgress = 0f)
+        }
+        val radiusPx = with(LocalDensity.current) { (sizeDp / 2f).toPx() }
+        Box(
+            modifier = Modifier
+                .width(widthDp)
+                .fillMaxHeight()
+                .rotate(rotationDeg)
+                .drawBehind {
+                    if (skinDrawable != null) {
+                        val r = (radiusPx * pressScale).roundToInt()
+                        val cx = center.x.roundToInt()
+                        val cy = center.y.roundToInt()
+                        skinDrawable.setBounds(cx - r, cy - r, cx + r, cy + r)
+                        drawIntoCanvas { skinDrawable.draw(it.nativeCanvas) }
+                    } else if (pressed) {
+                        drawCircle(color = fgCol.copy(alpha = 0.12f), radius = radiusPx)
+                    }
+                }
+                .clip(CircleShape)
+                .combinedClickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    onClickLabel = contentDescription,
+                    onLongClick = onLongClick,
+                    onClick = onClick
+                ),
+            contentAlignment = Center
+        ) {
+            content(fgCol)
+        }
+        return
+    }
+
+    val bgCol = if (accentShape != null) scheme.primaryContainer else scheme.keyboardContainer
+    val fgCol = if (accentShape != null) scheme.onPrimaryContainer else scheme.onKeyboardContainer
+    val radiusPx = with(LocalDensity.current) { (sizeDp / 2f).toPx() }
+    val pressScale by animateFloatAsState(
+        if (pressed) 0.86f else 1f,
+        spring(dampingRatio = 0.45f, stiffness = 600f * animSpeed),
+        label = "accentScale"
+    )
+    val pressTurn by animateFloatAsState(
+        if (pressed) 25f else 0f,
+        spring(dampingRatio = 0.6f, stiffness = 300f * animSpeed),
+        label = "accentTurn"
+    )
+
+    Box(
+        modifier = Modifier
+            .width(widthDp)
+            .fillMaxHeight()
+            .rotate(rotationDeg)
+            .drawBehind {
+                if (accentShape != null) {
+                    val path = buildShapePath(accentShape, center.x, center.y, radiusPx * pressScale).asComposePath()
+                    rotate(pressTurn, center) { drawPath(path, bgCol) }
+                } else {
+                    drawCircle(
+                        color = bgCol,
+                        radius = radiusPx * (if (pressed && expressive) 0.90f else 1f),
+                        style = Fill
+                    )
+                }
+            }
+            .clip(CircleShape)
+            .combinedClickable(
+                interactionSource = interaction,
+                indication = if (accentShape != null || expressive) null else LocalIndication.current,
+                onClickLabel = contentDescription,
+                onLongClick = onLongClick,
+                onClick = onClick
+            ),
+        contentAlignment = Center
+    ) {
+        content(fgCol)
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ActionItemSmall(action: Action, onSelect: (Action) -> Unit, onLongSelect: (Action) -> Unit) {
-    val accentShape = accentShapeOrNull()
-    val bgCol = if(accentShape != null) LocalKeyboardScheme.current.primaryContainer else LocalKeyboardScheme.current.keyboardContainer
-    val fgCol = if(accentShape != null) LocalKeyboardScheme.current.onPrimaryContainer else LocalKeyboardScheme.current.onKeyboardContainer
-
-    val circleRadius = with(LocalDensity.current) {
-        16.dp.toPx()
-    }
-
-    // Expressive cookie button: squishes and turns a little when pressed
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(if(pressed) 0.86f else 1f, spring(dampingRatio = 0.45f, stiffness = 600f), label = "accentScale")
-    val pressTurn by animateFloatAsState(if(pressed) 25f else 0f, spring(dampingRatio = 0.6f, stiffness = 300f), label = "accentTurn")
-
-    Box(modifier = Modifier
-        .width(42.dp)
-        .fillMaxHeight()
-        .drawBehind {
-            if(accentShape != null) {
-                val path = buildShapePath(accentShape, center.x, center.y, circleRadius * pressScale).asComposePath()
-                rotate(pressTurn, center) { drawPath(path, bgCol) }
-            } else {
-                drawCircle(
-                    color = bgCol,
-                    radius = circleRadius,
-                    style = Fill
-                )
-            }
-        }
-        .clip(CircleShape)
-        .combinedClickable(
-            interactionSource = interaction,
-            indication = if(accentShape != null) null else LocalIndication.current,
-            onLongClick = action.altPressImpl?.let { { onLongSelect(action) } }
-        ) {
-            onSelect(
-                action
-            )
-        },
-        contentAlignment = Center
-    ) {
+    HeaderActionButtonSurface(
+        sizeDp = 32.dp,
+        widthDp = 42.dp,
+        onClick = { onSelect(action) },
+        onLongClick = action.altPressImpl?.let { { onLongSelect(action) } },
+        contentDescription = stringResource(action.name)
+    ) { fgCol ->
         Icon(
             painter = painterResource(id = action.icon),
             contentDescription = stringResource(action.name),
@@ -631,6 +1065,7 @@ fun ActionItemSmall(action: Action, onSelect: (Action) -> Unit, onLongSelect: (A
 fun ActionItems(onSelect: (Action) -> Unit, onLongSelect: (Action) -> Unit) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current
+    val expressive = isExpressiveHeader()
     val actions = if(!LocalInspectionMode.current) {
         useDataStoreValue(FavoriteActions)
     } else {
@@ -662,7 +1097,8 @@ fun ActionItems(onSelect: (Action) -> Unit, onLongSelect: (Action) -> Unit) {
         }
     }
 
-    val gradientColor = LocalKeyboardScheme.current.keyboardSurfaceDim
+    val pillBg = if (expressive) LocalKeyboardScheme.current.keyboardContainer else LocalKeyboardScheme.current.keyboardSurfaceDim
+    val gradientColor = pillBg
 
     val drawLeftGradient = remember { derivedStateOf { lazyListState.firstVisibleItemIndex > 0 } }
     val drawRightGradient = remember(actionItems) { derivedStateOf {
@@ -671,8 +1107,25 @@ fun ActionItems(onSelect: (Action) -> Unit, onLongSelect: (Action) -> Unit) {
                 && (lazyListState.layoutInfo.visibleItemsInfo.lastOrNull()?.key != actionItems.lastOrNull()?.name)
     } }
 
-    Box(Modifier.safeKeyboardPadding()) {
-        LazyRow(state = lazyListState) {
+    val rowModifier = if (expressive) {
+        Modifier
+            .safeKeyboardPadding()
+            .fillMaxSize()
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+            .clip(CircleShape)
+            .background(pillBg)
+    } else {
+        Modifier.safeKeyboardPadding()
+    }
+
+    Box(rowModifier) {
+        LazyRow(
+            state = lazyListState,
+            verticalAlignment = CenterVertically,
+            horizontalArrangement = if (expressive) Arrangement.spacedBy(2.dp) else Arrangement.Start,
+            contentPadding = if (expressive) PaddingValues(horizontal = 4.dp) else PaddingValues(0.dp),
+            modifier = Modifier.fillMaxSize()
+        ) {
             item {
                 ActionItemSmall(action = MoreActionsAction, onSelect = {
                     onSelect(MoreActionsAction)
@@ -688,93 +1141,144 @@ fun ActionItems(onSelect: (Action) -> Unit, onLongSelect: (Action) -> Unit) {
         if(drawLeftGradient.value) {
             Canvas(modifier = Modifier
                 .fillMaxHeight()
-                .width(72.dp)
+                .width(if (expressive) 36.dp else 72.dp)
                 .align(Alignment.CenterStart)) {
-                for(i in 0 until 1) {
-                    drawRect(
-                        Brush.linearGradient(
-                            0.0f to gradientColor,
-                            1.0f to Color.Transparent,
-                            start = Offset.Zero,
-                            end = Offset(Float.POSITIVE_INFINITY, 0.0f)
-                        )
+                drawRect(
+                    Brush.linearGradient(
+                        0.0f to gradientColor,
+                        1.0f to Color.Transparent,
+                        start = Offset.Zero,
+                        end = Offset(Float.POSITIVE_INFINITY, 0.0f)
                     )
-                }
+                )
             }
         }
 
         if(drawRightGradient.value) {
             Canvas(modifier = Modifier
                 .fillMaxHeight()
-                .width(72.dp)
+                .width(if (expressive) 36.dp else 72.dp)
                 .align(Alignment.CenterEnd)) {
-                for(i in 0 until 1) {
-                    drawRect(
-                        Brush.linearGradient(
-                            0.0f to Color.Transparent,
-                            1.0f to gradientColor,
-                            start = Offset.Zero,
-                            end = Offset(Float.POSITIVE_INFINITY, 0.0f)
-                        )
+                drawRect(
+                    Brush.linearGradient(
+                        0.0f to Color.Transparent,
+                        1.0f to gradientColor,
+                        start = Offset.Zero,
+                        end = Offset(Float.POSITIVE_INFINITY, 0.0f)
                     )
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Morphs smoothly between a 2x2 rounded-square grid (closed) and a close 'x' (open).
+ */
+@Composable
+private fun MenuMorphIcon(isActionsOpen: Boolean, tint: Color, animSpeed: Float) {
+    val t by animateFloatAsState(
+        targetValue = if (isActionsOpen) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.65f, stiffness = 420f * animSpeed),
+        label = "menuMorph"
+    )
+    Canvas(Modifier.size(18.dp)) {
+        val w = size.minDimension
+        val half = w / 2f
+        val dotSize = w * 0.30f
+        val barLen = w * 0.78f
+        val barThick = w * 0.12f
+        val offset = w * 0.22f
+
+        val curLen = dotSize + (barLen - dotSize) * t
+        val curThick = dotSize + (barThick - dotSize) * t
+        val curOffset = offset * (1f - t)
+        val curCorner = curThick * 0.42f
+
+        val cx = half
+        val cy = half
+
+        // When t == 0: 4 squares at (±offset, ±offset). When t == 1: 2 crossed diagonals at 45° and -45°.
+        if (t < 0.02f) {
+            val tl = listOf(-1f to -1f, 1f to -1f, -1f to 1f, 1f to 1f)
+            for ((sx, sy) in tl) {
+                drawRoundRect(
+                    color = tint,
+                    topLeft = Offset(cx + sx * offset - dotSize / 2f, cy + sy * offset - dotSize / 2f),
+                    size = Size(dotSize, dotSize),
+                    cornerRadius = CornerRadius(dotSize * 0.36f)
+                )
+            }
+        } else {
+            val diag = listOf(-1f to 45f, 1f to -45f)
+            for ((dir, angle) in diag) {
+                val shift = curOffset * dir
+                rotate(angle * t, pivot = Offset(cx, cy)) {
+                    drawRoundRect(
+                        color = tint,
+                        topLeft = Offset(cx - curLen / 2f, cy + shift - curThick / 2f),
+                        size = Size(curLen, curThick),
+                        cornerRadius = CornerRadius(curCorner)
+                    )
+                }
+            }
+            if (t < 0.98f) {
+                // Fade out the other pair of squares during the early part of the morph
+                val fade = (1f - t * 2f).coerceIn(0f, 1f)
+                if (fade > 0.01f) {
+                    val alt = listOf(1f to -1f, -1f to 1f)
+                    for ((sx, sy) in alt) {
+                        drawRoundRect(
+                            color = tint.copy(alpha = tint.alpha * fade),
+                            topLeft = Offset(cx + sx * curOffset - dotSize / 2f, cy + sy * curOffset - dotSize / 2f),
+                            size = Size(dotSize * (1f - t * 0.3f), dotSize * (1f - t * 0.3f)),
+                            cornerRadius = CornerRadius(dotSize * 0.36f)
+                        )
+                    }
                 }
             }
         }
     }
 }
 
-
 @Composable
 fun ExpandActionsButton(isActionsOpen: Boolean, onClick: () -> Unit) {
+    val expressive = isExpressiveHeader()
     val accentShape = accentShapeOrNull()
-    val bgCol = if(accentShape != null) LocalKeyboardScheme.current.primaryContainer else LocalKeyboardScheme.current.keyboardContainer
-    val fgCol = if(accentShape != null) LocalKeyboardScheme.current.onPrimaryContainer else LocalKeyboardScheme.current.onKeyboardContainer
-
-    val circleRadius = with(LocalDensity.current) {
-        16.dp.toPx()
-    }
-
-    // Expressive menu button: the shape squishes and turns when pressed, and spins when the actions open
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(if(pressed) 0.86f else 1f, spring(dampingRatio = 0.45f, stiffness = 600f), label = "menuScale")
-    val pressTurn by animateFloatAsState(if(pressed) 25f else 0f, spring(dampingRatio = 0.6f, stiffness = 300f), label = "menuTurn")
+    val animSpeed = headerAnimSpeed()
+    val skinButton = LocalKeyboardScheme.current.extended.advancedThemeOptions.keySkin?.headerButton
     val openTurn by animateFloatAsState(
-        if (isActionsOpen) -90.0f else 0.0f,
-        if(accentShape != null) spring(dampingRatio = 0.6f, stiffness = 400f) else snap(),
+        targetValue = if (!expressive && isActionsOpen) -90.0f else 0.0f,
+        animationSpec = if (accentShape != null) spring(dampingRatio = 0.6f, stiffness = 400f * animSpeed) else snap(),
         label = "menuOpen"
     )
+    val talkback = stringResource(
+        if (!isActionsOpen) R.string.keyboard_actionbar_expand_actions_talkback
+        else R.string.keyboard_actionbar_collapse_actions_talkback
+    )
 
-    IconButton(
+    HeaderActionButtonSurface(
+        sizeDp = 32.dp,
+        widthDp = 42.dp,
+        rotationDeg = openTurn,
         onClick = onClick,
-        interactionSource = interaction,
-        modifier = Modifier
-            .width(42.dp)
-            .rotate(openTurn)
-            .fillMaxHeight()
-            .drawBehind {
-                if(accentShape != null) {
-                    val path = buildShapePath(accentShape, center.x, center.y, circleRadius * pressScale).asComposePath()
-                    rotate(pressTurn, center) { drawPath(path, bgCol) }
-                } else {
-                    drawCircle(
-                        color = bgCol,
-                        radius = circleRadius,
-                        style = Fill
-                    )
-                }
-            },
-
-        colors = IconButtonDefaults.iconButtonColors(contentColor = fgCol)
-    ) {
-        Icon(
-            painter = painterResource(id = R.drawable.chevron_right),
-            contentDescription = stringResource(
-                if (!isActionsOpen) R.string.keyboard_actionbar_expand_actions_talkback
-                else R.string.keyboard_actionbar_collapse_actions_talkback
-            ),
-            Modifier.size(20.dp)
-        )
+        contentDescription = talkback
+    ) { fgCol ->
+        if (expressive && skinButton == null) {
+            MenuMorphIcon(isActionsOpen = isActionsOpen, tint = fgCol, animSpeed = animSpeed)
+        } else {
+            val iconRot by animateFloatAsState(
+                if (isActionsOpen) -90f else 0f,
+                spring(dampingRatio = 0.6f, stiffness = 400f * animSpeed),
+                label = "chevronOpen"
+            )
+            Icon(
+                painter = painterResource(id = R.drawable.chevron_right),
+                contentDescription = talkback,
+                tint = fgCol,
+                modifier = Modifier.size(20.dp).rotate(if (expressive) iconRot else 0f)
+            )
+        }
     }
 }
 
@@ -797,22 +1301,38 @@ fun ImportantNoticeView(
             AutoFitText(importantNotice.getText(), style = suggestionStylePrimary.copy(color = LocalKeyboardScheme.current.onBackground).withCustomFont())
         }
 
-        val color = LocalKeyboardScheme.current.primary
-        IconButton(
-            onClick = { importantNotice.onDismiss(context) },
-            modifier = Modifier
-                .width(42.dp)
-                .fillMaxHeight()
-                .drawBehind {
-                    drawCircle(color = color, radius = size.width / 3.0f + 1.0f)
-                },
-
-            colors = IconButtonDefaults.iconButtonColors(contentColor = LocalKeyboardScheme.current.onPrimary)
-        ) {
-            Icon(
-                painter = painterResource(id = R.drawable.close),
+        if (isExpressiveHeader()) {
+            HeaderActionButtonSurface(
+                sizeDp = 30.dp,
+                widthDp = 42.dp,
+                onClick = { importantNotice.onDismiss(context) },
                 contentDescription = stringResource(R.string.keyboard_actionbar_dismiss_important_notice_talkback)
-            )
+            ) { fgCol ->
+                Icon(
+                    painter = painterResource(id = R.drawable.close),
+                    contentDescription = stringResource(R.string.keyboard_actionbar_dismiss_important_notice_talkback),
+                    tint = fgCol,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        } else {
+            val color = LocalKeyboardScheme.current.primary
+            IconButton(
+                onClick = { importantNotice.onDismiss(context) },
+                modifier = Modifier
+                    .width(42.dp)
+                    .fillMaxHeight()
+                    .drawBehind {
+                        drawCircle(color = color, radius = size.width / 3.0f + 1.0f)
+                    },
+
+                colors = IconButtonDefaults.iconButtonColors(contentColor = LocalKeyboardScheme.current.onPrimary)
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.close),
+                    contentDescription = stringResource(R.string.keyboard_actionbar_dismiss_important_notice_talkback)
+                )
+            }
         }
     }
 }
@@ -836,6 +1356,7 @@ fun RowScope.PinnedActionItems(onSelect: (Action) -> Unit, onLongSelect: (Action
 
 @Composable
 fun ActionSep(isExtra: Boolean = false) {
+    if(isExpressiveHeader()) return
     if(isExtra && (LocalInspectionMode.current || LocalThemeProvider.current.keyBorders)) return
 
     val sepCol = LocalKeyboardScheme.current.keyboardContainer
@@ -844,6 +1365,10 @@ fun ActionSep(isExtra: Boolean = false) {
         .fillMaxWidth()
         .height(1.dp)
         .background(sepCol)) {}
+}
+
+private enum class HeaderCenterMode {
+    TOOLS, NOTICE, LOADING, INLINE, QUICK_CLIP, SUGGESTIONS, EMPTY
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -862,36 +1387,51 @@ fun ActionBar(
     onQuickClipDismiss: () -> Unit = {},
     needToUseExpandableSuggestionUi: Boolean = false,
     loading: Boolean = false,
+    compactQuickClipState: QuickClipState? = null,
+    compactQuickClipSide: CompactPasteOfferMode = CompactPasteOfferMode.Off,
 ) {
     val view = LocalView.current
-    val context = LocalContext.current
-
+    val expressive = isExpressiveHeader()
+    val animSpeed = headerAnimSpeed()
     val oldActionBar = useDataStore(OldStyleActionsBar)
 
-    val useDoubleHeight = isActionsExpanded && oldActionBar.value == false
+    val expandedColor = expandedBarColor()
 
     Column(Modifier
-        .height(
-            ActionBarHeight * (if (useDoubleHeight) 2 else 1).let {
-                if(needToUseExpandableSuggestionUi) {
-                    it - 1
-                } else {
-                    it
-                }
-            }
-        )
+        .wrapContentHeight()
         .semantics {
             testTag = "ActionBar"
             testTagsAsResourceId = true
         }) {
-        if(isActionsExpanded && !oldActionBar.value) {
+        if (expressive) {
+            AnimatedVisibility(
+                visible = isActionsExpanded && !oldActionBar.value,
+                enter = expandVertically(
+                    animationSpec = spring(dampingRatio = 0.72f, stiffness = 520f * animSpeed),
+                    expandFrom = Alignment.Bottom
+                ) + fadeIn(tween((120 / animSpeed).roundToInt())),
+                exit = shrinkVertically(
+                    animationSpec = spring(dampingRatio = 0.85f, stiffness = 620f * animSpeed),
+                    shrinkTowards = Alignment.Bottom
+                ) + fadeOut(tween((90 / animSpeed).roundToInt()))
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(ActionBarHeight),
+                    color = expandedColor
+                ) {
+                    ActionItems(onActionActivated, onActionAltActivated)
+                }
+            }
+        } else if(isActionsExpanded && !oldActionBar.value) {
             ActionSep()
 
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1.0f),
-                color = LocalKeyboardScheme.current.keyboardSurfaceDim//actionBarColor()
+                    .height(ActionBarHeight),
+                color = expandedColor
             ) {
                 ActionItems(onActionActivated, onActionAltActivated)
             }
@@ -903,9 +1443,10 @@ fun ActionBar(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1.0f), color = actionBarColor()
+                .height(ActionBarHeight),
+            color = actionBarColor()
         ) {
-            Row(Modifier.safeKeyboardPadding()) {
+            Row(Modifier.safeKeyboardPadding(), verticalAlignment = CenterVertically) {
                 ExpandActionsButton(isActionsExpanded) {
                     toggleActionsExpanded()
 
@@ -915,54 +1456,100 @@ fun ActionBar(
                     )
                 }
 
-                if(oldActionBar.value && isActionsExpanded) {
-                    Box(modifier = Modifier
-                        .weight(1.0f)
-                        .fillMaxHeight()) {
-                        ActionItems(onActionActivated, onActionAltActivated)
-                    }
-                } else {
-                    if (importantNotice != null) {
-                        ImportantNoticeView(importantNotice)
-                    } else {
-                        if(loading) {
-                            Spacer(Modifier.weight(1.0f))
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(32.dp).align(CenterVertically),
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(Modifier.weight(1.0f))
-                        } else if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
-                            && inlineSuggestions.isNotEmpty()
-                        ) {
-                            InlineSuggestions(inlineSuggestions)
-                        } else if(quickClipState != null) {
-                            QuickClipView(quickClipState, onQuickClipDismiss)
-                        } else if (words != null) {
-                            SuggestionItems(
-                                words,
-                                onClick = {
-                                    suggestionStripListener.pickSuggestionManually(
-                                        words.getInfo(it)
-                                    )
-                                    keyboardManagerForAction?.performHapticAndAudioFeedback(
-                                        Constants.CODE_TAB,
-                                        view
-                                    )
-                                },
-                                onLongClick = {
-                                    suggestionStripListener.requestForgetWord(
-                                        words.getInfo(it)
-                                    )
-                                })
-                        } else {
-                            Spacer(modifier = Modifier.weight(1.0f))
-                        }
+                val hasInline = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && inlineSuggestions.isNotEmpty()
+                val showInlineTools = oldActionBar.value && isActionsExpanded
+                val compactClip = if (
+                    importantNotice == null &&
+                    !loading &&
+                    !hasInline &&
+                    quickClipState == null &&
+                    !showInlineTools
+                ) compactQuickClipState else null
 
-                        if(inlineSuggestions.isEmpty()) {
-                            PinnedActionItems(onActionActivated, onActionAltActivated)
+                if (compactClip != null && compactQuickClipSide == CompactPasteOfferMode.Left) {
+                    CompactQuickClipButton(compactClip, onQuickClipDismiss)
+                }
+
+                val mode = when {
+                    showInlineTools -> HeaderCenterMode.TOOLS
+                    importantNotice != null -> HeaderCenterMode.NOTICE
+                    loading -> HeaderCenterMode.LOADING
+                    hasInline -> HeaderCenterMode.INLINE
+                    quickClipState != null -> HeaderCenterMode.QUICK_CLIP
+                    words != null -> HeaderCenterMode.SUGGESTIONS
+                    else -> HeaderCenterMode.EMPTY
+                }
+
+                val renderMode: @Composable (HeaderCenterMode) -> Unit = { m ->
+                    Row(Modifier.fillMaxSize(), verticalAlignment = CenterVertically) {
+                        when (m) {
+                            HeaderCenterMode.TOOLS -> ActionItems(onActionActivated, onActionAltActivated)
+                            HeaderCenterMode.NOTICE -> importantNotice?.let { ImportantNoticeView(it) }
+                            HeaderCenterMode.LOADING -> {
+                                Spacer(Modifier.weight(1.0f))
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(28.dp).align(CenterVertically),
+                                    color = LocalKeyboardScheme.current.primary
+                                )
+                                Spacer(Modifier.weight(1.0f))
+                            }
+                            HeaderCenterMode.INLINE -> {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                    InlineSuggestions(inlineSuggestions)
+                                }
+                            }
+                            HeaderCenterMode.QUICK_CLIP -> quickClipState?.let {
+                                QuickClipView(it, onQuickClipDismiss)
+                            }
+                            HeaderCenterMode.SUGGESTIONS -> words?.let {
+                                SuggestionItems(
+                                    it,
+                                    onClick = { idx ->
+                                        suggestionStripListener.pickSuggestionManually(
+                                            it.getInfo(idx)
+                                        )
+                                        keyboardManagerForAction?.performHapticAndAudioFeedback(
+                                            Constants.CODE_TAB,
+                                            view
+                                        )
+                                    },
+                                    onLongClick = { idx ->
+                                        suggestionStripListener.requestForgetWord(
+                                            it.getInfo(idx)
+                                        )
+                                    }
+                                )
+                            }
+                            HeaderCenterMode.EMPTY -> Spacer(Modifier.weight(1.0f))
                         }
                     }
+                }
+
+                Box(Modifier.weight(1.0f).fillMaxHeight(), contentAlignment = Center) {
+                    if (expressive && mode != HeaderCenterMode.INLINE) {
+                        AnimatedContent(
+                            targetState = mode,
+                            transitionSpec = {
+                                if (targetState == HeaderCenterMode.INLINE || initialState == HeaderCenterMode.INLINE) {
+                                    EnterTransition.None togetherWith ExitTransition.None
+                                } else {
+                                    fadeIn(tween((120 / animSpeed).roundToInt())) togetherWith
+                                            fadeOut(tween((70 / animSpeed).roundToInt()))
+                                }
+                            },
+                            label = "headerCenterSwap"
+                        ) { m -> renderMode(m) }
+                    } else {
+                        renderMode(mode)
+                    }
+                }
+
+                if (compactClip != null && compactQuickClipSide == CompactPasteOfferMode.Right) {
+                    CompactQuickClipButton(compactClip, onQuickClipDismiss)
+                }
+
+                if (!hasInline && !showInlineTools && importantNotice == null) {
+                    PinnedActionItems(onActionActivated, onActionAltActivated)
                 }
             }
         }
@@ -1013,22 +1600,38 @@ fun ActionWindowBar(
 
 @Composable
 private fun CloseActionWindowButton(onClose: () -> Unit) {
-    val color = LocalKeyboardScheme.current.primary
-    IconButton(
-        onClick = onClose,
-        modifier = Modifier
-            .width(42.dp)
-            .fillMaxHeight()
-            .drawBehind {
-                drawCircle(color = color, radius = size.width / 3.0f + 1.0f)
-            },
-
-        colors = IconButtonDefaults.iconButtonColors(contentColor = LocalKeyboardScheme.current.onPrimary)
-    ) {
-        Icon(
-            painter = painterResource(id = R.drawable.close),
+    if (isExpressiveHeader()) {
+        HeaderActionButtonSurface(
+            sizeDp = 32.dp,
+            widthDp = 42.dp,
+            onClick = onClose,
             contentDescription = stringResource(R.string.keyboard_actionbar_close_docked_action_window_talkback)
-        )
+        ) { fgCol ->
+            Icon(
+                painter = painterResource(id = R.drawable.close),
+                contentDescription = stringResource(R.string.keyboard_actionbar_close_docked_action_window_talkback),
+                tint = fgCol,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+    } else {
+        val color = LocalKeyboardScheme.current.primary
+        IconButton(
+            onClick = onClose,
+            modifier = Modifier
+                .width(42.dp)
+                .fillMaxHeight()
+                .drawBehind {
+                    drawCircle(color = color, radius = size.width / 3.0f + 1.0f)
+                },
+
+            colors = IconButtonDefaults.iconButtonColors(contentColor = LocalKeyboardScheme.current.onPrimary)
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.close),
+                contentDescription = stringResource(R.string.keyboard_actionbar_close_docked_action_window_talkback)
+            )
+        }
     }
 }
 

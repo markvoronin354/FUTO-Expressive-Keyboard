@@ -1,6 +1,7 @@
 package org.futo.inputmethod.latin.uix
 
 import android.content.ClipDescription
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -135,7 +136,9 @@ import org.futo.inputmethod.latin.uix.settings.DataStoreCacheProvider
 import org.futo.inputmethod.latin.uix.settings.pages.ActionBarDisplayedSetting
 import org.futo.inputmethod.latin.uix.settings.pages.InlineAutofillSetting
 import org.futo.inputmethod.latin.uix.settings.useDataStore
+import org.futo.inputmethod.latin.uix.settings.useDataStoreValue
 import org.futo.inputmethod.latin.uix.theme.KeyboardSurfaceShaderBackground
+import org.futo.inputmethod.latin.uix.theme.PhotoVersionSetting
 import org.futo.inputmethod.latin.uix.theme.keyboardPhotoBackground
 import org.futo.inputmethod.latin.uix.theme.Typography
 import org.futo.inputmethod.latin.uix.theme.UixThemeAuto
@@ -704,6 +707,8 @@ class UixManager(private val latinIME: LatinIME) {
         val view = LocalView.current
 
         val actionBarShown = useDataStore(ActionBarDisplayedSetting)
+        val expressiveHeader = useDataStoreValue(ExpressiveHeaderSetting)
+        val compactMode = compactPasteOfferModeOf(useDataStoreValue(ClipboardCompactOfferSetting))
 
         Column {
             // Don't show suggested words when it's not meant to be shown
@@ -716,6 +721,8 @@ class UixManager(private val latinIME: LatinIME) {
             val inlineSuggestions = run {
                 if(!inlineStuffHiddenByTyping.value) inlineSuggestions.value else emptyList()
             }
+
+            val activeQuickClip = quickClipState.value.filterIfDismissed()
 
             if(actionBarShown.value || inlineSuggestions.isNotEmpty()) {
                 ActionBar(
@@ -742,13 +749,21 @@ class UixManager(private val latinIME: LatinIME) {
                     keyboardManagerForAction = keyboardManagerForAction,
                     isActionsExpanded = isActionsExpanded.value,
                     toggleActionsExpanded = { toggleActionsExpanded() },
-                    quickClipState = run {
-                        if(!inlineStuffHiddenByTyping.value) quickClipState.value.filterIfDismissed()
-                            else null
+                    quickClipState = if (!inlineStuffHiddenByTyping.value) activeQuickClip else null,
+                    onQuickClipDismiss = {
+                        QuickClip.markQuickClipDismissed()
+                        quickClipState.value = null
                     },
-                    onQuickClipDismiss = { quickClipState.value = null },
                     needToUseExpandableSuggestionUi = needToUseExpandableSuggestionUi,
-                    loading = latinIME.imeManager.isImeLoading()
+                    loading = latinIME.imeManager.isImeLoading(),
+                    compactQuickClipState = if (
+                        expressiveHeader &&
+                        inlineStuffHiddenByTyping.value &&
+                        compactMode != CompactPasteOfferMode.Off
+                    ) {
+                        activeQuickClip?.takeIf { !it.isSensitive }
+                    } else null,
+                    compactQuickClipSide = compactMode
                 )
             }
         }
@@ -819,10 +834,12 @@ class UixManager(private val latinIME: LatinIME) {
         }
 
         val showingAboveKeyboard = !mainKeyboardHidden.value
+        val hasPhotoOrGradient = useDataStoreValue(PhotoVersionSetting) != 0L ||
+            LocalKeyboardScheme.current.keyboardBackgroundGradient != null
         Column {
             Column(
                 Modifier.background(
-                    if (showingAboveKeyboard) {
+                    if (showingAboveKeyboard && !hasPhotoOrGradient) {
                         LocalKeyboardScheme.current.keyboardSurfaceDim
                     } else {
                         Color.Transparent
@@ -1551,10 +1568,21 @@ class UixManager(private val latinIME: LatinIME) {
         }
     }
 
+    private val clipboardListener = ClipboardManager.OnPrimaryClipChangedListener {
+        quickClipState.value = QuickClip.getCurrentState(latinIME)
+    }
+
     fun onCreate() {
         initKeyboardLoadActions()
 
         isActionsExpanded.value = latinIME.getSettingBlocking(ActionBarExpanded)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            runCatching {
+                val cm = latinIME.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                cm?.addPrimaryClipChangedListener(clipboardListener)
+            }
+        }
 
         latinIME.lifecycleScope.launch(Dispatchers.Main) {
             WindowInfoTracker.getOrCreate(latinIME).windowLayoutInfo(latinIME).collect {
@@ -1617,7 +1645,13 @@ class UixManager(private val latinIME: LatinIME) {
     }
 
     private val quickClipState: MutableState<QuickClipState?> = mutableStateOf(null)
-    fun dismissQuickClips() { quickClipState.value = null }
+    fun dismissQuickClips() {
+        QuickClip.markQuickClipDismissed()
+        quickClipState.value = null
+    }
+    fun onWindowShown() {
+        quickClipState.value = QuickClip.getCurrentState(latinIME)
+    }
     fun inputStarted(editorInfo: EditorInfo?) {
         try {
             checkIfDictInstalled()
@@ -1690,6 +1724,12 @@ class UixManager(private val latinIME: LatinIME) {
     }
 
     fun onDestroy() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            runCatching {
+                val cm = latinIME.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                cm?.removePrimaryClipChangedListener(clipboardListener)
+            }
+        }
         closeActionWindow()
         persistentStates.values.filterNotNull().forEach {
             it.close()

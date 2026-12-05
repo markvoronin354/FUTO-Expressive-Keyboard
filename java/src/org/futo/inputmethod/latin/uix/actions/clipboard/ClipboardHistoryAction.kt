@@ -94,11 +94,14 @@ import org.futo.inputmethod.latin.common.Constants
 import org.futo.inputmethod.latin.uix.Action
 import org.futo.inputmethod.latin.uix.ActionHeaderSearch
 import org.futo.inputmethod.latin.uix.ActionWindow
+import org.futo.inputmethod.latin.uix.ClipboardCompactOfferSetting
+import org.futo.inputmethod.latin.uix.CompactPasteOfferMode
 import org.futo.inputmethod.latin.uix.DialogRequestItem
 import org.futo.inputmethod.latin.uix.PersistentActionState
 import org.futo.inputmethod.latin.uix.PersistentStateInitialization
 import org.futo.inputmethod.latin.uix.QuickClip
 import org.futo.inputmethod.latin.uix.SettingsKey
+import org.futo.inputmethod.latin.uix.settings.SettingRadio
 import org.futo.inputmethod.latin.uix.actions.BugInfo
 import org.futo.inputmethod.latin.uix.actions.BugViewerAction
 import org.futo.inputmethod.latin.uix.actions.BugViewerState
@@ -1323,6 +1326,19 @@ val ClipboardHistoryAction = Action(
             userSettingToggleDataStore(
                 title = R.string.action_clipboard_manager_settings_show_quick_clips,
                 setting = ClipboardQuickClipsEnabled
+            ),
+
+            UserSetting(
+                name = R.string.action_clipboard_manager_settings_compact_paste,
+                component = {
+                    SettingRadio(
+                        title = stringResource(R.string.action_clipboard_manager_settings_compact_paste),
+                        options = CompactPasteOfferMode.entries.map { it.name },
+                        optionNames = CompactPasteOfferMode.entries.map { stringResource(it.title) },
+                        setting = useDataStore(ClipboardCompactOfferSetting)
+                    )
+                },
+                visibilityCheck = { useDataStoreValue(ClipboardQuickClipsEnabled) }
             ),
 
             userSettingToggleDataStore(

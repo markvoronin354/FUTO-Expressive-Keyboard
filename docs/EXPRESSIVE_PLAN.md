@@ -145,7 +145,8 @@ To do:
 - [x] **1.6 Photo background.** Done: `uix/theme/KeyboardPhoto.kt`: a global photo behind the keys over
       any theme/design (dim, blur, fill/fit/stretch, zoom, vertical position) drawn by
       `UixManager.KeyboardBackground`, plus key opacity for skinned keys (accent keys stay opaque).
-      Follow-up (phase 2): the action bar is still opaque over the photo.
+      Follow-up (phase 2): resolved — `actionBarColor()`, `expandedBarColor()`, `ActionSep`, and
+      docked `ActionViewWithHeader` are transparent over `PhotoVersionSetting`.
       Source: `EK:KeyboardPhoto.kt`, `EK:UserPictures.kt`. FUTO already
       supports background images in custom themes (`CustomThemeBuilder.kt`, `ZipThemes.kt`); add
       Expressive's crop/dim/blur options and a quick "photo behind keys" entry point.
@@ -154,14 +155,27 @@ To do:
 
 ## Phase 2: top bar and suggestions
 
-- [ ] **2.1 Expressive header.** Source: `EK:KeyboardHeader.kt` (`Toolbar`, chip suggestions,
+- [x] **2.1 Expressive header.** Done: `uix/ActionBar.kt` (`ExpressiveHeaderSetting` toggle in
+      `KeyboardSettingsMenu`, chip suggestions with spring corner morph & dynamic weights, `plainChips`
+      & `headerButton` support on `KeyboardSkin` / `ExpressiveDesigns.kt`, pill toolbar with gradient
+      fades, 2×2-to-× menu morph button, `AnimatedVisibility` expanded bar, `AnimatedContent` center
+      mode swap, and transparent action bar / docked action header over photo backgrounds).
+      Source: `EK:KeyboardHeader.kt` (`Toolbar`, chip suggestions,
       expanding toolbar, menu button morph). Target: `uix/ActionBar.kt` (suggestion strip, action
       buttons, expanded actions) and `UixManager.kt`. Keep FUTO's action registry
       (`uix/actions/Registry.kt`) and inline autofill; change look and motion.
-- [ ] **2.2 Paste offer.** Source: clip offer logic in `EK:KeyboardService.kt` (`syncClipboard`,
+- [x] **2.2 Paste offer.** Done: `uix/QuickClip.kt` + `UixManager.kt` + `LatinIME.kt` (live
+      `ClipboardManager.OnPrimaryClipChangedListener` + `onWindowShown()` refresh, cache expiry fix,
+      Expressive pill UI with dismiss button, fixed-length `"Paste password  ••••••••"` masking for
+      sensitive clips, and collapsed `CompactQuickClipButton` beside suggestions once typing starts,
+      configurable via `ClipboardCompactOfferSetting` in `ClipboardHistoryAction.kt`).
+      Source: clip offer logic in `EK:KeyboardService.kt` (`syncClipboard`,
       `offerSecretClip`, `clipOffer*` in `EK:KeyboardState.kt`). Target: FUTO's existing
       `uix/QuickClip.kt`; add Expressive's collapsed state and sensitive (password) masking.
-- [ ] **2.3 Edit panel extras.** Source: `editKey` in `EK:KeyboardService.kt`, select mode. Target:
+- [x] **2.3 Edit panel extras.** Done: `uix/actions/TextEditAction.kt` (Home / End keys respecting
+      Shift+Ctrl, Select All, Cut, auto-clearing select mode on Cut/Copy/Paste, `LocalKeyboardScheme`
+      colors, Expressive rounded corner morphing, faster 420ms→55ms repeat timing).
+      Source: `editKey` in `EK:KeyboardService.kt`, select mode. Target:
       `uix/actions/TextEditAction.kt`.
 
 ## Phase 3: panels as FUTO Actions
@@ -242,6 +256,7 @@ The largest and most self-contained phase; only start once 1–5 are solid.
 
 Newest first. One line per landed step: date, commit, what changed.
 
+- 2026-12-05: phase 2 done (2.1–2.3): expressive header chips/pill toolbar/menu morph + photo transparency; QuickClip collapsed paste button, password masking & live clipboard sync; TextEditAction Home/End/Select All/Cut & select-mode auto-clear.
 - 2026-12-05: 1.5 + 1.6 done (phase 1 complete): key fonts + letter weight; photo behind keys + key opacity.
 - 2026-12-05: 1.3 + 1.4 done: shape amount + accent shapes; press/popup animations and speed.
 - 2026-12-05: 1.1 + 1.2 done: key skins (materials, fills, borders, shadows, glow) and 9 design presets.

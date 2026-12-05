@@ -1,7 +1,15 @@
 package org.futo.inputmethod.latin.uix.actions
 
+/*
+ * Text editor action window, extended with Home/End, Select All, Cut, auto-clearing select mode
+ * on clipboard actions, and Expressive key styling. Ported in part from Expressive Keyboard (MIT),
+ * EK:KeyboardService.kt (editKey, select mode) and EK:KeyboardHeader.kt (EditBar).
+ */
+
 import android.view.KeyEvent
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
@@ -16,7 +24,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,6 +39,8 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
@@ -42,6 +51,8 @@ import org.futo.inputmethod.latin.R
 import org.futo.inputmethod.latin.common.Constants
 import org.futo.inputmethod.latin.uix.Action
 import org.futo.inputmethod.latin.uix.ActionWindow
+import org.futo.inputmethod.latin.uix.LocalKeyboardScheme
+import org.futo.inputmethod.latin.uix.isExpressiveHeader
 
 @Composable
 fun IconWithColor(@DrawableRes iconId: Int, iconColor: Color, modifier: Modifier = Modifier) {
@@ -69,10 +80,13 @@ fun TogglableKey(
     onToggle: (Boolean) -> Unit,
     toggled: Boolean,
     modifier: Modifier = Modifier,
+    description: String? = null,
     contents: @Composable (color: Color) -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
+    val expressive = isExpressiveHeader()
+    val scheme = LocalKeyboardScheme.current
 
     LaunchedEffect(isPressed) {
         if(isPressed) {
@@ -80,25 +94,44 @@ fun TogglableKey(
         }
     }
 
+    val corner by animateDpAsState(
+        targetValue = when {
+            !expressive -> 8.dp
+            isPressed -> 10.dp
+            toggled -> 20.dp
+            else -> 16.dp
+        },
+        animationSpec = spring(dampingRatio = 0.6f, stiffness = 800f),
+        label = "editToggleCorner"
+    )
+
     Surface(
         modifier = modifier
             .padding(4.dp)
+            .then(
+                if (description != null) {
+                    Modifier.semantics { contentDescription = description }
+                } else Modifier
+            )
             .clickable(
                 interactionSource = interactionSource,
                 indication = LocalIndication.current,
                 onClick = { }
             ),
-        shape = RoundedCornerShape(8.dp),
-        color = if(toggled) { MaterialTheme.colorScheme.secondary } else { MaterialTheme.colorScheme.secondaryContainer }
+        shape = RoundedCornerShape(corner),
+        color = if(toggled) scheme.secondary else scheme.keyboardContainer
     ) {
-        contents(if(toggled) { MaterialTheme.colorScheme.onSecondary } else { MaterialTheme.colorScheme.onSecondaryContainer })
+        contents(if(toggled) scheme.onSecondary else scheme.onKeyboardContainer)
     }
 
 }
 
 @Composable
-fun Modifier.repeatablyClickableAction(repeatable: Boolean = true, onTrigger: (Boolean) -> Unit): Modifier {
-    val interactionSource = remember { MutableInteractionSource() }
+fun Modifier.repeatablyClickableAction(
+    repeatable: Boolean = true,
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    onTrigger: (Boolean) -> Unit
+): Modifier {
     val currentOnTrigger by rememberUpdatedState(onTrigger)
 
     LaunchedEffect(interactionSource, repeatable) {
@@ -112,10 +145,10 @@ fun Modifier.repeatablyClickableAction(repeatable: Boolean = true, onTrigger: (B
                     if (repeatable) {
                         repeatJob?.cancel()
                         repeatJob = launch {
-                            delay(670L)
+                            delay(420L)
                             while (isActive) {
                                 currentOnTrigger(true)
-                                delay(50L)
+                                delay(55L)
                             }
                         }
                     }
@@ -141,17 +174,38 @@ fun ActionKey(
     onTrigger: () -> Unit,
     modifier: Modifier = Modifier,
     repeatable: Boolean = true,
-    color: Color = MaterialTheme.colorScheme.primary,
+    color: Color = LocalKeyboardScheme.current.primary,
+    description: String? = null,
     contents: @Composable () -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val expressive = isExpressiveHeader()
+
+    val corner by animateDpAsState(
+        targetValue = when {
+            !expressive -> 8.dp
+            isPressed -> 10.dp
+            else -> 16.dp
+        },
+        animationSpec = spring(dampingRatio = 0.6f, stiffness = 800f),
+        label = "editKeyCorner"
+    )
+
     Surface(
         modifier = modifier
             .padding(4.dp)
+            .then(
+                if (description != null) {
+                    Modifier.semantics { contentDescription = description }
+                } else Modifier
+            )
             .repeatablyClickableAction(
                 repeatable = repeatable,
+                interactionSource = interactionSource,
                 onTrigger = { onTrigger() }
             ),
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(corner),
         color = color
     ) {
         contents()
@@ -163,6 +217,7 @@ fun ArrowKeys(
     modifier: Modifier,
     moveCursor: (direction: Direction) -> Unit
 ) {
+    val scheme = LocalKeyboardScheme.current
     Row(modifier = modifier) {
         ActionKey(
             modifier = Modifier
@@ -172,7 +227,7 @@ fun ArrowKeys(
         ) {
             IconWithColor(
                 iconId = R.drawable.arrow_left,
-                iconColor = MaterialTheme.colorScheme.onPrimary
+                iconColor = scheme.onPrimary
             )
         }
 
@@ -187,7 +242,7 @@ fun ArrowKeys(
             ) {
                 IconWithColor(
                     iconId = R.drawable.arrow_up,
-                    iconColor = MaterialTheme.colorScheme.onPrimary
+                    iconColor = scheme.onPrimary
                 )
             }
 
@@ -200,7 +255,7 @@ fun ArrowKeys(
             ) {
                 IconWithColor(
                     iconId = R.drawable.arrow_down,
-                    iconColor = MaterialTheme.colorScheme.onPrimary
+                    iconColor = scheme.onPrimary
                 )
             }
         }
@@ -213,15 +268,35 @@ fun ArrowKeys(
         ) {
             IconWithColor(
                 iconId = R.drawable.arrow_right,
-                iconColor = MaterialTheme.colorScheme.onPrimary
+                iconColor = scheme.onPrimary
             )
         }
     }
 }
 
 @Composable
-fun CtrlShiftMetaKeys(modifier: Modifier, ctrlState: MutableState<Boolean>, shiftState: MutableState<Boolean>) {
+fun CtrlShiftMetaKeys(
+    modifier: Modifier,
+    ctrlState: MutableState<Boolean>,
+    shiftState: MutableState<Boolean>,
+    moveCursor: (direction: Direction) -> Unit
+) {
+    val scheme = LocalKeyboardScheme.current
     Row(modifier = modifier) {
+        ActionKey(
+            modifier = Modifier
+                .weight(1.0f)
+                .fillMaxHeight(),
+            repeatable = false,
+            color = scheme.primaryContainer,
+            description = stringResource(R.string.action_text_editor_home),
+            onTrigger = { moveCursor(Direction.Home) }
+        ) {
+            IconWithColor(
+                iconId = R.drawable.cursor_home,
+                iconColor = scheme.onPrimaryContainer
+            )
+        }
         TogglableKey(
             onToggle = { ctrlState.value = it },
             toggled = ctrlState.value,
@@ -237,6 +312,7 @@ fun CtrlShiftMetaKeys(modifier: Modifier, ctrlState: MutableState<Boolean>, shif
         TogglableKey(
             onToggle = { shiftState.value = it },
             toggled = shiftState.value,
+            description = stringResource(R.string.action_text_editor_select_mode),
             modifier = Modifier
                 .weight(1.0f)
                 .fillMaxHeight()
@@ -246,38 +322,105 @@ fun CtrlShiftMetaKeys(modifier: Modifier, ctrlState: MutableState<Boolean>, shif
                 iconColor = it
             )
         }
+        ActionKey(
+            modifier = Modifier
+                .weight(1.0f)
+                .fillMaxHeight(),
+            repeatable = false,
+            color = scheme.primaryContainer,
+            description = stringResource(R.string.action_text_editor_end),
+            onTrigger = { moveCursor(Direction.End) }
+        ) {
+            IconWithColor(
+                iconId = R.drawable.cursor_end,
+                iconColor = scheme.onPrimaryContainer
+            )
+        }
     }
 }
 
 @Composable
-fun SideKeys(modifier: Modifier, onEvent: (Int, Int) -> Unit, onCodePoint: (Int) -> Unit, keyboardShown: Boolean) {
+fun SideKeys(
+    modifier: Modifier,
+    onEvent: (Int, Int) -> Unit,
+    onCodePoint: (Int) -> Unit,
+    onCut: () -> Unit,
+    onCopy: () -> Unit,
+    onPaste: () -> Unit,
+    keyboardShown: Boolean
+) {
+    val scheme = LocalKeyboardScheme.current
     Column(modifier = modifier) {
-        ActionKey(
+        Row(
             modifier = Modifier
                 .weight(1.0f)
-                .fillMaxWidth(),
-            repeatable = false,
-            color = MaterialTheme.colorScheme.primaryContainer,
-            onTrigger = { onEvent(KeyEvent.KEYCODE_C, KeyEvent.META_CTRL_ON) }
+                .fillMaxWidth()
         ) {
-            IconWithColor(
-                iconId = R.drawable.copy,
-                iconColor = MaterialTheme.colorScheme.onPrimaryContainer
-            )
+            ActionKey(
+                modifier = Modifier
+                    .weight(1.0f)
+                    .fillMaxHeight(),
+                repeatable = false,
+                color = scheme.primaryContainer,
+                description = stringResource(R.string.action_text_editor_cut),
+                onTrigger = onCut
+            ) {
+                IconWithColor(
+                    iconId = R.drawable.scissors,
+                    iconColor = scheme.onPrimaryContainer
+                )
+            }
+
+            ActionKey(
+                modifier = Modifier
+                    .weight(1.0f)
+                    .fillMaxHeight(),
+                repeatable = false,
+                color = scheme.primaryContainer,
+                description = stringResource(R.string.action_copy_title),
+                onTrigger = onCopy
+            ) {
+                IconWithColor(
+                    iconId = R.drawable.copy,
+                    iconColor = scheme.onPrimaryContainer
+                )
+            }
         }
 
-        ActionKey(
+        Row(
             modifier = Modifier
                 .weight(1.0f)
-                .fillMaxWidth(),
-            repeatable = false,
-            color = MaterialTheme.colorScheme.primaryContainer,
-            onTrigger = { onEvent(KeyEvent.KEYCODE_V, KeyEvent.META_CTRL_ON) }
+                .fillMaxWidth()
         ) {
-            IconWithColor(
-                iconId = R.drawable.clipboard,
-                iconColor = MaterialTheme.colorScheme.onPrimaryContainer
-            )
+            ActionKey(
+                modifier = Modifier
+                    .weight(1.0f)
+                    .fillMaxHeight(),
+                repeatable = false,
+                color = scheme.primaryContainer,
+                description = stringResource(R.string.action_text_editor_select_all),
+                onTrigger = { onEvent(KeyEvent.KEYCODE_A, KeyEvent.META_CTRL_ON) }
+            ) {
+                IconWithColor(
+                    iconId = R.drawable.select_all_box,
+                    iconColor = scheme.onPrimaryContainer
+                )
+            }
+
+            ActionKey(
+                modifier = Modifier
+                    .weight(1.0f)
+                    .fillMaxHeight(),
+                repeatable = false,
+                color = scheme.primaryContainer,
+                description = stringResource(R.string.action_paste_title),
+                onTrigger = onPaste
+            ) {
+                IconWithColor(
+                    iconId = R.drawable.clipboard,
+                    iconColor = scheme.onPrimaryContainer
+                )
+            }
         }
 
         if(!keyboardShown) {
@@ -286,12 +429,12 @@ fun SideKeys(modifier: Modifier, onEvent: (Int, Int) -> Unit, onCodePoint: (Int)
                     .weight(1.0f)
                     .fillMaxWidth(),
                 repeatable = true,
-                color = MaterialTheme.colorScheme.primaryContainer,
+                color = scheme.primaryContainer,
                 onTrigger = { onCodePoint(Constants.CODE_DELETE) }
             ) {
                 IconWithColor(
                     iconId = R.drawable.delete,
-                    iconColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    iconColor = scheme.onPrimaryContainer
                 )
             }
         }
@@ -305,12 +448,13 @@ fun SideKeys(modifier: Modifier, onEvent: (Int, Int) -> Unit, onCodePoint: (Int)
                     .weight(1.0f)
                     .fillMaxHeight(),
                 repeatable = false,
-                color = MaterialTheme.colorScheme.primaryContainer,
+                color = scheme.primaryContainer,
+                description = stringResource(R.string.action_undo_title),
                 onTrigger = { onEvent(KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON) }
             ) {
                 IconWithColor(
                     iconId = R.drawable.undo,
-                    iconColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    iconColor = scheme.onPrimaryContainer
                 )
             }
 
@@ -319,12 +463,13 @@ fun SideKeys(modifier: Modifier, onEvent: (Int, Int) -> Unit, onCodePoint: (Int)
                     .weight(1.0f)
                     .fillMaxHeight(),
                 repeatable = false,
-                color = MaterialTheme.colorScheme.primaryContainer,
+                color = scheme.primaryContainer,
+                description = stringResource(R.string.action_redo_title),
                 onTrigger = { onEvent(KeyEvent.KEYCODE_Y, KeyEvent.META_CTRL_ON) }
             ) {
                 IconWithColor(
                     iconId = R.drawable.redo,
-                    iconColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    iconColor = scheme.onPrimaryContainer
                 )
             }
         }
@@ -335,7 +480,9 @@ enum class Direction {
     Left,
     Right,
     Up,
-    Down
+    Down,
+    Home,
+    End
 }
 
 @Composable
@@ -343,7 +490,10 @@ fun TextEditScreen(
     onCodePoint: (Int) -> Unit,
     onEvent: (Int, Int) -> Unit,
     moveCursor: (direction: Direction, ctrl: Boolean, shift: Boolean) -> Unit,
-    keyboardShown: Boolean
+    keyboardShown: Boolean,
+    onCut: () -> Unit = { onEvent(KeyEvent.KEYCODE_X, KeyEvent.META_CTRL_ON) },
+    onCopy: () -> Unit = { onEvent(KeyEvent.KEYCODE_C, KeyEvent.META_CTRL_ON) },
+    onPaste: () -> Unit = { onEvent(KeyEvent.KEYCODE_V, KeyEvent.META_CTRL_ON) },
 ) {
     val shiftState = remember { mutableStateOf(false) }
     val ctrlState = remember { mutableStateOf(false) }
@@ -353,7 +503,7 @@ fun TextEditScreen(
     Row(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier
             .fillMaxHeight()
-            .weight(3.0f)) {
+            .weight(2.8f)) {
             ArrowKeys(
                 modifier = Modifier
                     .weight(3.0f)
@@ -365,15 +515,28 @@ fun TextEditScreen(
                     .weight(1.0f)
                     .fillMaxWidth(),
                 ctrlState = ctrlState,
-                shiftState = shiftState
+                shiftState = shiftState,
+                moveCursor = sendMoveCursor
             )
         }
         SideKeys(
             modifier = Modifier
                 .fillMaxHeight()
-                .weight(1.0f),
+                .weight(1.4f),
             onEvent = onEvent,
             onCodePoint = onCodePoint,
+            onCut = {
+                onCut()
+                shiftState.value = false
+            },
+            onCopy = {
+                onCopy()
+                shiftState.value = false
+            },
+            onPaste = {
+                onPaste()
+                shiftState.value = false
+            },
             keyboardShown = keyboardShown
         )
     }
@@ -404,6 +567,18 @@ val TextEditAction = Action(
                         manager.sendKeyEvent(a, b)
                         manager.performHapticAndAudioFeedback(Constants.CODE_TAB, view)
                     },
+                    onCut = {
+                        manager.copyToClipboard(cut = true)
+                        manager.performHapticAndAudioFeedback(Constants.CODE_TAB, view)
+                    },
+                    onCopy = {
+                        manager.copyToClipboard(cut = false)
+                        manager.performHapticAndAudioFeedback(Constants.CODE_TAB, view)
+                    },
+                    onPaste = {
+                        manager.pasteFromClipboard()
+                        manager.performHapticAndAudioFeedback(Constants.CODE_TAB, view)
+                    },
                     moveCursor = { direction, ctrl, shift ->
                         val keyEventMetaState = 0 or
                                 (if(shift) { KeyEvent.META_SHIFT_ON } else { 0 }) or
@@ -423,6 +598,8 @@ val TextEditAction = Action(
                             direction == Direction.Right -> manager.cursorRight(1, stepOverWords = ctrl, select = shift)
                             direction == Direction.Up -> manager.sendKeyEvent(KeyEvent.KEYCODE_DPAD_UP, keyEventMetaState)
                             direction == Direction.Down -> manager.sendKeyEvent(KeyEvent.KEYCODE_DPAD_DOWN, keyEventMetaState)
+                            direction == Direction.Home -> manager.sendKeyEvent(KeyEvent.KEYCODE_MOVE_HOME, keyEventMetaState)
+                            direction == Direction.End -> manager.sendKeyEvent(KeyEvent.KEYCODE_MOVE_END, keyEventMetaState)
                         }
 
                         manager.performHapticAndAudioFeedback(Constants.CODE_TAB, view)

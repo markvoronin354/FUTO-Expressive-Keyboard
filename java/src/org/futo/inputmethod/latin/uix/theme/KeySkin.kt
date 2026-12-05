@@ -140,6 +140,10 @@ data class KeyboardSkin(
     @ColorInt val shiftText: Int? = null,
     val popup: PopupLook = PopupLook(),
     @ColorInt val gestureTrail: Int? = null,
+    /** Plain text suggestions separated by thin dividers instead of rounded chips. */
+    val plainChips: Boolean = false,
+    /** Look for the action bar's round side buttons; null uses the Expressive accent shape button. */
+    val headerButton: KeyLook? = null,
 )
 
 // ------------------------------------------------------------------ shaders

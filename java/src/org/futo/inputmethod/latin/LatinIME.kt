@@ -680,6 +680,7 @@ class LatinIME : InputMethodServiceCompose(), LatinIMELegacy.SuggestionStripCont
         super.onWindowShown()
         latinIMELegacy.onWindowShown()
         updateColorsIfDynamicChanged()
+        uixManager.onWindowShown()
     }
 
     override fun onWindowHidden() {

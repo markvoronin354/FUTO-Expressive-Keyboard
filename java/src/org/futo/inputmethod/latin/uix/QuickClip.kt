@@ -1,5 +1,11 @@
 package org.futo.inputmethod.latin.uix
 
+/*
+ * Quick clip / paste offer in the action bar, extended with collapsed compact button and fixed-length
+ * password masking. Ported in part from Expressive Keyboard (MIT), EK:KeyboardHeader.kt (ClipOfferStrip,
+ * CompactClipOffer) and EK:KeyboardService.kt (offerSecretClip, clipOfferCollapsed).
+ */
+
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
@@ -8,15 +14,22 @@ import android.net.Uri
 import android.os.Build
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -25,8 +38,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -38,13 +53,32 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.datastore.preferences.core.stringPreferencesKey
 import org.futo.inputmethod.accessibility.AccessibilityUtils
 import org.futo.inputmethod.latin.R
 import org.futo.inputmethod.latin.common.Constants
 import org.futo.inputmethod.latin.uix.actions.clipboard.ClipboardQuickClipsEnabled
+import org.futo.inputmethod.latin.uix.settings.useDataStoreValue
 import org.futo.inputmethod.latin.uix.theme.Typography
+
+enum class CompactPasteOfferMode(@param:StringRes val title: Int) {
+    Off(R.string.action_clipboard_manager_settings_compact_paste_off),
+    Left(R.string.action_clipboard_manager_settings_compact_paste_left),
+    Right(R.string.action_clipboard_manager_settings_compact_paste_right),
+}
+
+val ClipboardCompactOfferSetting = SettingsKey(
+    stringPreferencesKey("clipboard_compact_offer"),
+    CompactPasteOfferMode.Left.name
+)
+
+fun compactPasteOfferModeOf(value: String): CompactPasteOfferMode =
+    CompactPasteOfferMode.entries.firstOrNull { it.name == value } ?: CompactPasteOfferMode.Left
 
 enum class QuickClipKind {
     FullString,
@@ -102,6 +136,7 @@ data class QuickClipState(
 fun QuickClipState?.filterIfDismissed(): QuickClipState? = when {
     this == null -> null
     this.createdAt < QuickClip.timeOfDismissal -> null
+    this.validUntil <= System.currentTimeMillis() -> null
     else -> this
 }
 
@@ -138,6 +173,73 @@ private fun QuickClipPill(icon: Painter, contentDescription: String, text: Strin
 }
 
 @Composable
+private fun ExpressiveQuickClipPill(
+    icon: Painter,
+    contentDescription: String,
+    text: String?,
+    onActivate: () -> Unit
+) {
+    val scheme = LocalKeyboardScheme.current
+    Row(
+        modifier = Modifier
+            .height(36.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(scheme.primaryContainer)
+            .clickable { onActivate() }
+            .padding(start = 5.dp, end = 12.dp)
+            .clearAndSetSemantics {
+                this.role = Role.Button
+                this.contentDescription = contentDescription
+                this.onClick(action = { onActivate(); true })
+            },
+        verticalAlignment = CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(26.dp)
+                .clip(CircleShape)
+                .background(scheme.primary),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painter = icon,
+                contentDescription = null,
+                tint = scheme.onPrimary,
+                modifier = Modifier.size(15.dp)
+            )
+        }
+
+        if (text != null) {
+            Text(
+                text = text.replace("\n", " "),
+                color = scheme.onPrimaryContainer,
+                style = Typography.Small.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    .withCustomFont(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+private fun QuickClipItem.previewText(): String = when (kind) {
+    QuickClipKind.FullString -> if (text.length > 24) text.take(22) + "…" else text
+    QuickClipKind.NumericCode -> text
+    QuickClipKind.EmailAddress -> text
+    QuickClipKind.Link -> text
+        .replace("http://", "")
+        .replace("https://", "")
+        .split("/", limit = 2)
+        .let { parts ->
+            if (parts.size == 2)
+                parts[0] + "/" + if (parts[1].length > 8) parts[1].take(8) + "…" else parts[1]
+            else
+                parts[0]
+        }
+}
+
+@Composable
 fun RowScope.QuickClipView(state: QuickClipState, dismiss: () -> Unit) {
     val manager = if(!LocalInspectionMode.current) {
         LocalManager.current
@@ -145,6 +247,7 @@ fun RowScope.QuickClipView(state: QuickClipState, dismiss: () -> Unit) {
         null
     }
     val context = LocalContext.current
+    val expressive = LocalInspectionMode.current || useDataStoreValue(ExpressiveHeaderSetting)
 
     val shouldObscure = if(!LocalInspectionMode.current) remember(state.isSensitive) {
         if(state.isSensitive) {
@@ -156,65 +259,197 @@ fun RowScope.QuickClipView(state: QuickClipState, dismiss: () -> Unit) {
     } else state.isSensitive
 
     val view = LocalView.current
-    LazyRow(Modifier.weight(1.0f)) {
-        state.image?.let { uri ->
-            item {
-                QuickClipPill(
-                    icon = painterResource(R.drawable.clipboard),
-                    contentDescription = stringResource(R.string.quick_clip_image),
-                    text = null,
-                    uri = uri
-                ) {
-                    manager!!.performHapticAndAudioFeedback(Constants.CODE_TAB, view)
-                    manager!!.typeUri(uri, state.imageMimeTypes)
-                    QuickClip.markQuickClipDismissed()
-                    dismiss()
+
+    fun pasteText(text: String) {
+        manager?.performHapticAndAudioFeedback(Constants.CODE_TAB, view)
+        manager?.typeText(text)
+        QuickClip.markQuickClipDismissed()
+        dismiss()
+    }
+
+    fun pasteImage(uri: Uri) {
+        manager?.performHapticAndAudioFeedback(Constants.CODE_TAB, view)
+        manager?.typeUri(uri, state.imageMimeTypes)
+        QuickClip.markQuickClipDismissed()
+        dismiss()
+    }
+
+    if (!expressive) {
+        LazyRow(Modifier.weight(1.0f)) {
+            state.image?.let { uri ->
+                item {
+                    QuickClipPill(
+                        icon = painterResource(R.drawable.clipboard),
+                        contentDescription = stringResource(R.string.quick_clip_image),
+                        text = null,
+                        uri = uri
+                    ) { pasteImage(uri) }
+                }
+            }
+
+            state.texts.forEach {
+                item {
+                    QuickClipPill(
+                        icon = painterResource(it.kind.icon),
+                        contentDescription = if(shouldObscure) {
+                            stringResource(it.kind.accessibilityDescription,
+                                stringResource(R.string.quick_clip_content_obscured))
+                        } else {
+                            stringResource(it.kind.accessibilityDescription, it.text)
+                        },
+                        text = it.text.let { txt ->
+                            when(it.kind) {
+                                QuickClipKind.FullString -> if (txt.length > 12) txt.take(10) + "..." else txt
+                                QuickClipKind.NumericCode -> txt
+                                QuickClipKind.EmailAddress -> txt
+                                QuickClipKind.Link -> txt
+                                    .replace("http://", "")
+                                    .replace("https://", "")
+                                    .split("/", limit = 2)
+                                    .let {
+                                        if(it.size == 2)
+                                            it[0] + "/" + if(it[1].length > 6) it[1].take(6) + "..." else it[1]
+                                        else
+                                            it[0]
+                                    }
+                            }
+                        }.let { masked ->
+                            if(state.isSensitive) "•".repeat(masked.length) else masked
+                        },
+                        uri = null
+                    ) { pasteText(it.text) }
+                }
+            }
+        }
+        return
+    }
+
+    Row(
+        modifier = Modifier
+            .weight(1.0f)
+            .fillMaxHeight()
+            .padding(horizontal = 4.dp),
+        verticalAlignment = CenterVertically
+    ) {
+        LazyRow(
+            modifier = Modifier.weight(1.0f),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = CenterVertically
+        ) {
+            if (state.isSensitive && state.texts.isNotEmpty()) {
+                val primaryText = state.texts.first().text
+                item {
+                    val maskedLabel = stringResource(R.string.quick_clip_paste_password) + "  ••••••••"
+                    ExpressiveQuickClipPill(
+                        icon = painterResource(R.drawable.clipboard),
+                        contentDescription = if (shouldObscure) {
+                            stringResource(
+                                QuickClipKind.FullString.accessibilityDescription,
+                                stringResource(R.string.quick_clip_content_obscured)
+                            )
+                        } else {
+                            stringResource(R.string.quick_clip_paste_password)
+                        },
+                        text = maskedLabel,
+                        onActivate = { pasteText(primaryText) }
+                    )
+                }
+            } else {
+                state.image?.let { uri ->
+                    item {
+                        ExpressiveQuickClipPill(
+                            icon = painterResource(R.drawable.image),
+                            contentDescription = stringResource(R.string.quick_clip_image),
+                            text = stringResource(R.string.quick_clip_image),
+                            onActivate = { pasteImage(uri) }
+                        )
+                    }
+                }
+
+                state.texts.forEach {
+                    item {
+                        ExpressiveQuickClipPill(
+                            icon = painterResource(it.kind.icon),
+                            contentDescription = stringResource(it.kind.accessibilityDescription, it.text),
+                            text = it.previewText(),
+                            onActivate = { pasteText(it.text) }
+                        )
+                    }
                 }
             }
         }
 
-        state.texts.forEach {
-            item {
-                QuickClipPill(
-                    icon = painterResource(it.kind.icon),
-                    contentDescription = if(shouldObscure) {
-                        stringResource(it.kind.accessibilityDescription,
-                            stringResource(R.string.quick_clip_content_obscured))
-                    } else {
-                        stringResource(it.kind.accessibilityDescription, it.text)
-                    },
-                    text = it.text.let { txt ->
-                        when(it.kind) {
-                            QuickClipKind.FullString -> if (txt.length > 12) txt.take(10) + "..." else txt
-                            QuickClipKind.NumericCode -> txt
-                            QuickClipKind.EmailAddress -> txt
-                            QuickClipKind.Link -> txt
-                                .replace("http://", "")
-                                .replace("https://", "")
-                                .split("/", limit = 2)
-                                .let {
-                                    if(it.size == 2)
-                                        it[0] + "/" + if(it[1].length > 6) it[1].take(6) + "..." else it[1]
-                                    else
-                                        it[0]
-                                }
-                        }
-                    }.let {
-                        if(state.isSensitive) {
-                            "•".repeat(it.length)
-                        } else {
-                            it
-                        }
-                    },
-                    uri = null
-                ) {
-                    manager!!.performHapticAndAudioFeedback(Constants.CODE_TAB, view)
-                    manager!!.typeText(it.text)
+        Spacer(Modifier.width(4.dp))
+
+        Box(
+            modifier = Modifier
+                .size(32.dp)
+                .clip(CircleShape)
+                .clickable {
+                    manager?.performHapticAndAudioFeedback(Constants.CODE_TAB, view)
+                    QuickClip.markQuickClipDismissed()
+                    dismiss()
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.close),
+                contentDescription = stringResource(R.string.quick_clip_dismiss),
+                tint = LocalKeyboardScheme.current.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+    }
+}
+
+/**
+ * Compact circular paste button shown alongside suggestions after typing starts, when enabled.
+ * Tap pastes the primary item; long-press dismisses.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun CompactQuickClipButton(state: QuickClipState, dismiss: () -> Unit) {
+    val manager = if (!LocalInspectionMode.current) LocalManager.current else null
+    val view = LocalView.current
+    val scheme = LocalKeyboardScheme.current
+
+    val primaryText = state.texts.firstOrNull()?.text
+    val imageUri = state.image
+
+    if (primaryText == null && imageUri == null) return
+
+    Box(
+        modifier = Modifier
+            .width(38.dp)
+            .fillMaxHeight()
+            .padding(vertical = 3.dp)
+            .clip(CircleShape)
+            .background(scheme.primaryContainer)
+            .combinedClickable(
+                onClick = {
+                    manager?.performHapticAndAudioFeedback(Constants.CODE_TAB, view)
+                    if (primaryText != null) {
+                        manager?.typeText(primaryText)
+                    } else if (imageUri != null) {
+                        manager?.typeUri(imageUri, state.imageMimeTypes)
+                    }
+                    QuickClip.markQuickClipDismissed()
+                    dismiss()
+                },
+                onLongClick = {
+                    manager?.performHapticAndAudioFeedback(Constants.CODE_TAB, view)
                     QuickClip.markQuickClipDismissed()
                     dismiss()
                 }
-            }
-        }
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            painter = painterResource(if (primaryText != null) R.drawable.clipboard else R.drawable.image),
+            contentDescription = stringResource(R.string.quick_clip_full_string),
+            tint = scheme.onPrimaryContainer,
+            modifier = Modifier.size(18.dp)
+        )
     }
 }
 
@@ -227,7 +462,13 @@ object QuickClip {
         timeOfDismissal = System.currentTimeMillis()
     }
 
-    private fun getStateForItem(validUntil: Long, mimeTypes: List<String>, item: ClipData.Item, isSensitive: Boolean): QuickClipState? {
+    private fun getStateForItem(
+        context: Context,
+        validUntil: Long,
+        mimeTypes: List<String>,
+        item: ClipData.Item,
+        isSensitive: Boolean
+    ): QuickClipState? {
         val texts = mutableListOf<QuickClipItem>()
         val currTexts = mutableSetOf<String>()
 
@@ -237,7 +478,7 @@ object QuickClip {
             regexes
         }
 
-        val text = item.text
+        val text = item.text ?: if (isSensitive) item.coerceToText(context) else null
         if(text != null && text.length > 32_000) {
             if(text.length > 500_000) return null
 
@@ -251,9 +492,9 @@ object QuickClip {
             )
         }
 
-        item.text?.toString()?.let { text ->
+        text?.toString()?.let { str ->
             regexesToUse.forEach { entry ->
-                entry.value.findAll(text).forEach {
+                entry.value.findAll(str).forEach {
                     if(!currTexts.contains(it.value)) {
                         texts.add(
                             QuickClipItem(
@@ -267,6 +508,8 @@ object QuickClip {
                 }
             }
         }
+
+        if (texts.isEmpty() && item.uri == null) return null
 
         return QuickClipState(
             texts = texts.sortedBy {
@@ -298,29 +541,33 @@ object QuickClip {
         }
         if(clip == null) return null
 
-        val firstItem = clip.getItemAt(0)
-        if(firstItem == null) return null
+        val firstItem = clip.getItemAt(0) ?: return null
+        val now = System.currentTimeMillis()
 
-        if(cachedPreviousItem == firstItem) return cachedPreviousState?.let {
-            if(it.validUntil < System.currentTimeMillis()) it else null
+        if(cachedPreviousItem == firstItem) {
+            val cached = cachedPreviousState
+            if (cached != null && cached.validUntil > now && cached.createdAt >= timeOfDismissal) {
+                return cached
+            }
         }
 
-        val description = clip.description
-        if(description == null) return null
-
+        val description = clip.description ?: return null
         val timestamp = description.timestamp
 
         // Only display if copied within the last minute
-        val minimumTimeForQuickClip = System.currentTimeMillis() - (60L * 1000L)
+        val minimumTimeForQuickClip = now - (60L * 1000L)
         if(timestamp < minimumTimeForQuickClip || timestamp < timeOfDismissal) return null
 
-        val isSensitive = clip?.description?.extras?.getBoolean(
-            ClipDescription.EXTRA_IS_SENSITIVE, false
-        ) == true
+        val isSensitive = description.extras?.let {
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                it.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false)) ||
+                it.getBoolean("android.content.extra.IS_SENSITIVE", false)
+        } == true
 
         return getStateForItem(
+            context = context,
             // Valid for one minute
-            validUntil = System.currentTimeMillis() + (60L * 1000L),
+            validUntil = now + (60L * 1000L),
             item = firstItem,
             mimeTypes = description.mimeTypes,
             isSensitive = isSensitive
@@ -343,7 +590,7 @@ private fun PreviewQuickClips() {
             )),
             image = null,
             imageMimeTypes = emptyList(),
-            validUntil = 0L,
+            validUntil = Long.MAX_VALUE,
             isSensitive = false
         )) { }
     }

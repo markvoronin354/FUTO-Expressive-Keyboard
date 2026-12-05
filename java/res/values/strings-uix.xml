@@ -776,4 +776,19 @@ Default is %1$s</string>
     <string name="personal_dictionary_delete_additional_file">Delete extra dictionary file?</string>
     <!-- %1$s will be replaced with the custom dictionary name -->
     <string name="personal_dictionary_delete_additional_file_text">%1$s will be deleted</string>
+
+    <!-- Expressive Phase 2: header, paste offer, edit panel -->
+    <string name="expressive_header_title">Expressive action bar</string>
+    <string name="expressive_header_subtitle">Chip suggestions, pill toolbar and smooth transitions</string>
+    <string name="quick_clip_paste_password">Paste password</string>
+    <string name="quick_clip_dismiss">Dismiss</string>
+    <string name="action_clipboard_manager_settings_compact_paste">Compact paste button while typing</string>
+    <string name="action_clipboard_manager_settings_compact_paste_off">Off</string>
+    <string name="action_clipboard_manager_settings_compact_paste_left">Left</string>
+    <string name="action_clipboard_manager_settings_compact_paste_right">Right</string>
+    <string name="action_text_editor_home">Line start</string>
+    <string name="action_text_editor_end">Line end</string>
+    <string name="action_text_editor_select_all">Select all</string>
+    <string name="action_text_editor_cut">Cut</string>
+    <string name="action_text_editor_select_mode">Select</string>
 </resources>

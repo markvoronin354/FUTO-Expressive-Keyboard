@@ -181,6 +181,8 @@ val MaterialDesign = ThemeOption(
             action = e.action.copy(pill = true, pressScale = 0.97f),
             stickyOn = e.stickyOn?.gboard(),
             popup = e.popup.copy(radiusDp = 12f),
+            plainChips = true,
+            headerButton = KeyLook(material = SkinMaterial.None),
         ),
         textWeight = 400f, textScale = 1.05f
     )
@@ -209,6 +211,8 @@ private fun classicScheme(context: Context): KeyboardColorScheme {
             radiusDp = 8f, background = i(if (light) 0xFFFFFFFF else 0xFF5A5A5E), text = i(p.keyText),
             pressedBackground = i(p.accent), pressedText = i(p.accentText)
         ),
+        plainChips = true,
+        headerButton = KeyLook(material = SkinMaterial.None, text = i(if (light) 0xFF4A4C52 else 0xFFAEAEB2)),
     )
     return skinnedScheme(light, p, skin, context.density, textWeight = 400f, textScale = 1.08f)
 }
@@ -246,6 +250,10 @@ private fun neonScheme(context: Context): KeyboardColorScheme {
         ),
         popup = PopupLook(14f, i(0xFF181330), i(0xFFECFDFF), i(0xFF00E5FF), i(0xFF06121A)),
         gestureTrail = i(0xFF00E5FF),
+        plainChips = true,
+        headerButton = letter.copy(
+            fill = solid(0xFF171430), border = solid(0x8000E5FF), glow = i(0x2200E5FF), pill = true, insetDp = 0f
+        ),
     )
     val orbs = listOf(SkinOrb(i(0x389D4EDD), 0.88f, 1.05f, 0.65f), SkinOrb(i(0x2E00E5FF), 0.12f, -0.08f, 0.58f))
     return skinnedScheme(false, p, skin, context.density, background = skin.background, orbs = orbs)
@@ -290,6 +298,8 @@ private fun neumorphScheme(context: Context): KeyboardColorScheme {
             16f, i(if (light) 0xFFF4F7FC else 0xFF2A303D), i(if (light) 0xFF2D3548 else 0xFFEEF2FA),
             i(p.accent), i(0xFFFFFFFF)
         ),
+        plainChips = true,
+        headerButton = letter.copy(pill = true, insetDp = 0f),
     )
     return skinnedScheme(light, p, skin, context.density, background = skin.background)
 }
@@ -323,6 +333,8 @@ private fun samsungScheme(context: Context): KeyboardColorScheme {
             10f, i(if (light) 0xFFFFFFFF else 0xFF3A3A3E), i(if (light) 0xFF111111 else 0xFFFFFFFF),
             i(p.accent), i(0xFFFFFFFF)
         ),
+        plainChips = true,
+        headerButton = KeyLook(material = SkinMaterial.None, text = i(if (light) 0xFF55565C else 0xFFC2C3C8)),
     )
     return skinnedScheme(light, p, skin, context.density, textWeight = 400f, textScale = 1.06f)
 }
@@ -356,6 +368,8 @@ private fun nothingScheme(context: Context): KeyboardColorScheme {
             i(0xFFD71921), i(0xFFFFFFFF)
         ),
         gestureTrail = i(0xFFD71921),
+        plainChips = true,
+        headerButton = KeyLook(material = SkinMaterial.None, text = i(p.keyText)),
     )
     return skinnedScheme(light, p, skin, context.density, background = skin.background, textWeight = 600f)
 }
@@ -386,6 +400,8 @@ private fun pixelScheme(context: Context): KeyboardColorScheme {
         shiftText = i(0xFFFFFF55),
         popup = PopupLook(0f, i(0xF0100010), i(0xFFFFFFFF), i(0xFF5B8C32), i(0xFFFFFFFF)),
         gestureTrail = i(0xFFFFFF55),
+        plainChips = true,
+        headerButton = letter.copy(insetDp = 0f),
     )
     return skinnedScheme(
         false, p, skin, context.density, background = skin.background, textWeight = 500f,
@@ -428,6 +444,8 @@ private fun glassScheme(context: Context): KeyboardColorScheme {
             i(p.accent), i(0xFFFFFFFF)
         ),
         gestureTrail = i(if (light) 0x992F6BFF else 0xCCFFFFFF),
+        plainChips = true,
+        headerButton = letter.copy(pill = true, insetDp = 0f),
     )
     val orbs = if (light) listOf(SkinOrb(i(0x59B4C6FF), 0.12f, 0.15f, 0.55f), SkinOrb(i(0x4DFFC9DE), 0.9f, 0.45f, 0.5f))
     else listOf(SkinOrb(i(0x472E5BFF), 0.15f, 0.2f, 0.55f), SkinOrb(i(0x388E4DFF), 0.85f, 0.4f, 0.5f))
