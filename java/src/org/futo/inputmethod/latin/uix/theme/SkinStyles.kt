@@ -77,13 +77,15 @@ fun skinStyles(
     scheme: KeyboardColorScheme,
     density: Float,
     roundness: Float,
+    /** Opacity of letter, functional and space keys; accent keys stay opaque, as in Expressive. */
+    keyOpacity: Float = 1f,
 ): Map<KeyVisualStyle, VisualStyleDescriptor> {
     val onKey = scheme.onKeyboardContainer.toArgb()
     val primary = scheme.primary.toArgb()
     val onPrimary = scheme.onPrimary.toArgb()
 
-    fun style(look: KeyLook, defaultText: Int, defaultPressedText: Int, textOverride: Int? = null): VisualStyleDescriptor {
-        val drawable = ExpressiveKeyDrawable(look, density, roundness)
+    fun style(look: KeyLook, defaultText: Int, defaultPressedText: Int, textOverride: Int? = null, accent: Boolean = false): VisualStyleDescriptor {
+        val drawable = ExpressiveKeyDrawable(look, density, roundness, opacity = if (accent) 1f else keyOpacity)
         val pressedDrawable = drawable.pinned(1f)
         val fg = textOverride ?: look.text ?: defaultText
         val flick = Color(fg).let { it.copy(alpha = it.alpha * 0.92f) }.toArgb()
@@ -125,8 +127,8 @@ fun skinStyles(
         KeyVisualStyle.Normal to style(skin.letter, onKey, onPrimary),
         KeyVisualStyle.Functional to style(skin.functional, onKey, onPrimary),
         KeyVisualStyle.StickyOff to style(skin.functional, onKey, onPrimary, textOverride = skin.shiftText),
-        KeyVisualStyle.StickyOn to style(stickyOn, onPrimary, onPrimary),
-        KeyVisualStyle.Action to style(action, onPrimary, onPrimary),
+        KeyVisualStyle.StickyOn to style(stickyOn, onPrimary, onPrimary, accent = true),
+        KeyVisualStyle.Action to style(action, onPrimary, onPrimary, accent = true),
         KeyVisualStyle.Spacebar to style(skin.space, onKey, onKey),
         KeyVisualStyle.NoBackground to style(
             skin.letter.copy(material = SkinMaterial.None, fill = null, border = null, glow = null, shadowDp = 0f, glass = null),

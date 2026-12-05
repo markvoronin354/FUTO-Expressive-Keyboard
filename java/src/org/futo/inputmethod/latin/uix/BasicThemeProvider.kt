@@ -33,6 +33,7 @@ import org.futo.inputmethod.latin.uix.actions.AllActionsMap
 import org.futo.inputmethod.latin.uix.theme.AdvancedThemeMatcher
 import org.futo.inputmethod.latin.uix.theme.ExpressiveKeyDrawable
 import org.futo.inputmethod.latin.uix.theme.AccentShapeSetting
+import org.futo.inputmethod.latin.uix.theme.KeyOpacitySetting
 import org.futo.inputmethod.latin.uix.theme.AnimationSpeedSetting
 import org.futo.inputmethod.latin.uix.theme.KeyPressStyle
 import org.futo.inputmethod.latin.uix.theme.PopupAnimation
@@ -477,7 +478,10 @@ class BasicThemeProvider(val context: Context, val colorScheme: KeyboardColorSch
 
         val actionKeyRadius = 128.dp * roundness
 
-        keyStyles = if(keySkin != null) skinStyles(keySkin, colorScheme, density, roundness) else mapOf(
+        keyStyles = if(keySkin != null) skinStyles(
+            keySkin, colorScheme, density, roundness,
+            keyOpacity = context.getSettingBlocking(KeyOpacitySetting).coerceIn(0.1f, 1f)
+        ) else mapOf(
             KeyVisualStyle.Action to if(expertMode) {
                 VisualStyleDescriptor(
                     backgroundDrawable = coloredRoundedRectangle(colorScheme.outline.copy(alpha = 0.1f).toArgb(), dp(actionKeyRadius)),

@@ -70,6 +70,8 @@ class ExpressiveKeyDrawable(
     /** Roundness multiplier from the theme (FUTO's keyRoundness). */
     private val roundness: Float = 1f,
     private val fixedProgress: Float? = null,
+    /** Key opacity (1 = opaque), so a photo behind the keys shows through. */
+    private val opacity: Float = 1f,
 ) : Drawable() {
     var progress: Float = 0f
 
@@ -85,7 +87,7 @@ class ExpressiveKeyDrawable(
     private val shadowCache = HashMap<Any, Bitmap>()
 
     /** A copy pinned to the given state. */
-    fun pinned(p: Float) = ExpressiveKeyDrawable(look, density, roundness, fixedProgress = p)
+    fun pinned(p: Float) = ExpressiveKeyDrawable(look, density, roundness, fixedProgress = p, opacity = opacity)
 
     private fun dp(v: Float) = v * density
 
@@ -147,6 +149,18 @@ class ExpressiveKeyDrawable(
     }
 
     override fun draw(canvas: Canvas) {
+        if (opacity >= 0.999f) return drawKey(canvas)
+        // Every paint below reads alphaOverride, so scaling it fades the whole key (fills, borders, shadows)
+        val saved = alphaOverride
+        alphaOverride = (alphaOverride * opacity.coerceIn(0f, 1f)).roundToInt()
+        try {
+            drawKey(canvas)
+        } finally {
+            alphaOverride = saved
+        }
+    }
+
+    private fun drawKey(canvas: Canvas) {
         val b = bounds
         if (b.isEmpty) return
         val p = fixedProgress ?: progress

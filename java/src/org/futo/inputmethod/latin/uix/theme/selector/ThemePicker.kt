@@ -70,6 +70,28 @@ import org.futo.inputmethod.latin.uix.theme.accentShapeOf
 import org.futo.inputmethod.latin.uix.theme.expressiveShapeBackground
 import org.futo.inputmethod.latin.uix.theme.shapeAmountOf
 import org.futo.inputmethod.latin.uix.settings.SettingRadio
+import org.futo.inputmethod.latin.uix.settings.SettingItem
+import org.futo.inputmethod.latin.uix.settings.DataStoreItem
+import org.futo.inputmethod.latin.uix.theme.KeyFont
+import org.futo.inputmethod.latin.uix.theme.KeyOpacitySetting
+import org.futo.inputmethod.latin.uix.theme.KeyboardPhotos
+import org.futo.inputmethod.latin.uix.theme.PhotoBlurSetting
+import org.futo.inputmethod.latin.uix.theme.PhotoDimSetting
+import org.futo.inputmethod.latin.uix.theme.PhotoFit
+import org.futo.inputmethod.latin.uix.theme.PhotoFitSetting
+import org.futo.inputmethod.latin.uix.theme.PhotoOffsetYSetting
+import org.futo.inputmethod.latin.uix.theme.PhotoVersionSetting
+import org.futo.inputmethod.latin.uix.theme.PhotoZoomSetting
+import org.futo.inputmethod.latin.uix.theme.KeyFontSetting
+import org.futo.inputmethod.latin.uix.theme.KeyFontVersionSetting
+import org.futo.inputmethod.latin.uix.theme.KeyFontWeightSetting
+import org.futo.inputmethod.latin.uix.theme.KeyFonts
+import org.futo.inputmethod.latin.uix.theme.keyFontOf
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Job
 import org.futo.inputmethod.latin.uix.settings.SettingSliderForDataStoreItem
 import org.futo.inputmethod.latin.uix.theme.AnimationSpeedSetting
 import org.futo.inputmethod.latin.uix.theme.PopupAnimation
@@ -470,6 +492,8 @@ fun ThemePicker(onDeleteCustomTheme: (String) -> Unit, onCustomTheme: () -> Unit
                         if(!isInspecting) {
                             Column {
                                 ShapeSettings()
+                                PhotoSettings()
+                                FontSettings()
                                 AnimationSettings()
                             }
                         }
@@ -478,6 +502,143 @@ fun ThemePicker(onDeleteCustomTheme: (String) -> Unit, onCustomTheme: () -> Unit
             }
         }
     }
+}
+
+/** A photo behind the keys (any theme), with dim, blur, fit, zoom, position and key opacity. */
+@Composable
+private fun PhotoSettings() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val version = useDataStore(PhotoVersionSetting)
+    val opacity = useDataStore(KeyOpacitySetting)
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) { KeyboardPhotos.import(context, uri) }
+            if (ok) {
+                // First photo: make keys a little see-through so it shows
+                if (version.value == 0L && opacity.value >= 0.999f) opacity.setValue(0.75f)
+                version.setValue(System.currentTimeMillis())
+            } else {
+                Toast.makeText(context, R.string.theme_settings_photo_invalid, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    ScreenTitle(stringResource(R.string.theme_settings_photo), showBack = false)
+    val hasPhoto = version.value != 0L
+    SettingItem(
+        title = stringResource(if (hasPhoto) R.string.theme_settings_photo_change else R.string.theme_settings_photo_choose),
+        onClick = { picker.launch("image/*") }
+    ) { }
+    if (!hasPhoto) return
+
+    SettingItem(
+        title = stringResource(R.string.theme_settings_photo_remove),
+        onClick = {
+            KeyboardPhotos.remove(context)
+            version.setValue(0L)
+        }
+    ) { }
+    SettingSliderForDataStoreItem(
+        title = stringResource(R.string.theme_settings_photo_dim),
+        item = useDataStore(PhotoDimSetting),
+        default = PhotoDimSetting.default,
+        range = 0f..0.9f,
+        transform = { (it * 100f).roundToInt() / 100f },
+        indicator = { "${(it * 100).roundToInt()}%" },
+    )
+    SettingSliderForDataStoreItem(
+        title = stringResource(R.string.theme_settings_photo_blur),
+        item = useDataStore(PhotoBlurSetting),
+        default = PhotoBlurSetting.default,
+        range = 0f..24f,
+        transform = { it.roundToInt().toFloat() },
+        indicator = { "${it.roundToInt()}" },
+    )
+    SettingRadio(
+        title = stringResource(R.string.theme_settings_photo_fit),
+        options = PhotoFit.entries.map { it.name },
+        optionNames = PhotoFit.entries.map { stringResource(it.title) },
+        setting = useDataStore(PhotoFitSetting),
+    )
+    SettingSliderForDataStoreItem(
+        title = stringResource(R.string.theme_settings_photo_zoom),
+        item = useDataStore(PhotoZoomSetting),
+        default = PhotoZoomSetting.default,
+        range = 1f..3f,
+        transform = { (it * 10f).roundToInt() / 10f },
+        indicator = { "${it}×" },
+    )
+    SettingSliderForDataStoreItem(
+        title = stringResource(R.string.theme_settings_photo_offset),
+        item = useDataStore(PhotoOffsetYSetting),
+        default = PhotoOffsetYSetting.default,
+        range = -1f..1f,
+        transform = { (it * 20f).roundToInt() / 20f },
+        indicator = { "${(it * 100).roundToInt()}%" },
+    )
+    SettingSliderForDataStoreItem(
+        title = stringResource(R.string.theme_settings_key_opacity),
+        item = opacity,
+        default = KeyOpacitySetting.default,
+        range = 0.1f..1f,
+        transform = { (it * 20f).roundToInt() / 20f },
+        indicator = { "${(it * 100).roundToInt()}%" },
+    )
+}
+
+/** Key font (built-in, pixel or the user's own file) and letter weight. */
+@Composable
+private fun FontSettings() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val font = useDataStore(KeyFontSetting)
+    val version = useDataStore(KeyFontVersionSetting)
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) { KeyFonts.importCustom(context, uri) }
+            if (ok) {
+                version.setValue(System.currentTimeMillis())
+                font.setValue(KeyFont.Custom.name)
+            } else {
+                Toast.makeText(context, R.string.theme_settings_font_invalid, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    val pickFont = { picker.launch(arrayOf("font/*", "application/x-font-ttf", "application/x-font-otf", "application/octet-stream")) }
+
+    // Choosing "My font file" without an imported file opens the picker instead
+    val fontChoice = DataStoreItem(font.value) { newValue: String ->
+        if (newValue == KeyFont.Custom.name && !KeyFonts.customFontFile(context).exists()) {
+            pickFont()
+        } else {
+            font.setValue(newValue)
+        }
+    }
+
+    SettingRadio(
+        title = stringResource(R.string.theme_settings_font),
+        options = KeyFont.entries.map { it.name },
+        optionNames = KeyFont.entries.map { stringResource(it.title) },
+        setting = fontChoice,
+    )
+    if (keyFontOf(font.value) == KeyFont.Custom) {
+        SettingItem(title = stringResource(R.string.theme_settings_font_choose_file), onClick = { pickFont() }) { }
+    }
+
+    SettingSliderForDataStoreItem(
+        title = stringResource(R.string.theme_settings_font_weight),
+        item = useDataStore(KeyFontWeightSetting),
+        default = KeyFontWeightSetting.default,
+        range = 0f..900f,
+        transform = { ((it / 100f).roundToInt() * 100).let { w -> if (w < 100) 0 else w } },
+        indicator = { if (it == 0) context.getString(R.string.theme_settings_font_weight_theme) else it.toString() },
+        steps = 8,
+    )
 }
 
 /** Key press animation, key popup animation and animation speed. */

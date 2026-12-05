@@ -134,13 +134,23 @@ To do:
       `EK:KeyView.kt` (`PopupLayer`: POP/ZOOM/SLIDE/FADE, SHAPE/CIRCLE). Target: `KeyPressAnimator`
       (style + speed settings: morph, scale, jelly) and FUTO's key preview
       (`keyboard/internal/KeyPreviewView.java`, preview drawing in `MainKeyboardView`).
-- [ ] **1.5 Custom fonts.** Source: `EK:FontRepository.kt` (import .ttf/.otf, built-in fonts,
+- [x] **1.5 Custom fonts.** Done: `uix/theme/KeyFonts.kt` (From the theme / System / Serif / Monospace /
+      Condensed / Pixel / imported .ttf/.otf, letter weight). Applied on top of any theme via
+      `KeyboardColorScheme.withUserFont` in `LatinIME.updateDrawableProvider`, so keys and suggestions both
+      use it. Pixel Blocks uses Pixelify Sans (OFL, `java/res/font/pixelify.ttf`). Note: Expressive's
+      "rounded" default font isn't in its repo assets, so it isn't offered.
+      Source: `EK:FontRepository.kt` (import .ttf/.otf, built-in fonts,
       weight). Target: FUTO's key typeface (`DynamicThemeProvider.typefaceOverride` / theme font);
       settings UI on the theme page.
-- [ ] **1.6 Photo background.** Source: `EK:KeyboardPhoto.kt`, `EK:UserPictures.kt`. FUTO already
+- [x] **1.6 Photo background.** Done: `uix/theme/KeyboardPhoto.kt`: a global photo behind the keys over
+      any theme/design (dim, blur, fill/fit/stretch, zoom, vertical position) drawn by
+      `UixManager.KeyboardBackground`, plus key opacity for skinned keys (accent keys stay opaque).
+      Follow-up (phase 2): the action bar is still opaque over the photo.
+      Source: `EK:KeyboardPhoto.kt`, `EK:UserPictures.kt`. FUTO already
       supports background images in custom themes (`CustomThemeBuilder.kt`, `ZipThemes.kt`); add
       Expressive's crop/dim/blur options and a quick "photo behind keys" entry point.
-- [ ] Settings: every item above has a toggle or picker on the theme page.
+- [x] Settings: every item above has a toggle or picker on the theme page (Shapes, Photo, Key font,
+      Animations sections below the theme grid). Phase 5 will reorganise these into proper pages.
 
 ## Phase 2: top bar and suggestions
 
@@ -232,6 +242,7 @@ The largest and most self-contained phase; only start once 1–5 are solid.
 
 Newest first. One line per landed step: date, commit, what changed.
 
+- 2026-12-05: 1.5 + 1.6 done (phase 1 complete): key fonts + letter weight; photo behind keys + key opacity.
 - 2026-12-05: 1.3 + 1.4 done: shape amount + accent shapes; press/popup animations and speed.
 - 2026-12-05: 1.1 + 1.2 done: key skins (materials, fills, borders, shadows, glow) and 9 design presets.
   Also: `build.gradle` git version lookups switched to `providers.exec` (Gradle 9 removed `Project.exec`).

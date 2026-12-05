@@ -7,6 +7,9 @@ Expressive theme, key shapes, palette and press animations.
 The FUTO Source First License (see LICENSE.md) continues to apply to FUTO Keyboard and to this
 modified version as a whole. Code taken from Expressive Keyboard is also covered by the license below.
 
+The pixel font `java/res/font/pixelify.ttf` is Pixelify Sans by Stefie Justprince, licensed under the
+SIL Open Font License 1.1 (https://openfontlicense.org), bundled as in Expressive Keyboard.
+
 ---
 
 MIT License

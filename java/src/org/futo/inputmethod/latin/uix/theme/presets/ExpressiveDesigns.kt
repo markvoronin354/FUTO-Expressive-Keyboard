@@ -66,6 +66,7 @@ private fun skinnedScheme(
     orbs: List<SkinOrb> = emptyList(),
     textWeight: Float? = null,
     textScale: Float = 1f,
+    font: android.graphics.Typeface? = null,
 ): KeyboardColorScheme {
     val bg = c(p.background)
     val key = c(p.key)
@@ -122,6 +123,7 @@ private fun skinnedScheme(
                 keySkin = skin,
                 textWeight = textWeight,
                 textSizeMultiplier = textScale,
+                font = font,
             )
         )
     )
@@ -385,7 +387,10 @@ private fun pixelScheme(context: Context): KeyboardColorScheme {
         popup = PopupLook(0f, i(0xF0100010), i(0xFFFFFFFF), i(0xFF5B8C32), i(0xFFFFFFFF)),
         gestureTrail = i(0xFFFFFF55),
     )
-    return skinnedScheme(false, p, skin, context.density, background = skin.background, textWeight = 500f)
+    return skinnedScheme(
+        false, p, skin, context.density, background = skin.background, textWeight = 500f,
+        font = org.futo.inputmethod.latin.uix.theme.KeyFonts.pixel(context)
+    )
 }
 
 val PixelDesign = ThemeOption(false, "PixelDesign", R.string.theme_design_pixel, { true }) { pixelScheme(it) }

@@ -136,6 +136,7 @@ import org.futo.inputmethod.latin.uix.settings.pages.ActionBarDisplayedSetting
 import org.futo.inputmethod.latin.uix.settings.pages.InlineAutofillSetting
 import org.futo.inputmethod.latin.uix.settings.useDataStore
 import org.futo.inputmethod.latin.uix.theme.KeyboardSurfaceShaderBackground
+import org.futo.inputmethod.latin.uix.theme.keyboardPhotoBackground
 import org.futo.inputmethod.latin.uix.theme.Typography
 import org.futo.inputmethod.latin.uix.theme.UixThemeAuto
 import org.futo.inputmethod.latin.uix.theme.UixThemeWrapper
@@ -211,6 +212,9 @@ fun BoxScope.KeyboardBackground(
     computedSize: ComputedKeyboardSize? = null,
     useThumbnail: Boolean = false,
 ) {
+    // The user's photo replaces the theme background (not in theme thumbnails)
+    if (!useThumbnail && keyboardPhotoBackground(colorScheme.keyboardSurface)) return
+
     val backgroundBrush = colorScheme.keyboardBackgroundGradient ?: SolidColor(colorScheme.keyboardSurface)
     val advanced = colorScheme.extended.advancedThemeOptions
 

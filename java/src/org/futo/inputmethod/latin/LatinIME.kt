@@ -70,6 +70,11 @@ import org.futo.inputmethod.latin.uix.EmojiTracker.useEmoji
 import org.futo.inputmethod.latin.uix.HiddenKeysSetting
 import org.futo.inputmethod.latin.uix.KeyBordersSetting
 import org.futo.inputmethod.latin.uix.theme.AccentShapeSetting
+import org.futo.inputmethod.latin.uix.theme.KeyFontSetting
+import org.futo.inputmethod.latin.uix.theme.KeyOpacitySetting
+import org.futo.inputmethod.latin.uix.theme.KeyFontVersionSetting
+import org.futo.inputmethod.latin.uix.theme.KeyFontWeightSetting
+import org.futo.inputmethod.latin.uix.theme.withUserFont
 import org.futo.inputmethod.latin.uix.theme.AnimationSpeedSetting
 import org.futo.inputmethod.latin.uix.theme.PopupAnimationSetting
 import org.futo.inputmethod.latin.uix.theme.PressAnimationSetting
@@ -288,7 +293,9 @@ class LatinIME : InputMethodServiceCompose(), LatinIMELegacy.SuggestionStripCont
         }
     }
 
-    private fun updateDrawableProvider(colorScheme: KeyboardColorScheme) {
+    private fun updateDrawableProvider(themeColorScheme: KeyboardColorScheme) {
+        // The user's key font and letter weight apply on top of any theme
+        val colorScheme = themeColorScheme.withUserFont(this)
         activeColorScheme.value = colorScheme
         drawableProvider = BasicThemeProvider(this, colorScheme)
 
@@ -441,6 +448,10 @@ class LatinIME : InputMethodServiceCompose(), LatinIMELegacy.SuggestionStripCont
                     getSettingFlow(PressAnimationSetting),
                     getSettingFlow(PopupAnimationSetting),
                     getSettingFlow(AnimationSpeedSetting),
+                    getSettingFlow(KeyFontSetting),
+                    getSettingFlow(KeyFontVersionSetting),
+                    getSettingFlow(KeyFontWeightSetting),
+                    getSettingFlow(KeyOpacitySetting),
                 )
             ) { it.toList() }.collect {
                     drawableProvider?.let { provider ->
