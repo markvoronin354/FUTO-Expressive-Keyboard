@@ -513,6 +513,15 @@
     <string name="theme_settings_designs">Designs</string>
     <string name="theme_settings_customize">Customize</string>
 
+    <!-- Emoji styles -->
+    <string name="emoji_style_setting">Emoji style</string>
+    <string name="emoji_style_system">System font</string>
+    <string name="emoji_style_twemoji">Twemoji (Discord, X)</string>
+    <string name="emoji_style_noto">Noto (Google)</string>
+    <string name="emoji_style_blob">Blob (Android 7)</string>
+    <string name="emoji_style_openmoji">OpenMoji</string>
+    <string name="emoji_style_note">The style is used in the emoji picker. Emoji a style doesn\'t have are drawn with the system font. Suggestions and text you type keep the system look.</string>
+
     <!-- GIFs -->
     <string name="action_gif_title">GIFs</string>
     <string name="gif_search">Search</string>

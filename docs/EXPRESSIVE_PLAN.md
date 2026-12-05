@@ -184,7 +184,12 @@ To do:
 `INTERNET` is already in `java/AndroidManifest.xml` (for GIFs and the translator). 3.5 and 3.6 are not
 being built.
 
-- [ ] **3.1 Emoji.** Source: `EK:Emoji.kt` (`EmojiCatalog`, `EmojiStyles`), emoji assets
+- [x] **3.1 Emoji.** Done: four picture styles (Twemoji, Noto, Blob, OpenMoji) from the sprite sheets in
+      `java/assets/emoji` (about 14 MB, plus `emoji.txt` for the index), drawn by `EmojiView` via
+      `uix/actions/emoji/EmojiStyles.kt`; the style is chosen on a settings page of the Emoji action
+      (`EmojiStyleSetting`, default system font); art licenses in the credits (`License.CC_BY_4_0` added).
+      Not done: styles outside the picker (suggestions, emoji tracker), custom emoji font file, Russian emoji
+      search names, skin-tone tweaks (FUTO keeps its own). Source: `EK:Emoji.kt` (`EmojiCatalog`, `EmojiStyles`), emoji assets
       `EK:app/src/main/assets/emoji/{twemoji,noto,blob,openmoji}` (~14 MB), skin tones, search
       (English + Russian). Target: `uix/actions/EmojiAction.kt`, `uix/actions/emoji/`. Add a
       style picker; keep FUTO's emoji suggestions and tracker.
@@ -271,6 +276,7 @@ The largest and most self-contained phase; only start once 1–5 are solid.
 
 Newest first. One line per landed step: date, commit, what changed.
 
+- 2026-12-05: 3.1 emoji styles done: phase 3 complete (3.5 and 3.6 dropped).
 - 2026-12-05: 3.3 GIF action and 3.2 clipboard look done.
 - 2026-12-05: 3.4 translator action done.
 - 2026-12-05: 3.5 and 3.6 dropped by the user; the AI Fix implementation was removed again. INTERNET kept for 3.3/3.4.

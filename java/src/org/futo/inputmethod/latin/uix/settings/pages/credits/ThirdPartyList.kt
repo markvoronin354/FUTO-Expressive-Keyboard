@@ -28,6 +28,27 @@ val ThirdPartyList: List<ThirdPartyItem> = listOf(
         License.MIT
     ),
     TP(
+        "Twemoji",
+        "Twemoji emoji style",
+        "https://github.com/jdecked/twemoji",
+        "Copyright (c) Twitter, Inc and other contributors",
+        License.CC_BY_4_0
+    ),
+    TP(
+        "Noto Emoji",
+        "Noto and Blob emoji styles",
+        "https://github.com/googlefonts/noto-emoji",
+        "Copyright (c) Google Inc.",
+        License.Apache2
+    ),
+    TP(
+        "OpenMoji",
+        "OpenMoji emoji style",
+        "https://openmoji.org",
+        "Copyright (c) the OpenMoji contributors",
+        License.CC_BY_SA_4_0
+    ),
+    TP(
         "Pixelify Sans",
         "Pixel key font",
         "https://fonts.google.com/specimen/Pixelify+Sans",

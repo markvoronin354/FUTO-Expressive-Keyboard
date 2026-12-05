@@ -146,6 +146,9 @@ class EmojiView @JvmOverloads constructor(
         offscreenCanvasBitmap.applyCanvas {
             if (emoji is Spanned) {
                 createStaticLayout(emoji, width).draw(this)
+            } else if (EmojiStyles.drawStyled(context, emoji.toString(), this)) {
+                // Drawn from a built-in style's sprite sheet
+                textScale = 1.0f
             } else {
                 textPaint.typeface = if(emojiNeedsCompat(emoji.toString(), emojiTypeface)) {
                     emojiTypeface

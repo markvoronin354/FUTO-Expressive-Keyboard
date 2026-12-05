@@ -113,7 +113,14 @@ import org.futo.inputmethod.latin.uix.LocalManager
 import org.futo.inputmethod.latin.uix.PersistentActionState
 import org.futo.inputmethod.latin.uix.SettingsKey
 import org.futo.inputmethod.latin.uix.actions.emoji.EmojiItem
+import org.futo.inputmethod.latin.uix.actions.emoji.EmojiStyleSetting
+import org.futo.inputmethod.latin.uix.actions.emoji.EmojiStyles
 import org.futo.inputmethod.latin.uix.actions.emoji.EmojiView
+import org.futo.inputmethod.latin.uix.settings.SettingRadio
+import org.futo.inputmethod.latin.uix.settings.Tip
+import org.futo.inputmethod.latin.uix.settings.UserSetting
+import org.futo.inputmethod.latin.uix.settings.UserSettingsMenu
+import org.futo.inputmethod.latin.uix.settings.userSettingDecorationOnly
 import org.futo.inputmethod.latin.uix.settings.useDataStore
 import org.futo.inputmethod.latin.uix.settings.useDataStoreValue
 import org.futo.inputmethod.latin.uix.theme.LocalCompatEmojiFamily
@@ -1152,11 +1159,30 @@ class PersistentEmojiState : PersistentActionState {
 }
 
 
+/** Emoji picture style: the system font or one of the built-in sprite-sheet styles. */
+private val EmojiSettingsMenu = UserSettingsMenu(
+    title = R.string.action_emoji_title,
+    navPath = "emojiStyle", registerNavPath = true,
+    settings = listOf(
+        userSettingDecorationOnly { Tip(stringResource(R.string.emoji_style_note)) },
+        UserSetting(name = R.string.emoji_style_setting) {
+            SettingRadio(
+                title = stringResource(R.string.emoji_style_setting),
+                options = listOf(EmojiStyles.SYSTEM) + EmojiStyles.builtIn.map { it.id },
+                optionNames = listOf(stringResource(R.string.emoji_style_system)) +
+                        EmojiStyles.builtIn.map { stringResource(it.title) },
+                setting = useDataStore(EmojiStyleSetting),
+            )
+        },
+    )
+)
+
 val EmojiAction = Action(
     icon = R.drawable.smile,
     name = R.string.action_emoji_title,
     canShowKeyboard = true,
     simplePressImpl = null,
+    settingsMenu = EmojiSettingsMenu,
     persistentState = { manager ->
         val state = PersistentEmojiState()
         manager.getLifecycleScope().launch {
@@ -1166,6 +1192,8 @@ val EmojiAction = Action(
         state
     },
     windowImpl = { manager, persistentState ->
+        // Pick up the emoji style chosen in settings before any emoji is drawn
+        EmojiStyles.prepare(manager.getContext())
         object : ActionWindow() {
             private val searchText = mutableStateOf("")
             private val searching = mutableStateOf(false)

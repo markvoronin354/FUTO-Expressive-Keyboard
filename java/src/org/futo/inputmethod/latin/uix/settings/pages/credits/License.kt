@@ -9,6 +9,7 @@ enum class License {
     BSD3,
     NAIST_2003,
     CC_BY_SA_4_0,
+    CC_BY_4_0,
     GPL_V2,
     Proprietary,
     PublicDomain,
@@ -1143,6 +1144,11 @@ consider it more useful to permit linking proprietary applications with the
 library.  If this is what you want to do, use the GNU Lesser General
 Public License instead of this License.
 """
+
+    License.CC_BY_4_0 -> """This work is licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0).
+You are free to share and adapt it, even commercially, as long as you give appropriate credit, provide a link to the license, and indicate if changes were made.
+
+Full license text: https://creativecommons.org/licenses/by/4.0/legalcode"""
 
     License.Proprietary -> "All rights reserved. Used with authorization"
 
