@@ -6,9 +6,23 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import android.content.Intent
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.navigation.compose.currentBackStackEntryAsState
+import org.futo.inputmethod.latin.R
+import org.futo.inputmethod.latin.uix.TextEditPopupActivity
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.runtime.Composable
@@ -164,6 +178,7 @@ fun SettingsNavigator(
 ) {
     val nav = navController
     CompositionLocalProvider(LocalNavController provides navController) {
+      Box(Modifier.fillMaxSize()) {
         NavHost(
             navController = navController,
             startDestination = "home",
@@ -243,5 +258,44 @@ fun SettingsNavigator(
             }
             addModelManagerNavigation(navController)
         }
+
+        TryTypingButton(navController)
+      }
+    }
+}
+
+/** Pages that use the keyboard themselves (or already have their own way to try it). */
+private val NoTryTypingRoutes = setOf("home", "search", "resize", "devkeyboard", "devtextedit", "devbuggytextedit")
+
+/**
+ * A floating keyboard button on every settings page: change a setting, tap it, and type to see the effect
+ * right away without going back to the home screen.
+ */
+@Composable
+private fun BoxScope.TryTypingButton(navController: NavHostController) {
+    val context = LocalContext.current
+    val route = navController.currentBackStackEntryAsState().value?.destination?.route
+
+    // Dialogs and unknown routes: stay out of the way
+    if (route == null || route in NoTryTypingRoutes) return
+
+    SmallFloatingActionButton(
+        onClick = {
+            val intent = Intent()
+            intent.setClass(context, TextEditPopupActivity::class.java)
+            intent.setFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            )
+            context.startActivity(intent)
+        },
+        shape = RoundedCornerShape(16.dp),
+        containerColor = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
+    ) {
+        Icon(
+            painterResource(R.drawable.keyboard),
+            contentDescription = stringResource(R.string.settings_try_typing_here)
+        )
     }
 }
