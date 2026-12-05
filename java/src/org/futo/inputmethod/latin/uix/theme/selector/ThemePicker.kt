@@ -754,6 +754,20 @@ private fun AnimationSettings() {
     )
 }
 
+/** Key corner roundness, on top of whatever the theme asks for. Shown on Shapes and Keyboard settings. */
+@Composable
+fun KeyCornersSlider() {
+    SettingSliderForDataStoreItem(
+        title = stringResource(R.string.theme_settings_key_corners),
+        item = useDataStore(KeyCornerRoundnessSetting),
+        default = KeyCornerRoundnessSetting.default,
+        range = 0f..200f,
+        transform = { ((it / 10f).roundToInt() * 10) },
+        indicator = { "$it%" },
+        subtitle = stringResource(R.string.theme_settings_key_corners_subtitle),
+    )
+}
+
 /** "Shapes": how many Material 3 Expressive shapes to use, and which shape accents use. */
 @Composable
 private fun ShapeSettings() {
@@ -767,15 +781,7 @@ private fun ShapeSettings() {
         setting = amount,
     )
 
-    SettingSliderForDataStoreItem(
-        title = stringResource(R.string.theme_settings_key_corners),
-        item = useDataStore(KeyCornerRoundnessSetting),
-        default = KeyCornerRoundnessSetting.default,
-        range = 0f..200f,
-        transform = { ((it / 10f).roundToInt() * 10) },
-        indicator = { "$it%" },
-        subtitle = stringResource(R.string.theme_settings_key_corners_subtitle),
-    )
+    KeyCornersSlider()
 
     if(shapeAmountOf(amount.value) != ShapeAmount.None) {
         ScreenTitle(stringResource(R.string.theme_settings_accent_shape), showBack = false)

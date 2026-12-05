@@ -138,6 +138,7 @@ import org.futo.inputmethod.latin.uix.settings.userSettingNavigationItem
 import org.futo.inputmethod.latin.uix.settings.userSettingToggleDataStore
 import org.futo.inputmethod.latin.uix.settings.userSettingToggleSharedPrefs
 import org.futo.inputmethod.latin.uix.theme.Typography
+import org.futo.inputmethod.latin.uix.theme.selector.KeyCornersSlider
 import org.futo.inputmethod.v2keyboard.KeyboardSettings
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
@@ -879,6 +880,12 @@ val KeyboardSettingsMenu = UserSettingsMenu(
                     subtitle = stringResource(R.string.key_gap_setting_subtitle),
                 )
             }
+        ),
+        // Also on Theme -> Shapes; repeated here so it sits with the other key size and spacing sliders
+        UserSetting(
+            name = R.string.theme_settings_key_corners,
+            subtitle = R.string.theme_settings_key_corners_subtitle,
+            component = { KeyCornersSlider() }
         ),
         userSettingNavigationItem(
             title = R.string.morekey_settings_title,

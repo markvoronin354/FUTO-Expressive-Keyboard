@@ -290,6 +290,8 @@ The largest and most self-contained phase; only start once 1–5 are solid.
 
 Newest first. One line per landed step: date, commit, what changed.
 
+- 2026-12-05: "Key corner roundness" slider also on Keyboard settings, next to the spacing sliders (it was hard to find
+  under Themes -> Customize -> Shapes).
 - 2026-12-05: sub-pages keep their title bar fixed while scrolling (`PageSurface` + `LocalPageHeader`;
   `ScreenTitle(showBack = true)` hands its title to the page; wrap new nav destinations in `PageSurface`).
   Removed the Theme page's own keyboard preview button (the pinned typing field replaces it).

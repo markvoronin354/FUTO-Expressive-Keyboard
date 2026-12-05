@@ -527,7 +527,7 @@
     <!-- Row spacing and key corners -->
     <string name="row_spacing_setting">Space between rows</string>
     <string name="row_spacing_setting_subtitle">Shows up the next time the keyboard opens. Rows get less tall when the space grows.</string>
-    <string name="theme_settings_key_corners">Key corners</string>
+    <string name="theme_settings_key_corners">Key corner roundness</string>
     <string name="theme_settings_key_corners_subtitle">0% is square, 100% is the theme\'s own roundness, more is rounder</string>
 
     <!-- Key gap -->
