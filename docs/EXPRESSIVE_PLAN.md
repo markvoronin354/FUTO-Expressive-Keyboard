@@ -290,6 +290,8 @@ The largest and most self-contained phase; only start once 1–5 are solid.
 
 Newest first. One line per landed step: date, commit, what changed.
 
+- 2026-12-05: fixed a crash opening the GIF (and Emoji) settings from the Actions page: the page linked to
+  `actions/<id>` instead of the menu's `navPath`.
 - 2026-12-05: "Key corner roundness" slider also on Keyboard settings, next to the spacing sliders (it was hard to find
   under Themes -> Customize -> Shapes).
 - 2026-12-05: sub-pages keep their title bar fixed while scrolling (`PageSurface` + `LocalPageHeader`;

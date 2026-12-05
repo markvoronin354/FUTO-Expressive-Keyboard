@@ -27,7 +27,6 @@ import org.futo.inputmethod.latin.uix.settings.UserSettingsMenu
 import org.futo.inputmethod.latin.uix.settings.useDataStoreValue
 import org.futo.inputmethod.latin.uix.settings.userSettingDecorationOnly
 import org.futo.inputmethod.latin.uix.settings.userSettingNavigationItem
-import org.futo.inputmethod.latin.uix.urlEncode
 
 val ActionsScreen = UserSettingsMenu(
     title = R.string.action_settings_title,
@@ -165,7 +164,8 @@ val ActionsScreen = UserSettingsMenu(
             userSettingNavigationItem(
                 title = v.value.name,
                 style = NavigationItemStyle.HomeTertiary,
-                navigateTo = "actions/" + v.key.urlEncode(),
+                // The route the menu is registered under: building one from the action id crashes if they differ
+                navigateTo = it.navPath,
                 icon = v.value.icon
             )
         }
