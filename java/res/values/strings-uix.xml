@@ -512,6 +512,19 @@
     <string name="theme_settings_expressive_keys_subtitle">Material 3 Expressive colors, and keys that change shape when pressed</string>
     <string name="theme_settings_designs">Designs</string>
     <string name="theme_settings_customize">Customize</string>
+
+    <!-- Translator -->
+    <string name="action_translate_title">Translate</string>
+    <string name="translate_auto">Auto</string>
+    <string name="translate_hint">Type to translate…</string>
+    <string name="translate_insert">Insert</string>
+    <string name="translate_translating">Translating…</string>
+    <string name="translate_failed">Couldn\'t translate. Check your internet connection.</string>
+    <string name="translate_privacy">The text you type here is sent to Google Translate (or MyMemory if that fails) to be translated.</string>
+    <string name="translate_target_language">Translate into</string>
+    <string name="translate_your_languages">Your languages</string>
+    <string name="translate_english">English</string>
+    <string name="translate_all_languages">All languages</string>
     <string name="look_onboarding_title">Make it yours</string>
     <string name="look_onboarding_body">Pick a design and how many shapes you want. You can change all of this later in Theme settings.</string>
     <string name="look_onboarding_continue">Continue</string>

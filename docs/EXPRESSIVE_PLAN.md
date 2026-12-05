@@ -196,7 +196,11 @@ being built.
       (`io.coil-kt:coil-compose`, `coil-gif`). API keys from `local.properties`
       (`KLIPY_API_KEY`, `GIPHY_API_KEY`) via `buildConfigField`, plus the user's own key in
       settings. Target: new `uix/actions/GifAction.kt`.
-- [ ] **3.4 Translator.** Source: `Translator` in `EK:KeyboardData.kt`, translator panel in
+- [x] **3.4 Translator.** Done: `uix/translate/Translator.kt` (Google gtx -> Google dict extension ->
+      MyMemory fallbacks, long text splitting, source-language guess from the keyboard languages, regional
+      English spelling rules) and `uix/actions/TranslateAction.kt` (panel above the keyboard, live
+      translation, target language picker, insert into the app via the base input connection). Not ported:
+      cursor-in-preview taps (the panel uses a real text field), AI regional English. Source: `Translator` in `EK:KeyboardData.kt`, translator panel in
       `EK:Panels.kt`, `insertTranslation`/`setTranslatorCursor` in `EK:KeyboardService.kt`. Target:
       new `uix/actions/TranslateAction.kt`. Typing inside the panel should use FUTO's action-window
       text input (see `uix/actions/fonttyper` and `ActionTextEdit.kt` for prior art).
@@ -261,6 +265,7 @@ The largest and most self-contained phase; only start once 1–5 are solid.
 
 Newest first. One line per landed step: date, commit, what changed.
 
+- 2026-12-05: 3.4 translator action done.
 - 2026-12-05: 3.5 and 3.6 dropped by the user; the AI Fix implementation was removed again. INTERNET kept for 3.3/3.4.
 - 2026-12-05: app renamed "FUTO Expressive" (English `strings-appname.xml`, dev flavor, setup/credits text; translated
   locales still use the old name); icons for Misc/Credits on Home; settings pages slide, and predictive back
