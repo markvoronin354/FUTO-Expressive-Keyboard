@@ -1,18 +1,22 @@
 package org.futo.inputmethod.latin.uix.settings
 
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
+import androidx.navigation.compose.composable as navComposable
 import androidx.navigation.compose.dialog
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
@@ -131,10 +135,27 @@ value class NavGraphBuilderWrapper(val parent: NavGraphBuilder)
 internal inline fun <reified T : Any> NavGraphBuilderWrapper.dialog(noinline content: @Composable (T) -> Unit) =
     parent.dialog<T> { content(it.toRoute()) }
 internal inline fun <reified T : Any> NavGraphBuilderWrapper.composable(noinline content: @Composable (T) -> Unit) =
-    parent.composable<T> { content(it.toRoute()) }
+    parent.navComposable<T> {
+        val route = it.toRoute<T>()
+        PageSurface { content(route) }
+    }
 
+/** Every page paints its own background so pages don't show through each other while sliding. */
+@Composable
+internal fun PageSurface(content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content() }
+}
+
+private fun NavGraphBuilder.composable(route: String, content: @Composable () -> Unit) {
+    navComposable(route) { PageSurface(content) }
+}
 
 private val PageSpring = spring<IntOffset>(dampingRatio = 0.85f, stiffness = 380f)
+
+// Predictive back: the page follows the finger, so these use tweens (progress is scrubbed by the gesture)
+// rather than springs. The library default for the gesture is a zoom-out, which we don't want.
+private val BackEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+private val BackSlide = tween<IntOffset>(durationMillis = 350, easing = BackEasing)
 
 @Composable
 fun SettingsNavigator(
@@ -146,17 +167,22 @@ fun SettingsNavigator(
             navController = navController,
             startDestination = "home",
             // Springy page transitions, as in Expressive's settings app
-            enterTransition = { slideInHorizontally(PageSpring) { it / 3 } + fadeIn(tween(220)) },
-            exitTransition = { slideOutHorizontally(PageSpring) { -it / 6 } + fadeOut(tween(160)) },
-            popEnterTransition = { slideInHorizontally(PageSpring) { -it / 6 } + fadeIn(tween(220)) },
-            popExitTransition = { slideOutHorizontally(PageSpring) { it / 3 } + fadeOut(tween(160)) }
+            // The new page slides over the old one, which drifts away slightly (parallax)
+            enterTransition = { slideInHorizontally(PageSpring) { it } },
+            exitTransition = { slideOutHorizontally(PageSpring) { -it / 4 } },
+            popEnterTransition = { slideInHorizontally(PageSpring) { -it / 4 } },
+            popExitTransition = { slideOutHorizontally(PageSpring) { it } },
+            predictivePopEnterTransition = { slideInHorizontally(BackSlide) { -it / 4 } },
+            predictivePopExitTransition = { slideOutHorizontally(BackSlide) { it } }
         ) {
             with(NavGraphBuilderWrapper(this)) {
                 composable<Route.AddLayout> { SelectLayoutsScreen(nav, it.lang.toLocale()) }
 
-                parent.composable<Route.PersonalDictList> {
+                parent.navComposable<Route.PersonalDictList> {
                     val route = it.toRoute<Route.PersonalDictList>()
-                    PersonalDictionaryLanguageListForLocale(nav, it, route.lang?.toLocale())
+                    PageSurface {
+                        PersonalDictionaryLanguageListForLocale(nav, it, route.lang?.toLocale())
+                    }
                 }
                 dialog<Route.PersonalDictWord> { WordPopupDialogF(it.word, it.lang?.toLocale()) }
                 dialog<Route.PersonalDictDelete> { ConfirmDeleteExtraDictFileDialog(it.dict) }

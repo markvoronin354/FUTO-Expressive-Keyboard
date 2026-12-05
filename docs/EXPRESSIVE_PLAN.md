@@ -266,6 +266,9 @@ The largest and most self-contained phase; only start once 1–5 are solid.
 
 Newest first. One line per landed step: date, commit, what changed.
 
+- 2026-12-05: app renamed "FUTO Expressive" (English `strings-appname.xml`, dev flavor, setup/credits text; translated
+  locales still use the old name); icons for Misc/Credits on Home; settings pages slide, and predictive back
+  slides instead of the library's default zoom-out (`predictivePop*Transition` in `SettingsNavigator`).
 - 2026-12-05: phase 5 done (5.1-5.4): Expressive settings app look, theme subpages, first-run look step, credits.
 - 2026-12-05: phase 2 done (2.1–2.3): expressive header chips/pill toolbar/menu morph + photo transparency; QuickClip collapsed paste button, password masking & live clipboard sync; TextEditAction Home/End/Select All/Cut & select-mode auto-clear.
 - 2026-12-05: 1.5 + 1.6 done (phase 1 complete): key fonts + letter weight; photo behind keys + key opacity.

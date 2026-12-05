@@ -170,14 +170,16 @@ val HomeScreenLite = UserSettingsMenu(
 
         userSettingNavigationItem(
             title = R.string.misc_settings_title,
-            style = NavigationItemStyle.MiscNoArrow,
+            style = NavigationItemStyle.HomeSecondary,
             navigateTo = "misc",
+            icon = R.drawable.more_horizontal
         ),
 
         userSettingNavigationItem(
             title = R.string.credits_menu_title,
-            style = NavigationItemStyle.MiscNoArrow,
+            style = NavigationItemStyle.HomeTertiary,
             navigateTo = "credits",
+            icon = R.drawable.heart
         ),
     )
 )
