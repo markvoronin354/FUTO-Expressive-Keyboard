@@ -44,6 +44,7 @@ import org.futo.inputmethod.latin.uix.actions.clipboard.ClipboardFileName
 import org.futo.inputmethod.latin.uix.actions.clipboard.ClipboardHistoryManager.Companion.onClipboardImportedFlow
 import org.futo.inputmethod.latin.uix.actions.clipboard.clipboardDir
 import org.futo.inputmethod.latin.uix.actions.clipboard.clipboardFile
+import org.futo.inputmethod.latin.uix.ai.AiSecretPreferenceKeys
 import org.futo.inputmethod.latin.uix.settings.ScreenTitle
 import org.futo.inputmethod.latin.uix.settings.ScrollableList
 import org.futo.inputmethod.latin.uix.theme.ZipThemes
@@ -202,7 +203,11 @@ object SettingsExporter {
         zipOut.closeEntry()
 
         // Collect preferences
-        context.getUnlockedPreferences()?.let { prefs ->
+        context.getUnlockedPreferences()?.let { allPrefs ->
+            // API keys never leave the phone, not even in a backup
+            val prefs = allPrefs.toMutablePreferences().apply {
+                AiSecretPreferenceKeys.forEach { remove(it) }
+            }
             zipOut.putNextEntry(ZipEntry(datastoreFileName))
             val array = ByteArrayOutputStream()
             val sink = array.sink().buffer()
@@ -355,7 +360,14 @@ object SettingsExporter {
                 entry.name == datastoreFileName -> {
                     val prefsData = zipIn.readAllBytesCompat()
                     val prefs = PreferencesSerializer.readFrom(prefsData.inputStream().source().buffer())
-                    context.dataStore.updateData { prefs }
+                    // Backups don't contain API keys: keep the ones already on this phone
+                    context.dataStore.updateData { current ->
+                        val merged = prefs.toMutablePreferences()
+                        AiSecretPreferenceKeys.forEach { key ->
+                            current[key]?.let { merged[key] = it }
+                        }
+                        merged
+                    }
                 }
 
                 entry.name == sharedPreferencesFileName -> {

@@ -199,7 +199,13 @@ in this phase.
       `EK:Panels.kt`, `insertTranslation`/`setTranslatorCursor` in `EK:KeyboardService.kt`. Target:
       new `uix/actions/TranslateAction.kt`. Typing inside the panel should use FUTO's action-window
       text input (see `uix/actions/fonttyper` and `ActionTextEdit.kt` for prior art).
-- [ ] **3.5 AI Fix, AI tools, Rambler.** Source: `EK:AiFix.kt`, `EK:AiCustomUi.kt`,
+- [~] **3.5 AI Fix, AI tools, Rambler.** Done: INTERNET permission; `uix/ai/` (`AiFix` engine with Gemini Nano,
+      Gemini, Claude over plain HTTP (no Anthropic SDK), OpenAI, Groq, OpenRouter, LanguageTool and one custom
+      endpoint; `SecretBox` encrypted keys); actions `AiFixAction` (one tap) and `AiToolsAction` (tone, shorter,
+      longer, continue, custom instruction, undo) in `uix/actions/AiActions.kt`; settings page `ai`
+      (`AiSettingsPage.kt`); keys excluded from backups and kept on import; password fields blocked.
+      Not done: Rambler / dictation cleanup (hook into `VoiceInputAction`), a list of custom services (only one),
+      cleartext http endpoints (Ollama over http; the app is https-only on purpose). Source: `EK:AiFix.kt`, `EK:AiCustomUi.kt`,
       `EK:LocalSpeechClean.kt`, `aiFix`/`aiTool`/`aiRun`/`rambler`/`cleanVoice` in
       `EK:KeyboardService.kt`, `EK:SecretBox.kt` (encrypted API key storage). Deps:
       `com.anthropic:anthropic-java`, `com.google.mlkit:genai-proofreading`. Network security config
@@ -266,6 +272,7 @@ The largest and most self-contained phase; only start once 1–5 are solid.
 
 Newest first. One line per landed step: date, commit, what changed.
 
+- 2026-12-05: 3.5 (AI Fix + AI tools + settings page, INTERNET permission) landed; the rest of phase 3 is open.
 - 2026-12-05: app renamed "FUTO Expressive" (English `strings-appname.xml`, dev flavor, setup/credits text; translated
   locales still use the old name); icons for Misc/Credits on Home; settings pages slide, and predictive back
   slides instead of the library's default zoom-out (`predictivePop*Transition` in `SettingsNavigator`).

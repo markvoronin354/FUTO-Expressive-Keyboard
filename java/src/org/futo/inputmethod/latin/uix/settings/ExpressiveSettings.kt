@@ -75,6 +75,16 @@ fun SettingsGroup(modifier: Modifier = Modifier, content: @Composable ColumnScop
     }
 }
 
+/** A [SettingsGroup] unless we are already inside one (groups don't nest). */
+@Composable
+fun OptionalSettingsGroup(content: @Composable ColumnScope.() -> Unit) {
+    if (LocalSettingsInGroup.current) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp), content = content)
+    } else {
+        SettingsGroup(content = content)
+    }
+}
+
 /**
  * One row of settings. Press makes the corners swell (M3 Expressive shape morph). Outside of a
  * [SettingsGroup] the row is a standalone rounded card.
