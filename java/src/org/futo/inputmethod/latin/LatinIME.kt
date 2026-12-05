@@ -110,7 +110,11 @@ import org.futo.inputmethod.v2keyboard.FloatingKeyboardSize
 import org.futo.inputmethod.v2keyboard.KeyboardSettings
 import org.futo.inputmethod.v2keyboard.KeyboardSizeSettingKind
 import org.futo.inputmethod.v2keyboard.KeyboardSizeStateProvider
+import org.futo.inputmethod.latin.settings.LongPressKeySettings
+import org.futo.inputmethod.latin.uix.PreferenceUtils
 import org.futo.inputmethod.v2keyboard.KeyboardSizingCalculator
+import org.futo.inputmethod.v2keyboard.PREF_ROW_SPACING
+import org.futo.inputmethod.v2keyboard.PREF_SPACE_BAR_WIDTH
 import org.futo.inputmethod.v2keyboard.LayoutManager
 import org.futo.inputmethod.v2keyboard.dimensionsSameAs
 import org.futo.inputmethod.v2keyboard.getPrimaryLayoutOverride
@@ -516,6 +520,11 @@ class LatinIME : InputMethodServiceCompose(), LatinIMELegacy.SuggestionStripCont
 
         uixManager.onCreate()
 
+        runCatching {
+            PreferenceUtils.getDefaultSharedPreferences(this)
+                .registerOnSharedPreferenceChangeListener(liveLayoutListener)
+        }
+
         Settings.getInstance().settingsChangedListeners.add { oldSettings, newSettings ->
             val differs = (oldSettings.mActionKeyId != newSettings.mActionKeyId)
                     || (oldSettings.mShowsActionKey != newSettings.mShowsActionKey)
@@ -535,9 +544,35 @@ class LatinIME : InputMethodServiceCompose(), LatinIMELegacy.SuggestionStripCont
         uixManager.updateLocale(Subtypes.getLocale(subtype))
     }
 
+    /**
+     * Layout settings kept in SharedPreferences (space bar width, row spacing, key gap, custom long-press
+     * symbols): when one changes, rebuild the keyboard at once, so adjusting them in the settings app while
+     * the keyboard is open shows the result live. Held in a field because SharedPreferences keeps listeners
+     * only weakly.
+     */
+    private val liveLayoutHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val liveLayoutKeys = setOf(
+        PREF_SPACE_BAR_WIDTH,
+        PREF_ROW_SPACING,
+        KeyboardSizingCalculator.PREF_KEY_GAP,
+        LongPressKeySettings.PREF_USER_VARIANTS,
+    )
+    private val liveLayoutListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if(key in liveLayoutKeys) {
+            // A slider fires many changes in a row: rebuild once it settles
+            liveLayoutHandler.removeCallbacksAndMessages(null)
+            liveLayoutHandler.postDelayed({ invalidateKeyboard(refreshSettings = true) }, 120L)
+        }
+    }
+
     private var destroying = false
     override fun onDestroy() {
         destroying = true
+        liveLayoutHandler.removeCallbacksAndMessages(null)
+        runCatching {
+            PreferenceUtils.getDefaultSharedPreferences(this)
+                .unregisterOnSharedPreferenceChangeListener(liveLayoutListener)
+        }
         unregisterReceiver(unlockReceiver)
         stopJobs()
         viewModelStore.clear()

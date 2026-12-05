@@ -6,23 +6,27 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
-import android.content.Intent
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SmallFloatingActionButton
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.currentBackStackEntryAsState
 import org.futo.inputmethod.latin.R
-import org.futo.inputmethod.latin.uix.TextEditPopupActivity
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.runtime.Composable
@@ -178,7 +182,8 @@ fun SettingsNavigator(
 ) {
     val nav = navController
     CompositionLocalProvider(LocalNavController provides navController) {
-      Box(Modifier.fillMaxSize()) {
+      Column(Modifier.fillMaxSize()) {
+       Box(Modifier.weight(1.0f).fillMaxWidth()) {
         NavHost(
             navController = navController,
             startDestination = "home",
@@ -259,7 +264,9 @@ fun SettingsNavigator(
             addModelManagerNavigation(navController)
         }
 
-        TryTypingButton(navController)
+       }
+
+        TryTypingField(navController)
       }
     }
 }
@@ -268,34 +275,37 @@ fun SettingsNavigator(
 private val NoTryTypingRoutes = setOf("home", "search", "resize", "devkeyboard", "devtextedit", "devbuggytextedit")
 
 /**
- * A floating keyboard button on every settings page: change a setting, tap it, and type to see the effect
- * right away without going back to the home screen.
+ * A typing field pinned to the bottom of every settings page. Tap it and the keyboard opens *under* the
+ * page, which keeps scrolling: adjust a setting and watch the keyboard change live, without closing the
+ * keyboard each time. Modeled on the test field of Expressive Keyboard's settings.
  */
 @Composable
-private fun BoxScope.TryTypingButton(navController: NavHostController) {
-    val context = LocalContext.current
+private fun TryTypingField(navController: NavHostController) {
     val route = navController.currentBackStackEntryAsState().value?.destination?.route
 
     // Dialogs and unknown routes: stay out of the way
     if (route == null || route in NoTryTypingRoutes) return
 
-    SmallFloatingActionButton(
-        onClick = {
-            val intent = Intent()
-            intent.setClass(context, TextEditPopupActivity::class.java)
-            intent.setFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            )
-            context.startActivity(intent)
+    var text by rememberSaveable { mutableStateOf("") }
+    TextField(
+        value = text,
+        onValueChange = { text = it },
+        placeholder = { Text(stringResource(R.string.settings_try_typing_here)) },
+        leadingIcon = {
+            Icon(painterResource(R.drawable.keyboard), contentDescription = null)
         },
-        shape = RoundedCornerShape(16.dp),
-        containerColor = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
-    ) {
-        Icon(
-            painterResource(R.drawable.keyboard),
-            contentDescription = stringResource(R.string.settings_try_typing_here)
-        )
-    }
+        maxLines = 3,
+        shape = RoundedCornerShape(28.dp),
+        colors = TextFieldDefaults.colors(
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+            disabledIndicatorColor = Color.Transparent,
+            focusedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            focusedTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            focusedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            focusedPlaceholderColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
+        ),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+    )
 }

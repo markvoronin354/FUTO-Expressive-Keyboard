@@ -80,6 +80,7 @@
              android:roundIcon="@mipmap/ic_launcher_round"
              android:launchMode="singleTask"
              android:noHistory="false"
+             android:windowSoftInputMode="adjustResize"
              android:configChanges="orientation|screenLayout|screenSize|keyboardHidden|keyboard|uiMode|density"
              android:exported="true">
             <intent-filter>

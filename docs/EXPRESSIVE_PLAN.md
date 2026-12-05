@@ -290,6 +290,9 @@ The largest and most self-contained phase; only start once 1–5 are solid.
 
 Newest first. One line per landed step: date, commit, what changed.
 
+- 2026-12-05: live settings preview: a typing field pinned to the bottom of every settings page (`TryTypingField` in
+  `SettingsNavigator`, activity `adjustResize`) keeps the keyboard open under a scrolling page; layout prefs
+  (space bar width, row spacing, key gap, custom symbols) rebuild the keyboard at once (`LatinIME.liveLayoutListener`).
 - 2026-12-05: phase 4 done: haptic feels, synthesized key sounds, space bar width, key gap, custom long-press symbols.
 - 2026-12-05: 3.1 emoji styles done: phase 3 complete (3.5 and 3.6 dropped).
 - 2026-12-05: 3.3 GIF action and 3.2 clipboard look done.
