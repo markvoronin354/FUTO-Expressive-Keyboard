@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Prefixed so they never override FUTO Keyboard's own strings -->
-    <string name="expressive_app_name">Expressive Keyboard</string>
-    <string name="expressive_media_listener">Keyboard media controls</string>
-</resources>

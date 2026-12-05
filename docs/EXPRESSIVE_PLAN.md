@@ -73,12 +73,12 @@ Source of the features: [Expressive Keyboard](https://github.com/kotlalipopus/Ex
 The branch currently contains an earlier experiment (commit `e64d9fa04`) that imported all of
 Expressive as an `:expressive` library module for the abandoned adapter approach.
 
-- [ ] Remove `include ':expressive'` from `settings.gradle` and `implementation project(":expressive")`
+- [x] Remove `include ':expressive'` from `settings.gradle` and `implementation project(":expressive")`
       from `build.gradle`; delete the `expressive/` directory.
-- [ ] Revert app `minSdk` 26 → 24. Ported code must guard any API 26+ calls.
-- [ ] Keep `material3:1.5.0-alpha13`, `graphics-shapes` and `material-icons-core`; remove nothing from
+- [x] Revert app `minSdk` 26 → 24. Ported code must guard any API 26+ calls.
+- [x] Keep `material3:1.5.0-alpha13`, `graphics-shapes` and `material-icons-core`; remove nothing from
       phase 1.
-- [ ] Build `compileUnstableDebugKotlin`, commit ("Remove :expressive module; port features natively").
+- [x] Build `compileUnstableDebugKotlin`, commit ("Remove :expressive module; port features natively").
 
 ## Phase 1: look and feel
 
@@ -210,6 +210,7 @@ The largest and most self-contained phase; only start once 1–5 are solid.
 
 Newest first. One line per landed step: date, commit, what changed.
 
+- 2026-12-05: phase 0 done: `:expressive` module removed, minSdk back to 24.
 - 2026-12-05: plan written (this file).
 - 2026-12-03 `e64d9fa04`: experiment: imported all of Expressive as an `:expressive` module (to be
   removed in phase 0).
