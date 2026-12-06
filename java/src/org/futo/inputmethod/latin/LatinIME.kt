@@ -115,6 +115,8 @@ import org.futo.inputmethod.latin.settings.LongPressKeySettings
 import org.futo.inputmethod.latin.uix.PreferenceUtils
 import org.futo.inputmethod.v2keyboard.KeyboardSizingCalculator
 import org.futo.inputmethod.v2keyboard.PREF_ROW_SPACING
+import org.futo.inputmethod.v2keyboard.PREF_ENTER_WIDTH
+import org.futo.inputmethod.v2keyboard.PREF_NUMBER_ROW_HEIGHT
 import org.futo.inputmethod.v2keyboard.PREF_SPACE_BAR_WIDTH
 import org.futo.inputmethod.v2keyboard.LayoutManager
 import org.futo.inputmethod.v2keyboard.dimensionsSameAs
@@ -560,6 +562,8 @@ class LatinIME : InputMethodServiceCompose(), LatinIMELegacy.SuggestionStripCont
     private val liveLayoutKeys = setOf(
         PREF_SPACE_BAR_WIDTH,
         PREF_ROW_SPACING,
+        PREF_ENTER_WIDTH,
+        PREF_NUMBER_ROW_HEIGHT,
         KeyboardSizingCalculator.PREF_KEY_GAP,
         LongPressKeySettings.PREF_USER_VARIANTS,
     )

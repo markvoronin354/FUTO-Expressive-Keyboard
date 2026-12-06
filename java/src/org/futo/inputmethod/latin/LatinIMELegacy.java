@@ -359,9 +359,10 @@ public class LatinIMELegacy implements KeyboardActionListener,
                 currentSettingsValues.mKeyPreviewPopupDismissDelay);
         mainKeyboardView.setSlidingKeyInputPreviewEnabled(
                 currentSettingsValues.mSlidingKeyInputPreviewEnabled);
+        PowerSaving.update(mainKeyboardView.getContext());
         mainKeyboardView.setGestureHandlingEnabledByUser(
                 currentSettingsValues.mGestureInputEnabled,
-                currentSettingsValues.mGestureTrailEnabled,
+                currentSettingsValues.mGestureTrailEnabled && !PowerSaving.isActive(),
                 currentSettingsValues.mGestureFloatingPreviewTextEnabled);
     }
 

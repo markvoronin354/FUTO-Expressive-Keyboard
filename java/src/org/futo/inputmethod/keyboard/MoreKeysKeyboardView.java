@@ -20,8 +20,11 @@ import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.util.AttributeSet;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -34,6 +37,7 @@ import androidx.annotation.NonNull;
 import org.futo.inputmethod.accessibility.AccessibilityUtils;
 import org.futo.inputmethod.accessibility.MoreKeysKeyboardAccessibilityDelegate;
 import org.futo.inputmethod.keyboard.internal.KeyDrawParams;
+import org.futo.inputmethod.latin.PopupStyles;
 import org.futo.inputmethod.latin.R;
 import org.futo.inputmethod.latin.common.Constants;
 import org.futo.inputmethod.latin.common.CoordinateUtils;
@@ -47,6 +51,10 @@ public class MoreKeysKeyboardView extends KeyboardView implements MoreKeysPanel 
     private final int[] mCoordinates = CoordinateUtils.newInstance();
 
     private final Drawable mDivider;
+
+    /** The "popup style" setting: the outline of one key, or null for the theme's single panel. */
+    private Drawable mKeyMask;
+    private final Paint mMaskPaint = new Paint();
     protected final MoreKeysDetector mKeyDetector;
     private Controller mController = EMPTY_CONTROLLER;
     protected KeyboardActionListener mListener;
@@ -109,7 +117,49 @@ public class MoreKeysKeyboardView extends KeyboardView implements MoreKeysPanel 
     }
 
     @Override
+    protected void drawKeyboardBackground(@NonNull final Canvas canvas) {
+        if (mKeyMask == null) {
+            super.drawKeyboardBackground(canvas);
+        }
+    }
+
+    // With a popup style set, each key gets its own piece of the panel, cut to the style's shape
+    @Override
+    protected void drawKeyUnderlay(@NonNull final Key key, @NonNull final Canvas canvas,
+            final Drawable background, final int keyWidth, final int keyHeight, final int layer) {
+        final Drawable mask = mKeyMask;
+        if (mask == null) {
+            super.drawKeyUnderlay(key, canvas, background, keyWidth, keyHeight, layer);
+            return;
+        }
+        if (key.isSpacer()) return;
+
+        final int inset = Math.round(2 * getResources().getDisplayMetrics().density);
+        int width = keyWidth - 2 * inset;
+        int height = keyHeight - 2 * inset;
+        final boolean square = !(mask instanceof GradientDrawable)
+                || ((GradientDrawable) mask).getShape() == GradientDrawable.OVAL;
+        if (square) {
+            width = height = Math.min(width, height);
+        }
+        final int left = (keyWidth - width) / 2;
+        final int top = (keyHeight - height) / 2;
+        mask.setBounds(left, top, left + width, top + height);
+
+        final int saveCount = canvas.saveLayer(0, 0, keyWidth, keyHeight, null);
+        mask.draw(canvas);
+        mMaskPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_IN));
+        canvas.saveLayer(0, 0, keyWidth, keyHeight, mMaskPaint);
+        final Drawable panel = getThemeKeyboardBackground();
+        panel.setBounds(0, 0, keyWidth, keyHeight);
+        panel.draw(canvas);
+        super.drawKeyUnderlay(key, canvas, background, keyWidth, keyHeight, layer);
+        canvas.restoreToCount(saveCount);
+    }
+
+    @Override
     public void setKeyboard(final Keyboard keyboard) {
+        mKeyMask = PopupStyles.mask(getContext());
         super.setKeyboard(keyboard);
         if (AccessibilityUtils.getInstance().isAccessibilityEnabled()) {
             if (mAccessibilityDelegate == null) {

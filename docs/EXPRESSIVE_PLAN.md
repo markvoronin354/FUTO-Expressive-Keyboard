@@ -370,22 +370,32 @@ it checks such moves with Home / End and puts the cursor back (this one can flic
 
 ## Phase 8: look and layout
 
-- [ ] **8.1 Emoji size slider** (S). Source: `emojiSizeDp` in `EK:Panels.kt` (line 405). Target:
+Built on 2026-12-05 and checked by the user on the phone. Enter width, number row
+height, panel animation and power saving are on the Keyboard settings page; popup style is on
+Long-Press Keys & Spacebar; emoji size and return to letters are in the Emoji action's settings.
+Code in `latin/LookSettings.kt`. 8.10 has no blur to turn off; it stops key and popup press
+animations, panel animations and the swipe trail.
+
+8.7 was redone after the user's first try (a whole-panel zoom was barely visible): now Expressive's
+styles, for letters / symbols / numbers too. Keys are animated in `keyboard/KeyboardTransition.kt`,
+panels in `UixManager.panelAnimationModifier`. Only what comes in is animated.
+
+- [x] **8.1 Emoji size slider** (S). Source: `emojiSizeDp` in `EK:Panels.kt` (line 405). Target:
       `uix/actions/EmojiAction.kt`, `uix/actions/emoji/EmojiView.kt`.
-- [ ] **8.2 Return to letters after an emoji** (S). Source: `EK:KeyboardService.kt` (line 2635).
+- [x] **8.2 Return to letters after an emoji** (S). Source: `EK:KeyboardService.kt` (line 2635).
       Target: `uix/actions/EmojiAction.kt`.
-- [ ] **8.3 Enter key width** (S). Source: `enterWidth` in `EK:KeyboardUi.kt` (line 879). Target:
+- [x] **8.3 Enter key width** (S). Source: `enterWidth` in `EK:KeyboardUi.kt` (line 879). Target:
       `v2keyboard` layout engine, the same way as `applySpaceBarWidth`.
-- [ ] **8.4 Number row height** (S). Source: `numberRowScale` in `EK:KeyboardUi.kt` (line 846).
+- [x] **8.4 Number row height** (S). Source: `numberRowScale` in `EK:KeyboardUi.kt` (line 846).
       Target: `v2keyboard` layout engine and keyboard sizing.
 - [-] **8.5 Separate colors** (M). Pick background, key, key text, function key and accent colors on
       top of a theme. Source: `EK:KeyPalette.kt` (lines 167-197), color rows in
       `EK:SettingsAppearance.kt`. Target: `uix/theme/ThemeColor.kt`, applied in
       `LatinIME.updateDrawableProvider`.
-- [ ] **8.6 Long-press popup styles** (M). Shapes, circles, boxes or one panel. Source: `PopupLayer`
+- [x] **8.6 Long-press popup styles** (M). Shapes, circles, boxes or one panel. Source: `PopupLayer`
       in `EK:KeyView.kt` (line 1071). Target: `keyboard/MoreKeysKeyboardView.java`,
       `MoreKeysKeyboard.java`, theme drawables.
-- [ ] **8.7 Panel open and close animations** (M). Source: `EK:Animations.kt` (line 340),
+- [x] **8.7 Panel open and close animations** (M). Source: `EK:Animations.kt` (line 340),
       `EK:KeyboardUi.kt` (line 559). Target: `uix/UixManager.kt`.
 - [-] **8.8 See-through keyboard** (M). Slider for background transparency. Source: `bgTransparency`
       in `EK:SettingsAppearance.kt`, `EK:KeyboardSurfaces.kt`. Target: `UixManager`
@@ -393,7 +403,7 @@ it checks such moves with Home / End and puts the cursor back (this one can flic
 - [-] **8.9 Blur the app behind the keyboard** (M, needs 8.8). Android 12+ only. It costs battery and
       heats the phone, so Expressive keeps it off. Source: `WindowBlur` in `EK:KeyboardSurfaces.kt`
       (line 217). Target: as 8.8.
-- [ ] **8.10 Power saving mode** (M). Turns off animations, blur and the swipe trail along with
+- [x] **8.10 Power saving mode** (M). Turns off animations, blur and the swipe trail along with
       Android's battery saver. Source: `PowerState` in `EK:Common.kt` (line 176), `forPower` in
       `EK:KeyboardSettings.kt`, `PowerPage` in `EK:NewFeatures.kt`. Target: new file, read where
       those effects are applied.
@@ -424,6 +434,8 @@ it checks such moves with Home / End and puts the cursor back (this one can flic
 ---
 
 ## Progress log
+- 2026-12-05: phase 8 done (8.1-8.4, 8.6, 8.7, 8.10), checked by the user on the phone. 8.7 grew into
+  Expressive's transitions between letters, symbols and panels.
 - 2026-12-05: phase 7 done (7.1, 7.3-7.6). The user checked the two-way cursor and its stop at the top
   and bottom lines on the phone; hold Enter to send and the long-press actions weren't reported on.
 - 2026-12-05 `886478f17`: titled option lists (emoji style, number row style, haptic feel, key sound,

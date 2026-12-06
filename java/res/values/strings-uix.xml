@@ -549,6 +549,35 @@
     <string name="space_bar_width_setting">Space bar width</string>
     <string name="space_bar_width_setting_subtitle">The other keys in the bottom row take up or give back the difference. Not used with a split keyboard.</string>
 
+    <!-- Look and layout -->
+    <string name="enter_width_setting">Enter key width</string>
+    <string name="enter_width_setting_subtitle">The space bar gives up the difference. Not used with a split keyboard.</string>
+    <string name="number_row_height_setting">Number row height</string>
+    <string name="emoji_return_to_letters_setting">Return to letters after an emoji</string>
+    <string name="emoji_size_setting">Emoji size</string>
+    <string name="popup_style_setting">Long-press popup style</string>
+    <string name="popup_style_theme">Theme (one panel)</string>
+    <string name="popup_style_shapes">Shapes</string>
+    <string name="popup_style_circles">Circles</string>
+    <string name="popup_style_boxes">Boxes</string>
+    <string name="panel_animation_setting">Transition between letters, symbols and panels</string>
+    <string name="panel_animation_none">No animation</string>
+    <string name="panel_animation_center">Center out</string>
+    <string name="panel_animation_split">Split apart</string>
+    <string name="panel_animation_flip">Flip</string>
+    <string name="panel_animation_wave">Key wave</string>
+    <string name="panel_animation_wave_zoom">Key wave with zoom</string>
+    <string name="panel_animation_cascade">Cascading rows</string>
+    <string name="panel_animation_sweep">Sweeping rows</string>
+    <string name="panel_animation_zoom">Zoom</string>
+    <string name="panel_animation_slide">Slide</string>
+    <string name="panel_animation_fade">Fade in</string>
+    <string name="panel_animation_speed_setting">Transition speed</string>
+    <string name="power_saving_setting">Reduce animations and swipe trail</string>
+    <string name="power_saving_off">Never</string>
+    <string name="power_saving_system">When battery saver is on</string>
+    <string name="power_saving_always">Always</string>
+
     <!-- Haptics and key sounds -->
     <string name="haptic_feel_setting">Vibration feel</string>
     <string name="haptic_feel_setting_subtitle">A style other than the default replaces the strength above</string>

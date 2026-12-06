@@ -126,6 +126,8 @@ import org.futo.inputmethod.latin.HapticFeel
 import org.futo.inputmethod.latin.KeySoundStyle
 import org.futo.inputmethod.v2keyboard.KeyboardSizingCalculator
 import org.futo.inputmethod.v2keyboard.PREF_ROW_SPACING
+import org.futo.inputmethod.v2keyboard.PREF_ENTER_WIDTH
+import org.futo.inputmethod.v2keyboard.PREF_NUMBER_ROW_HEIGHT
 import org.futo.inputmethod.v2keyboard.PREF_SPACE_BAR_WIDTH
 import org.futo.inputmethod.latin.uix.settings.SyncDataStoreToPreferencesFloat
 import org.futo.inputmethod.latin.uix.settings.SyncDataStoreToPreferencesInt
@@ -636,6 +638,10 @@ val LongPressMenu = UserSettingsMenu(
             )
         },
 
+        UserSetting(name = R.string.popup_style_setting) {
+            PopupStyleDropDown()
+        },
+
         UserSetting(name = R.string.morekey_settings_spacebar_hold_shortcut) {
             SpaceHoldSetting()
         },
@@ -729,6 +735,20 @@ val NumberRowSettingMenu = UserSettingsMenu(
             PrimarySettingToggleDataStoreItem(
                 stringResource(R.string.keyboard_settings_show_number_row),
                 useSharedPrefsBool(Settings.PREF_ENABLE_NUMBER_ROW, false)
+            )
+        },
+
+        UserSetting(name = R.string.number_row_height_setting, visibilityCheck = {
+            useSharedPrefsBool(Settings.PREF_ENABLE_NUMBER_ROW, false).value
+        }) {
+            SettingSliderSharedPrefsInt(
+                title = stringResource(R.string.number_row_height_setting),
+                key = PREF_NUMBER_ROW_HEIGHT,
+                default = 100,
+                range = 70.0f..140.0f,
+                hardRange = 70.0f..140.0f,
+                transform = { (it / 5.0f).roundToInt() * 5 },
+                indicator = { "$it%" },
             )
         },
 
@@ -866,6 +886,21 @@ val KeyboardSettingsMenu = UserSettingsMenu(
             }
         ),
         UserSetting(
+            name = R.string.enter_width_setting,
+            component = {
+                SettingSliderSharedPrefsInt(
+                    title = stringResource(R.string.enter_width_setting),
+                    key = PREF_ENTER_WIDTH,
+                    default = 100,
+                    range = 100.0f..180.0f,
+                    hardRange = 100.0f..180.0f,
+                    transform = { (it / 5.0f).roundToInt() * 5 },
+                    indicator = { "$it%" },
+                    subtitle = stringResource(R.string.enter_width_setting_subtitle),
+                )
+            }
+        ),
+        UserSetting(
             name = R.string.row_spacing_setting,
             component = {
                 SettingSliderSharedPrefsInt(
@@ -895,6 +930,15 @@ val KeyboardSettingsMenu = UserSettingsMenu(
                 )
             }
         ),
+        UserSetting(name = R.string.panel_animation_setting) {
+            PanelAnimationDropDown()
+        },
+        UserSetting(name = R.string.panel_animation_speed_setting) {
+            PanelAnimationSpeedSlider()
+        },
+        UserSetting(name = R.string.power_saving_setting) {
+            PowerSavingDropDown()
+        },
         // Also on Theme -> Shapes; repeated here so it sits with the other key size and spacing sliders
         UserSetting(
             name = R.string.theme_settings_key_corners,

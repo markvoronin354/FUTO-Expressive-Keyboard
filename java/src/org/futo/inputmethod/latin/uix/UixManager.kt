@@ -21,6 +21,8 @@ import android.view.inputmethod.InputConnection
 import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -64,6 +66,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,6 +74,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
@@ -114,6 +118,10 @@ import org.futo.inputmethod.latin.BuildConfig
 import org.futo.inputmethod.latin.FoldingOptions
 import org.futo.inputmethod.latin.LanguageSwitcherDialog
 import org.futo.inputmethod.latin.LatinIME
+import org.futo.inputmethod.latin.PanelAnimationSetting
+import org.futo.inputmethod.latin.PanelAnimationSpeedSetting
+import org.futo.inputmethod.latin.PanelAnimations
+import org.futo.inputmethod.latin.PowerSaving
 import org.futo.inputmethod.latin.R
 import org.futo.inputmethod.latin.RichInputMethodManager
 import org.futo.inputmethod.latin.SuggestedWords
@@ -838,6 +846,7 @@ class UixManager(private val latinIME: LatinIME) {
         mainKeyboardHidden.value = false
 
         latinIME.onKeyboardShown()
+        latinIME.latinIMELegacy.mKeyboardSwitcher?.mainKeyboardView?.startTransition()
 
         latinIME.window.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
@@ -1321,6 +1330,54 @@ class UixManager(private val latinIME: LatinIME) {
         }
     }
 
+    /**
+     * Brings a panel in when it opens. The way back to the keys is animated by the keyboard view
+     * itself (KeyboardTransition). A closing panel isn't animated, so it needn't be kept alive.
+     * Ported from Expressive Keyboard (MIT), EK:KeyboardUi.kt
+     */
+    @Composable
+    private fun panelAnimationModifier(): Modifier {
+        val window = currWindowActionWindow.value
+        val style = DataStoreHelper.getSetting(PanelAnimationSetting)
+        val progress = remember(window) {
+            val animate = window != null && !PowerSaving.isActive && style != PanelAnimations.NONE
+            Animatable(if (animate) 0.0f else 1.0f)
+        }
+        LaunchedEffect(progress) {
+            if (progress.value >= 1.0f) return@LaunchedEffect
+            // The first frame of a panel can take long to build; don't count that as animation
+            withFrameNanos { }
+            withFrameNanos { }
+
+            val speed = DataStoreHelper.getSetting(PanelAnimationSpeedSetting).coerceIn(0.5f, 2.0f)
+            val duration = when (style) {
+                PanelAnimations.SPLIT, PanelAnimations.FLIP -> 215
+                PanelAnimations.SWEEP, PanelAnimations.CASCADE -> 195
+                else -> 175
+            }
+            progress.animateTo(1.0f, tween((duration / speed).roundToInt()))
+        }
+
+        return Modifier.graphicsLayer {
+            val p = progress.value
+            if (p >= 1.0f) return@graphicsLayer
+
+            alpha = p
+            val remaining = 1.0f - p
+            when (style) {
+                PanelAnimations.SPLIT -> translationX = size.width / 8 * remaining
+                PanelAnimations.SWEEP -> translationX = size.width / 15 * remaining
+                PanelAnimations.FLIP -> translationY = size.height / 10 * remaining
+                PanelAnimations.CASCADE -> translationY = size.height / 7 * remaining
+                PanelAnimations.SLIDE -> translationY = size.height / 5 * remaining
+                PanelAnimations.ZOOM, PanelAnimations.CENTER, PanelAnimations.WAVE_ZOOM -> {
+                    scaleX = 1.0f - 0.06f * remaining
+                    scaleY = scaleX
+                }
+            }
+        }
+    }
+
     @Composable
     fun Content() {
         ProvidersAndWrapper {
@@ -1332,7 +1389,7 @@ class UixManager(private val latinIME: LatinIME) {
             TutorialArrow()
 
             KeyboardWindowSelector { gap ->
-                Column {
+                Column(panelAnimationModifier()) {
                     Box(Modifier.onGloballyPositioned { floatingPreeditPosition.value = it })
                     // TODO: Refactor how we handle expandable suggestions here to not be a mess
                     val needToUseExpandableSuggestionUi =

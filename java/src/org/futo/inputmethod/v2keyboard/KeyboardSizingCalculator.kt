@@ -465,9 +465,14 @@ class KeyboardSizingCalculator(val context: Context, val uixManager: UixManager)
         val singularRowHeight = ((ResourceUtils.getDefaultKeyboardHeight(context.resources) + heightAddition - padding.bottom) / 4.0) *
                 savedSettings.heightMultiplier.guardNaN(1.0f)
 
+        // The user's number row height setting, so the other rows keep their size
+        val numberRowScale = org.futo.inputmethod.latin.uix.PreferenceUtils
+            .getDefaultSharedPreferences(context)
+            .getInt(PREF_NUMBER_ROW_HEIGHT, 100) / 100.0
+
         val numRows = 4.0 +
                 ((effectiveRowCount - 5) / 2.0).coerceAtLeast(0.0) +
-                when { // Number row height
+                numberRowScale * when { // Number row height
                     // If layout requires no number row, never add any number row height
                     layout.numberRowMode == NumberRowMode.AlwaysDisabled -> 0.0
 

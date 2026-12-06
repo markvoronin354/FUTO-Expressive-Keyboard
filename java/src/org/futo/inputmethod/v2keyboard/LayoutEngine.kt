@@ -133,7 +133,11 @@ data class LayoutEngine(
                     (it.numRowMode.displayWhenExplicitlyInactive && !params.mId.mNumberRow)
         }
 
-        val finalRows = filteredRows +
+        // The user can make the number row taller or shorter than the layout has it
+        val numberRowScale = params.mId.mNumberRowHeightPercent / 100.0
+        val finalRows = filteredRows.map {
+            if(it.isNumberRow) it.copy(rowHeight = it.rowHeight * numberRowScale) else it
+        } +
                 if(params.mId.mArrowRow) { listOf(ArrowRow) } else { emptyList() }
 
         finalRows
@@ -483,6 +487,7 @@ data class LayoutEngine(
 
         var result = computedRowWithWidths
         result = applySpaceBarWidth(result)
+        result = applyEnterWidth(result)
         result = processRowSpan(result)
         result = mirrorForOneHanded(result)
         result = alignForSplitLayout(result)
@@ -525,6 +530,52 @@ data class LayoutEngine(
                     else -> LayoutEntry.Key(
                         entry.data, entry.widthPx * othersScale, rowSpan = entry.rowSpan, heightOverride = entry.heightOverride
                     )
+                }
+            })
+        }
+    }
+
+    /**
+     * The "Enter key width" setting. The extra width comes out of the space bar of the same row, or
+     * out of all the other keys if there is none, so the row still fills the keyboard.
+     * Ported from Expressive Keyboard (MIT), EK:KeyboardUi.kt
+     */
+    private fun applyEnterWidth(rows: List<LayoutRow>): List<LayoutRow> {
+        val percent = params.mId.mEnterWidthPercent
+        if(percent == 100 || isSplitLayout) return rows
+
+        return rows.map { row ->
+            val enterIdx = row.entries.indexOfFirst {
+                // Shift turns Enter into Shift+Enter in multi-line fields
+                it is LayoutEntry.Key && it.rowSpan == 1 &&
+                        (it.data.code == Constants.CODE_ENTER || it.data.code == Constants.CODE_SHIFT_ENTER)
+            }
+            if(enterIdx < 0) return@map row
+
+            val enter = row.entries[enterIdx] as LayoutEntry.Key
+            val spaceIdx = row.entries.indexOfFirst {
+                it is LayoutEntry.Key && it.data.code == Constants.CODE_SPACE
+            }
+            val donors = row.entries.indices.filter {
+                it != enterIdx && row.entries[it] is LayoutEntry.Key && (spaceIdx < 0 || it == spaceIdx)
+            }.toSet()
+            val donorWidth = donors.sumOf { row.entries[it].widthPx.toDouble() }.toFloat()
+            if(donorWidth <= 0.0f) return@map row
+
+            // The keys giving up width keep at least half of it
+            val delta = (enter.widthPx * (percent / 100.0f - 1.0f)).coerceAtMost(donorWidth * 0.5f)
+            val donorScale = (donorWidth - delta) / donorWidth
+
+            row.copy(entries = row.entries.mapIndexed { i, entry ->
+                when {
+                    entry !is LayoutEntry.Key -> entry
+                    i == enterIdx -> LayoutEntry.Key(
+                        entry.data, entry.widthPx + delta, rowSpan = entry.rowSpan, heightOverride = entry.heightOverride
+                    )
+                    i in donors -> LayoutEntry.Key(
+                        entry.data, entry.widthPx * donorScale, rowSpan = entry.rowSpan, heightOverride = entry.heightOverride
+                    )
+                    else -> entry
                 }
             })
         }

@@ -37,6 +37,7 @@ import android.view.View;
 import org.futo.inputmethod.keyboard.internal.KeyDrawParams;
 import org.futo.inputmethod.keyboard.internal.KeyVisualAttributes;
 import org.futo.inputmethod.latin.uix.DynamicThemeProvider;
+import org.futo.inputmethod.latin.PowerSaving;
 import org.futo.inputmethod.latin.R;
 import org.futo.inputmethod.latin.common.Constants;
 import org.futo.inputmethod.latin.uix.theme.ExpressiveKeyDrawable;
@@ -262,8 +263,7 @@ public class KeyboardView extends View {
     protected void onDraw(final Canvas canvas) {
         super.onDraw(canvas);
 
-        mKeyboardBackground.setBounds(0, 0, getWidth(), getHeight());
-        mKeyboardBackground.draw(canvas);
+        drawKeyboardBackground(canvas);
 
         if (canvas.isHardwareAccelerated()) {
             onDrawKeyboard(canvas);
@@ -316,8 +316,12 @@ public class KeyboardView extends View {
 
         final Paint paint = mPaint;
         final Drawable background = getBackground();
+        if (mTransition != null) {
+            mTransition.onFrame();
+        }
         // Calculate clip region and set.
-        final boolean drawAllKeys = mInvalidateAllKeys || mInvalidatedKeys.isEmpty();
+        final boolean drawAllKeys = mInvalidateAllKeys || mInvalidatedKeys.isEmpty()
+                || mTransition != null;
         final boolean isHardwareAccelerated = canvas.isHardwareAccelerated();
         final List<Integer> layers = mDrawableProvider.getLayers();
         if (drawAllKeys || isHardwareAccelerated || layers.size() > 1) {
@@ -357,6 +361,23 @@ public class KeyboardView extends View {
         mInvalidateAllKeys = false;
 
         scheduleKeyPressAnimationFrame();
+
+        if (mTransition != null) {
+            if (mTransition.isFinished()) {
+                mTransition = null;
+            } else {
+                postOnAnimation(this::invalidateAllKeys);
+            }
+        }
+    }
+
+    /** The keys coming in after a switch of keyboards; null when none is running. */
+    private KeyboardTransition mTransition;
+
+    /** Plays the user's chosen transition, if any, on the keys now shown. */
+    public void startTransition() {
+        mTransition = KeyboardTransition.create();
+        invalidateAllKeys();
     }
 
     // Material 3 Expressive press animation: keys whose spring hasn't settled are redrawn next frame.
@@ -423,12 +444,35 @@ public class KeyboardView extends View {
         final int saveCount = canvas.save();
         canvas.translate(drawOffsetAndSize.left, drawOffsetAndSize.top);
 
+        final Keyboard keyboard = getKeyboard();
+        if (mTransition != null && keyboard != null) {
+            final float alpha = mTransition.apply(canvas,
+                    drawOffsetAndSize.left, drawOffsetAndSize.top,
+                    drawOffsetAndSize.right, drawOffsetAndSize.bottom,
+                    keyboard.mOccupiedWidth, keyboard.mOccupiedHeight,
+                    getResources().getDisplayMetrics().density);
+            if (alpha <= 0f) {
+                canvas.restoreToCount(saveCount);
+                return;
+            }
+            if (alpha < 1f) {
+                // Room around the key for backgrounds that reach past it
+                final float margin = drawOffsetAndSize.bottom / 2f;
+                canvas.saveLayerAlpha(-margin, -margin, drawOffsetAndSize.right + margin,
+                        drawOffsetAndSize.bottom + margin, Math.round(alpha * 255));
+            }
+        }
+
         final Drawable background = kdc.getBackground();
 
         // Material 3 Expressive press animation: spring progress for the key, applied to the whole key
-        final KeyPressStyle pressStyle = mDrawableProvider.getKeyPressStyle();
+        KeyPressStyle pressStyle = mDrawableProvider.getKeyPressStyle();
         mCurrentKeyPress = 0f;
-        if (pressStyle != null || background instanceof ExpressiveKeyDrawable) {
+        if (PowerSaving.isActive()) {
+            // No springs: the pressed look appears and goes at once
+            mCurrentKeyPress = key.getPressed() ? 1f : 0f;
+            pressStyle = null;
+        } else if (pressStyle != null || background instanceof ExpressiveKeyDrawable) {
             mCurrentKeyPress = pressStyle != null
                     ? mPressAnimator.progressFor(key, SystemClock.uptimeMillis(),
                             pressStyle.getPressStiffness(), pressStyle.getReleaseStiffness(),
@@ -444,9 +488,8 @@ public class KeyboardView extends View {
             }
         }
 
-        if (background != null) {
-            onDrawKeyBackground(key, canvas, background, drawOffsetAndSize.right, drawOffsetAndSize.bottom);
-        }
+        drawKeyUnderlay(key, canvas, background, drawOffsetAndSize.right, drawOffsetAndSize.bottom,
+                layer);
 
         if(Color.alpha(kdc.getTextColor()) > 0) {
             onDrawKeyTopVisuals(key, canvas, paint, params, kdc, drawOffsetAndSize.right, drawOffsetAndSize.bottom);
@@ -457,6 +500,25 @@ public class KeyboardView extends View {
 
     /** Press progress of the key being drawn (set in onDrawKey). */
     private float mCurrentKeyPress = 0f;
+
+    protected void drawKeyboardBackground(@Nonnull final Canvas canvas) {
+        mKeyboardBackground.setBounds(0, 0, getWidth(), getHeight());
+        mKeyboardBackground.draw(canvas);
+    }
+
+    @Nonnull
+    protected final Drawable getThemeKeyboardBackground() {
+        return mKeyboardBackground;
+    }
+
+    /** Draws whatever goes under a key's label; the key may have no background of its own. */
+    protected void drawKeyUnderlay(@Nonnull final Key key, @Nonnull final Canvas canvas,
+            @Nullable final Drawable background, final int keyWidth, final int keyHeight,
+            final int layer) {
+        if (background != null) {
+            onDrawKeyBackground(key, canvas, background, keyWidth, keyHeight);
+        }
+    }
 
     // Draw key background.
     protected void onDrawKeyBackground(@Nonnull final Key key, @Nonnull final Canvas canvas,

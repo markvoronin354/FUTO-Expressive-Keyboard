@@ -220,6 +220,13 @@ public final class KeyboardSwitcher implements SwitchActions {
         }
     }
 
+    /** Letters, symbols and numbers are different pages; shifted letters are not. */
+    private static boolean isAnotherPage(final Keyboard from, final Keyboard to) {
+        if (from == null) return false;
+        if (from.mId.isAlphabetKeyboard() && to.mId.isAlphabetKeyboard()) return false;
+        return !from.mId.mElement.equals(to.mId.mElement);
+    }
+
     private void setKeyboard(
             @Nonnull final KeyboardLayoutElement element,
             @Nonnull final KeyboardSwitchState toggleState) {
@@ -232,6 +239,9 @@ public final class KeyboardSwitcher implements SwitchActions {
         final Keyboard newKeyboard = mKeyboardLayoutSet.getKeyboard(element);
         keyboardView.setKeyboard(newKeyboard);
         SwipeDecoderDictionary.updateKeyboard(newKeyboard);
+        if (isAnotherPage(oldKeyboard, newKeyboard) && keyboardView.isShown()) {
+            keyboardView.startTransition();
+        }
         keyboardView.updateStateHint(mStateHint);
         keyboardView.setKeyPreviewPopupEnabled(
                 currentSettingsValues.mKeyPreviewPopupOn,

@@ -99,6 +99,12 @@ const val PREF_SPACE_BAR_WIDTH = "pref_space_bar_width"
 /** SharedPreferences key: vertical gap between rows in percent of the automatic gap (100 = unchanged). */
 const val PREF_ROW_SPACING = "pref_row_spacing_percent"
 
+/** SharedPreferences key: Enter key width in percent of the width the layout gives it (100 = unchanged). */
+const val PREF_ENTER_WIDTH = "pref_enter_width_percent"
+
+/** SharedPreferences key: number row height in percent of its normal height (100 = unchanged). */
+const val PREF_NUMBER_ROW_HEIGHT = "pref_number_row_height_percent"
+
 class KeyboardLayoutSetV2 internal constructor(
     private val context: Context,
     private val params: KeyboardLayoutSetV2Params
@@ -315,6 +321,8 @@ Layout: $layoutName
             params.longPressKeySettings ?: LongPressKeySettings.load(context),
             PreferenceUtils.getDefaultSharedPreferences(context).getInt(PREF_SPACE_BAR_WIDTH, 100),
             PreferenceUtils.getDefaultSharedPreferences(context).getInt(PREF_ROW_SPACING, 100),
+            PreferenceUtils.getDefaultSharedPreferences(context).getInt(PREF_ENTER_WIDTH, 100),
+            PreferenceUtils.getDefaultSharedPreferences(context).getInt(PREF_NUMBER_ROW_HEIGHT, 100),
             element
         )
 

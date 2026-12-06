@@ -150,7 +150,11 @@ public final class KeyPreviewDrawParams {
         try {
             final DynamicThemeProvider provider = DynamicThemeProvider.obtainFromContext(target.getContext());
             final Animator expressive = KeyAnimationsKt.createPopupShowUpAnimator(
-                    target, provider.getPopupAnimation(), provider.getAnimationSpeed());
+                    target,
+                    org.futo.inputmethod.latin.PowerSaving.isActive()
+                            ? org.futo.inputmethod.latin.uix.theme.PopupAnimation.None
+                            : provider.getPopupAnimation(),
+                    provider.getAnimationSpeed());
             if (expressive != null) {
                 return expressive;
             }

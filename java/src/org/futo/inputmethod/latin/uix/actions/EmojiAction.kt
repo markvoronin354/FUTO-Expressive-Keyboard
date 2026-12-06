@@ -104,6 +104,8 @@ import org.futo.inputmethod.latin.uix.ActionHeaderSearch
 import org.futo.inputmethod.latin.uix.ActionWindow
 import org.futo.inputmethod.latin.uix.AutoFitText
 import org.futo.inputmethod.latin.uix.DataStoreHelper
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import org.futo.inputmethod.latin.uix.DialogRequestItem
 import org.futo.inputmethod.latin.uix.EmojiTracker.getRecentEmojis
 import org.futo.inputmethod.latin.uix.EmojiTracker.resetRecentEmojis
@@ -117,6 +119,8 @@ import org.futo.inputmethod.latin.uix.actions.emoji.EmojiStyleSetting
 import org.futo.inputmethod.latin.uix.actions.emoji.EmojiStyles
 import org.futo.inputmethod.latin.uix.actions.emoji.EmojiView
 import org.futo.inputmethod.latin.uix.settings.SettingRadio
+import org.futo.inputmethod.latin.uix.settings.SettingSlider
+import org.futo.inputmethod.latin.uix.settings.userSettingToggleDataStore
 import org.futo.inputmethod.latin.uix.settings.Tip
 import org.futo.inputmethod.latin.uix.settings.UserSetting
 import org.futo.inputmethod.latin.uix.settings.UserSettingsMenu
@@ -333,6 +337,12 @@ class EmojiGridAdapter(
 
 val LastUsedSkinTone = SettingsKey(stringPreferencesKey("last_used_skin_tone"), "")
 
+/** Size of the emoji in the picker, in percent. Ported from Expressive Keyboard (MIT), EK:Panels.kt */
+val EmojiSizeSetting = SettingsKey(intPreferencesKey("emoji_size_percent"), 100)
+
+/** Close the picker after one emoji. Ported from Expressive Keyboard (MIT), EK:KeyboardService.kt */
+val EmojiReturnToLettersSetting = SettingsKey(booleanPreferencesKey("emoji_return_to_letters"), false)
+
 val skinTones = listOf(
     "",
     "\ud83c\udffb",
@@ -388,7 +398,8 @@ fun Emojis(
 ) {
     val emojiWidth = with(LocalDensity.current) {
         remember {
-            42.dp.toPx().roundToInt()
+            val scale = DataStoreHelper.getSetting(EmojiSizeSetting).coerceIn(70, 150) / 100.0f
+            (42.dp.toPx() * scale).roundToInt()
         }
     }
 
@@ -1164,6 +1175,20 @@ private val EmojiSettingsMenu = UserSettingsMenu(
     title = R.string.action_emoji_title,
     navPath = "emojiStyle", registerNavPath = true,
     settings = listOf(
+        userSettingToggleDataStore(
+            title = R.string.emoji_return_to_letters_setting,
+            setting = EmojiReturnToLettersSetting
+        ),
+        UserSetting(name = R.string.emoji_size_setting) {
+            SettingSlider(
+                title = stringResource(R.string.emoji_size_setting),
+                setting = EmojiSizeSetting,
+                range = 70.0f..150.0f,
+                hardRange = 70.0f..150.0f,
+                transform = { (it / 5.0f).roundToInt() * 5 },
+                indicator = { "$it%" },
+            )
+        },
         userSettingDecorationOnly { Tip(stringResource(R.string.emoji_style_note)) },
         UserSetting(name = R.string.emoji_style_setting, ownSection = true) {
             SettingRadio(
@@ -1217,6 +1242,9 @@ val EmojiAction = Action(
                             manager.getContext().useEmoji(it.emoji)
                         }
                         manager.performHapticAndAudioFeedback(Constants.CODE_EMOJI, view)
+                        if(DataStoreHelper.getSetting(EmojiReturnToLettersSetting)) {
+                            manager.closeActionWindow()
+                        }
                     }, onExit = {
                         manager.closeActionWindow()
                         manager.performHapticAndAudioFeedback(Constants.CODE_SWITCH_ALPHA_SYMBOL, view)
