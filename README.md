@@ -22,6 +22,7 @@ branch.
 **Top bar and editing**
 - Expressive suggestion chips and toolbar
 - Paste offer for copied text, with passwords masked
+- Swipe down on the suggestion bar to hide the keyboard
 - Home, End, Select All and Cut in the text editing panel
 
 **Panels**

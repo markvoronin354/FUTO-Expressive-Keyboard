@@ -24,6 +24,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -80,6 +82,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Alignment.Companion.Center
 import androidx.compose.ui.Alignment.Companion.CenterVertically
@@ -103,6 +106,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -167,6 +171,7 @@ import org.futo.inputmethod.latin.uix.theme.emojiNeedsCompat
 import org.futo.inputmethod.latin.uix.theme.presets.DefaultDarkScheme
 import org.futo.inputmethod.latin.uix.theme.presets.DynamicDarkTheme
 import org.futo.inputmethod.latin.uix.theme.presets.DynamicLightTheme
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -231,6 +236,51 @@ val ExpressiveHeaderSetting = SettingsKey(
     booleanPreferencesKey("expressiveHeader"),
     true
 )
+
+val SwipeDownToHideSetting = SettingsKey(
+    booleanPreferencesKey("swipe_down_hide"),
+    true
+)
+
+// Ported from Expressive Keyboard (MIT), EK:KeyboardHeader.kt
+// Watches in the initial pass without consuming anything until the swipe is recognised, so tapping and
+// side-scrolling the suggestions keep working.
+@Composable
+private fun swipeDownModifier(onSwipeDown: () -> Unit): Modifier {
+    val currentOnSwipeDown by rememberUpdatedState(onSwipeDown)
+
+    return Modifier.pointerInput(Unit) {
+        val threshold = 28.dp.toPx()
+
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+
+            while (true) {
+                val change = awaitPointerEvent(PointerEventPass.Initial)
+                    .changes.firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed) break
+
+                val dy = change.position.y - down.position.y
+                val dx = abs(change.position.x - down.position.x)
+
+                if (dy > threshold && dy > dx * 1.5f) {
+                    currentOnSwipeDown()
+
+                    // Swallow the rest of the gesture so the suggestion under the finger isn't picked
+                    var event = currentEvent
+                    do {
+                        event.changes.forEach { it.consume() }
+                        if (event.changes.none { it.pressed }) break
+                        event = awaitPointerEvent(PointerEventPass.Initial)
+                    } while (true)
+                    break
+                } else if (dx > threshold * 1.5f) {
+                    break
+                }
+            }
+        }
+    }
+}
 
 @Composable
 internal fun isExpressiveHeader(): Boolean =
@@ -1389,6 +1439,7 @@ fun ActionBar(
     loading: Boolean = false,
     compactQuickClipState: QuickClipState? = null,
     compactQuickClipSide: CompactPasteOfferMode = CompactPasteOfferMode.Off,
+    onSwipeDown: (() -> Unit)? = null,
 ) {
     val view = LocalView.current
     val expressive = isExpressiveHeader()
@@ -1525,7 +1576,9 @@ fun ActionBar(
                     }
                 }
 
-                Box(Modifier.weight(1.0f).fillMaxHeight(), contentAlignment = Center) {
+                val swipeDown = onSwipeDown?.let { swipeDownModifier(it) } ?: Modifier
+
+                Box(Modifier.weight(1.0f).fillMaxHeight().then(swipeDown), contentAlignment = Center) {
                     if (expressive && mode != HeaderCenterMode.INLINE) {
                         AnimatedContent(
                             targetState = mode,

@@ -881,6 +881,8 @@ Default is %1$s</string>
     <!-- Expressive Phase 2: header, paste offer, edit panel -->
     <string name="expressive_header_title">Expressive action bar</string>
     <string name="expressive_header_subtitle">Chip suggestions, pill toolbar and smooth transitions</string>
+    <string name="swipe_down_hide_title">Swipe down to hide</string>
+    <string name="swipe_down_hide_subtitle">Swipe down on the suggestion bar to hide the keyboard</string>
     <string name="quick_clip_paste_password">Paste password</string>
     <string name="quick_clip_dismiss">Dismiss</string>
     <string name="action_clipboard_manager_settings_compact_paste">Compact paste button while typing</string>

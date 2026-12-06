@@ -102,6 +102,7 @@ import org.futo.inputmethod.latin.uix.KeyHintsSetting
 import org.futo.inputmethod.latin.uix.LocalKeyboardScheme
 import org.futo.inputmethod.latin.uix.SHOW_EMOJI_SUGGESTIONS
 import org.futo.inputmethod.latin.uix.SettingsKey
+import org.futo.inputmethod.latin.uix.SwipeDownToHideSetting
 import org.futo.inputmethod.latin.uix.getSettingBlocking
 import org.futo.inputmethod.latin.uix.setSettingBlocking
 import org.futo.inputmethod.latin.uix.settings.BottomSpacer
@@ -906,6 +907,11 @@ val KeyboardSettingsMenu = UserSettingsMenu(
             title = R.string.expressive_header_title,
             subtitle = R.string.expressive_header_subtitle,
             setting = ExpressiveHeaderSetting,
+        ).copy(visibilityCheck = { useDataStoreValue(ActionBarDisplayedSetting) }),
+        userSettingToggleDataStore(
+            title = R.string.swipe_down_hide_title,
+            subtitle = R.string.swipe_down_hide_subtitle,
+            setting = SwipeDownToHideSetting,
         ).copy(visibilityCheck = { useDataStoreValue(ActionBarDisplayedSetting) }),
         userSettingToggleDataStore(
             title = R.string.keyboard_settings_inline_autofill,

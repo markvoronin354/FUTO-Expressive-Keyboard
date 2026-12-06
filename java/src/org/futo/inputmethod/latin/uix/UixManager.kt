@@ -708,6 +708,7 @@ class UixManager(private val latinIME: LatinIME) {
 
         val actionBarShown = useDataStore(ActionBarDisplayedSetting)
         val expressiveHeader = useDataStoreValue(ExpressiveHeaderSetting)
+        val swipeDownToHide = useDataStoreValue(SwipeDownToHideSetting)
         val compactMode = compactPasteOfferModeOf(useDataStoreValue(ClipboardCompactOfferSetting))
 
         Column {
@@ -763,7 +764,10 @@ class UixManager(private val latinIME: LatinIME) {
                     ) {
                         activeQuickClip?.takeIf { !it.isSensitive }
                     } else null,
-                    compactQuickClipSide = compactMode
+                    compactQuickClipSide = compactMode,
+                    onSwipeDown = if (swipeDownToHide) {
+                        { latinIME.requestHideSelf(0) }
+                    } else null
                 )
             }
         }
