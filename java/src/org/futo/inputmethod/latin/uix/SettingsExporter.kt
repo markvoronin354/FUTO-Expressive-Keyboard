@@ -48,6 +48,10 @@ import org.futo.inputmethod.latin.uix.gif.GifGiphyKey
 import org.futo.inputmethod.latin.uix.gif.GifKlipyKey
 import org.futo.inputmethod.latin.uix.settings.ScreenTitle
 import org.futo.inputmethod.latin.uix.settings.ScrollableList
+import org.futo.inputmethod.latin.uix.theme.KeyFontVersionSetting
+import org.futo.inputmethod.latin.uix.theme.KeyFonts
+import org.futo.inputmethod.latin.uix.theme.KeyboardPhotos
+import org.futo.inputmethod.latin.uix.theme.PhotoVersionSetting
 import org.futo.inputmethod.latin.uix.theme.ZipThemes
 import org.futo.inputmethod.latin.xlm.ModelPaths
 import org.json.JSONArray
@@ -189,6 +193,8 @@ object SettingsExporter {
     private const val sharedPreferencesFileName = "sharedPreferences.json"
     private const val clipboardFileName = ClipboardFileName
     private const val personalDictFileName = "userdictionary.json"
+    private const val keyboardPhotoFileName = "appearance/keyboard_photo"
+    private const val keyFontFileName = "appearance/key_font"
 
     suspend fun exportSettings(
         context: Context,
@@ -312,6 +318,16 @@ object SettingsExporter {
             themeFile.inputStream().use { it.copyTo(zipOut) }
             zipOut.closeEntry()
         }
+
+        // Collect the photo behind the keys and the imported key font: their settings are useless without them
+        listOf(
+            keyboardPhotoFileName to KeyboardPhotos.file(context),
+            keyFontFileName to KeyFonts.customFontFile(context)
+        ).filter { (_, file) -> file.isFile }.forEach { (name, file) ->
+            zipOut.putNextEntry(ZipEntry(name))
+            file.inputStream().use { it.copyTo(zipOut) }
+            zipOut.closeEntry()
+        }
     }
 
     private fun String.splitSlash(): String = split("/", limit = 2)[1]
@@ -327,7 +343,11 @@ object SettingsExporter {
         val transformersDir = ModelPaths.getModelDirectory(context)
         val extFilesDir = context.getExternalFilesDir(null)!!
         val themesDir = ZipThemes.customThemesDir(context)
+        var photoRestored = false
         if (destructive) {
+            KeyboardPhotos.remove(context)
+            KeyFonts.customFontFile(context).delete()
+
             // delete old clipboard
             if (clipboardFile.exists()) {
                 clipboardFile.delete()
@@ -383,6 +403,19 @@ object SettingsExporter {
 
                 entry.name == personalDictFileName -> {
                     readPersonalDict(context, zipIn, destructive)
+                }
+
+                entry.name == keyboardPhotoFileName -> {
+                    KeyboardPhotos.file(context).outputStream().use {
+                        zipIn.copyTo(it)
+                    }
+                    photoRestored = true
+                }
+
+                entry.name == keyFontFileName -> {
+                    KeyFonts.customFontFile(context).outputStream().use {
+                        zipIn.copyTo(it)
+                    }
                 }
 
                 entry.name == clipboardFileName -> {
@@ -473,6 +506,20 @@ object SettingsExporter {
             }
             zipIn.closeEntry()
             entry = zipIn.nextEntry
+        }
+
+        // New version numbers make the keyboard reload the restored files instead of using cached ones. Backups
+        // made before the photo was included may switch it on without a file: switch it off then.
+        context.dataStore.updateData { current ->
+            current.toMutablePreferences().apply {
+                val now = System.currentTimeMillis()
+                if (photoRestored) {
+                    this[PhotoVersionSetting.key] = now
+                } else if (!KeyboardPhotos.file(context).isFile) {
+                    this[PhotoVersionSetting.key] = 0L
+                }
+                this[KeyFontVersionSetting.key] = now
+            }
         }
 
         GlobalIMEMessage.tryEmit(IMEMessage.ReloadResources)
