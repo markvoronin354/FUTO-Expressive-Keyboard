@@ -114,7 +114,7 @@ To do:
       patterns, solid/dotted/dashed borders, shadows (cached at rest, Android 9+), glow, press scale;
       `uix/theme/SkinStyles.kt` maps a skin to FUTO visual styles; `AdvancedThemeOptions.keySkin`.
       Not yet: dot-matrix labels and text shadow (needs key label drawing in `KeyboardView`), blurred
-      backdrop/refraction behind glass (phase 6.4), skins in custom/zip themes (TOML/JSON fields).
+      backdrop/refraction behind glass (not planned), skins in custom/zip themes (TOML/JSON fields).
       Source: `EK:Skins.kt` (`SkinFill`, `SkinMaterial`, `KeyStyle`,
       `drawSkinKey`, `PatternTiles`, `Backdrop`), `EK:KeyPalette.kt`. Target: extend
       `ExpressiveKeyDrawable` (or add sibling drawables): gradients, outline/border, drop shadow, bevel
@@ -218,9 +218,6 @@ being built.
       `EK:Panels.kt`, `insertTranslation`/`setTranslatorCursor` in `EK:KeyboardService.kt`. Target:
       new `uix/actions/TranslateAction.kt`. Typing inside the panel should use FUTO's action-window
       text input (see `uix/actions/fonttyper` and `ActionTextEdit.kt` for prior art).
-- [-] **3.5 AI Fix, AI tools, Rambler.** Dropped by the user (2026-12-05). An implementation had landed and
-      was removed again (commit after `98a59dd13`); it can be recovered from that commit if wanted.
-- [-] **3.6 Media controls.** Dropped by the user (2026-12-05).
 
 ## Phase 4: feedback and layout extras
 
@@ -270,23 +267,131 @@ being built.
       (`uix/SettingsExporter.kt`); make sure every new setting is included in both.
 - [x] **5.4 Credits.** Done (Expressive Keyboard MIT and Pixelify Sans OFL in `ThirdPartyList.kt`). Add Expressive Keyboard (MIT) to `pages/Credits.kt`.
 
-## Phase 6 (optional): plugins, mods, advanced graphics
+---
 
-The largest and most self-contained phase; only start once 1–5 are solid.
+# Proposed work (phases 6-9): edit before implementing
 
-- [ ] **6.1 Plugin format and repository.** Source: `EK:Plugins.kt` (`PluginParser`,
-      `PluginRepository`, `ModConfig`), `EK:PluginArchive.kt`, `EK:SettingsPlugins.kt`,
-      `PLUGINS.md` in the Expressive repo, examples in `EK:app/src/main/assets/plugins`.
-- [ ] **6.2 Script runtime.** Source: `EK:ScriptEngine.kt` (`ScriptBridge`, `ScriptHost`),
-      `EK:QuickJsPluginRuntime.kt` + native `EK:app/src/main/jni/` (QuickJS; add to FUTO's
-      `native/jni/CMakeLists.txt` or a separate ndk-build module), `EK:PluginScriptRuntime.kt`
-      (Rhino). Implement `ScriptBridge` against `LatinIME` (text before/after cursor, commit,
-      delete, press keys, switch layouts).
-- [ ] **6.3 Overlays and effects.** Source: `EK:Overlay.kt`, `EK:OverlayExtras.kt`,
-      `EK:ModEffects.kt` (shaders, particles), `EK:PluginGl.kt`, `EK:GlLayer.kt`, `EK:GlTextures.kt`,
-      `EK:GlQuality.kt`. Target: a Compose/GL layer above the keyboard view in `UixManager`.
-- [ ] **6.4 Video backgrounds and Liquid Glass blur.** Source: `EK:KeyboardVideo.kt`,
-      `EK:KeyboardSurfaces.kt` (`WindowBlur`), `EK:GlassMerge.kt`.
+To drop an item, delete its whole bullet or change `[ ]` to `[-]`. Items stand alone unless they say
+otherwise, and the numbers don't need to stay consecutive. Sizes (S, M, L) are rough estimates.
+
+Proposed for every item: a setting that is **off by default**, so typing behaves as it does now until
+it is turned on. Change this line if you want some of them on by default.
+
+`EK:` line numbers are from Expressive 11.3.0 (`41badd2`). FUTO targets were found by searching the
+code and still need a closer read when each item is started.
+
+## Phase 6: typing conveniences
+
+- [ ] **6.1 Incognito toggle** (S). An action button that stops word learning and clipboard history.
+      Source: `EK:KeyboardHeader.kt` (the `incognito` tool, line 743). Target: new action in
+      `uix/actions/Registry.kt`; feed it into `InputAttributes.mNoLearning`, which the dictionaries,
+      language model and Japanese engine already respect; skip saving in the clipboard listener
+      (`ClipboardHistoryAction.kt`) and in `EmojiTracker.kt`.
+- [ ] **6.2 Inline calculator** (S). Typing `199+123=` offers the answer; tap to insert it. Off in
+      password fields. Source: `Calc` in `EK:Plugins.kt` (line 790), `editorCalculation` in
+      `EK:KeyboardService.kt` (line 1257). Target: new evaluator file, shown in the suggestion strip
+      (`uix/ActionBar.kt`).
+- [-] **6.3 Auto-closing brackets and quotes** (S). Typing `(` adds `)` and leaves the cursor inside.
+      Source: `tryAutoPair` in `EK:KeyboardService.kt` (line 1676). Target:
+      `latin/inputlogic/InputLogic.java`.
+- [ ] **6.4 Two hyphens become a long dash** (S). `--` turns into `—`. Source: `mergeDash` in
+      `EK:KeyboardService.kt` (line 1581). Target: `InputLogic.java`.
+- [ ] **6.5 Automatic space after punctuation** (S). A space follows `,` `!` `?` `;` `:` typed after
+      a word. Source: `EK:KeyboardService.kt` (line 1549). Target: `InputLogic.java` (reuse its space
+      state so a second space isn't doubled).
+- [ ] **6.6 Move a space past punctuation** (S). `word ,` becomes `word, `. Source:
+      `EK:KeyboardService.kt` (line 1554, `smartPunctuation`). Target: `InputLogic.java`; check what
+      FUTO already does after a picked suggestion.
+- [-] **6.7 Space after pasting** (S). Adds a space after text pasted from the keyboard's clipboard.
+      Source: `EK:KeyboardService.kt` (line 2932). Target: `uix/QuickClip.kt`,
+      `ClipboardHistoryAction.kt`.
+
+## Phase 7: key gestures
+
+- [ ] **7.1 Hold Enter to send** (S). Source: `EK:KeyView.kt` (line 431), `EK:KeyboardService.kt`
+      (line 2034). Target: `keyboard/PointerTracker.java`. **Conflict to decide:** FUTO's Enter key
+      already has a long-press popup (Shift+Enter, field navigation, shortcuts; see
+      `v2keyboard/TemplateKeys.kt`). With this setting on, the popup would have to give way.
+- [-] **7.2 Swipe up on a key for its hint symbol** (M). Source: `EK:KeyView.kt`
+      (`isIntentionalUpFlick`, line 202; use at line 664), including a sensitivity slider. Target:
+      `PointerTracker.java`, which already handles flick keys. Must be tested against swipe typing.
+- [ ] **7.3 Space bar up/down swipe** (M). Moves the cursor between lines, or switches language.
+      Source: `EK:KeyView.kt` (lines 536-610). Target: `PointerTracker.java`, options next to the
+      existing space bar settings in `pages/Typing.kt`.
+      **Required by the user: no axis lock.** While the space bar stays held, the cursor must switch
+      between horizontal and vertical movement at any time, without lifting the finger. Don't copy
+      Expressive here: its `vertical` / `horizontal` flags fix the direction of the first movement
+      until release.
+      - Works for both ways of moving the cursor (swipe, and long press then drag).
+      - Track X and Y from separate anchor points. A step on one axis resets the other's anchor, so
+        small wobble doesn't add up into an unwanted line jump. Make the vertical step longer than the
+        horizontal one (Expressive: 32 dp and 18 dp) and tune on the phone.
+      - FUTO only passes horizontal steps (`onMovePointer`), so a vertical path is needed through
+        `KeyboardActionListener` and the IMEs. Shift should still select text.
+      - Test that moving up from the first line or down from the last doesn't move focus out of the
+        text field.
+      - If up/down is set to switch language instead, this doesn't apply.
+- [ ] **7.4 Cursor speed sliders** (S). Horizontal speed for the space bar cursor, plus vertical
+      speed if 7.3 is kept. Source: `EK:KeyView.kt` (lines 593-603). Target: same as 7.3.
+- [ ] **7.5 More space bar long-press actions** (S). Emoji, clipboard, voice input, settings and so
+      on, besides FUTO's current choices. Source: `spaceLongAction` in `EK:KeyboardService.kt`
+      (line 2958). Target: `PointerTracker.java`, `SettingsValues.java`, `pages/Typing.kt`.
+- [ ] **7.6 Choose the language key's long press** (S). Source: `globeLongPress` in
+      `EK:KeyboardService.kt` (line 3159). Target: `PointerTracker.java`,
+      `keyboard/MainKeyboardView.java`.
+
+## Phase 8: look and layout
+
+- [ ] **8.1 Emoji size slider** (S). Source: `emojiSizeDp` in `EK:Panels.kt` (line 405). Target:
+      `uix/actions/EmojiAction.kt`, `uix/actions/emoji/EmojiView.kt`.
+- [ ] **8.2 Return to letters after an emoji** (S). Source: `EK:KeyboardService.kt` (line 2635).
+      Target: `uix/actions/EmojiAction.kt`.
+- [ ] **8.3 Enter key width** (S). Source: `enterWidth` in `EK:KeyboardUi.kt` (line 879). Target:
+      `v2keyboard` layout engine, the same way as `applySpaceBarWidth`.
+- [ ] **8.4 Number row height** (S). Source: `numberRowScale` in `EK:KeyboardUi.kt` (line 846).
+      Target: `v2keyboard` layout engine and keyboard sizing.
+- [-] **8.5 Separate colors** (M). Pick background, key, key text, function key and accent colors on
+      top of a theme. Source: `EK:KeyPalette.kt` (lines 167-197), color rows in
+      `EK:SettingsAppearance.kt`. Target: `uix/theme/ThemeColor.kt`, applied in
+      `LatinIME.updateDrawableProvider`.
+- [ ] **8.6 Long-press popup styles** (M). Shapes, circles, boxes or one panel. Source: `PopupLayer`
+      in `EK:KeyView.kt` (line 1071). Target: `keyboard/MoreKeysKeyboardView.java`,
+      `MoreKeysKeyboard.java`, theme drawables.
+- [ ] **8.7 Panel open and close animations** (M). Source: `EK:Animations.kt` (line 340),
+      `EK:KeyboardUi.kt` (line 559). Target: `uix/UixManager.kt`.
+- [-] **8.8 See-through keyboard** (M). Slider for background transparency. Source: `bgTransparency`
+      in `EK:SettingsAppearance.kt`, `EK:KeyboardSurfaces.kt`. Target: `UixManager`
+      keyboard background and the IME window.
+- [-] **8.9 Blur the app behind the keyboard** (M, needs 8.8). Android 12+ only. It costs battery and
+      heats the phone, so Expressive keeps it off. Source: `WindowBlur` in `EK:KeyboardSurfaces.kt`
+      (line 217). Target: as 8.8.
+- [ ] **8.10 Power saving mode** (M). Turns off animations, blur and the swipe trail along with
+      Android's battery saver. Source: `PowerState` in `EK:Common.kt` (line 176), `forPower` in
+      `EK:KeyboardSettings.kt`, `PowerPage` in `EK:NewFeatures.kt`. Target: new file, read where
+      those effects are applied.
+
+## Phase 9: leftovers from phases 1-4
+
+- [-] **9.1 Custom key sound** (S). Import a short audio file. Source: `EK:HapticsEngine.kt`
+      (line 194). Target: `KeySounds` in `latin/FeedbackStyles.kt`; add the file to
+      `SettingsExporter`.
+- [ ] **9.2 Custom emoji font** (S). Source: `EK:FontRepository.kt` (line 195). Target:
+      `uix/actions/emoji/`; add the file to `SettingsExporter`.
+- [-] **9.3 Vibrate on release** (S). Source: `EK:HapticsEngine.kt` (line 318). Target:
+      `latin/AudioAndHapticFeedbackManager.java`.
+- [-] **9.4 Vibration strength sliders** (S). Source: `EK:HapticsEngine.kt` (lines 284-298). Target:
+      `FeedbackStyles.kt` and the Typing page.
+- [-] **9.5 Custom press animations** (M). Build or import your own. Source: `EK:Animations.kt`
+      (line 111). Target: `uix/theme/KeyAnimations.kt`.
+- [-] **9.6 Theme previews with real key skins** (M). Target: `ThemePicker.kt`,
+      `uix/KeyboardLayoutPreview.kt`.
+- [-] **9.7 Per-design options** (M). Samsung blue Enter, Nothing red Enter, glass tint, pixel
+      textures. Source: the skins in `EK:app/src/main/assets/plugins`. Target:
+      `presets/ExpressiveDesigns.kt`.
+- [-] **9.8 Dot-matrix labels and text shadow** (M). Source: `EK:Skins.kt`. Target: key label
+      drawing in `keyboard/KeyboardView.java`.
+- [ ] **9.9 Skins in custom theme files** (M). Target: `uix/theme/ZipThemes.kt`,
+      `uix/theme/serialization/`.
 
 ---
 
