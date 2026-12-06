@@ -250,7 +250,8 @@ val SwipeMenu = UserSettingsMenu(
 
         UserSetting(
             name = R.string.swipe_settings_suggest_mode,
-            searchTags = R.string.swipe_settings_suggest_mode_tags
+            searchTags = R.string.swipe_settings_suggest_mode_tags,
+            ownSection = true
         ) {
             val alt1 = stringResource(R.string.swipe_settings_suggest_mode_alternative_word_1)
             val alt2 = stringResource(R.string.swipe_settings_suggest_mode_alternative_word_2)

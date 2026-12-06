@@ -726,7 +726,7 @@ val NumberRowSettingMenu = UserSettingsMenu(
             useSharedPrefsBool(Settings.PREF_ENABLE_NUMBER_ROW, false).value
         }),
 
-        UserSetting(name = R.string.keyboard_settings_number_row_style, visibilityCheck = {
+        UserSetting(name = R.string.keyboard_settings_number_row_style, ownSection = true, visibilityCheck = {
             useSharedPrefsBool(Settings.PREF_ENABLE_NUMBER_ROW, false).value
         }) {
             val context = LocalContext.current
@@ -1013,6 +1013,7 @@ val TypingSettingsMenu = UserSettingsMenu(
         ),
         UserSetting(
             name = R.string.haptic_feel_setting,
+            ownSection = true,
             subtitle = R.string.haptic_feel_setting_subtitle,
             visibilityCheck = {
                 LocalSharedPrefsCache.current!!.currSharedPrefs.getBoolean(
@@ -1119,6 +1120,7 @@ val TypingSettingsMenu = UserSettingsMenu(
         ),
         UserSetting(
             name = R.string.key_sound_style_setting,
+            ownSection = true,
             visibilityCheck = {
                 LocalSharedPrefsCache.current!!.currSharedPrefs.getBoolean(
                     Settings.PREF_SOUND_ON,

@@ -1165,7 +1165,7 @@ private val EmojiSettingsMenu = UserSettingsMenu(
     navPath = "emojiStyle", registerNavPath = true,
     settings = listOf(
         userSettingDecorationOnly { Tip(stringResource(R.string.emoji_style_note)) },
-        UserSetting(name = R.string.emoji_style_setting) {
+        UserSetting(name = R.string.emoji_style_setting, ownSection = true) {
             SettingRadio(
                 title = stringResource(R.string.emoji_style_setting),
                 options = listOf(EmojiStyles.SYSTEM) + EmojiStyles.builtIn.map { it.id },

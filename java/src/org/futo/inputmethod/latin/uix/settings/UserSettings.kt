@@ -17,6 +17,8 @@ data class UserSetting(
     val visibilityCheck: (@Composable () -> Boolean)? = null,
     val appearInSearchIfVisibilityCheckFailed: Boolean = true,
     val appearsInSearch: Boolean = true,
+    /** Brings its own heading and group (e.g. a [SettingRadio]), so it must not share a group. */
+    val ownSection: Boolean = false,
     val component: @Composable () -> Unit,
 )
 
@@ -125,15 +127,16 @@ fun UserSettingsMenu.render(showBack: Boolean = true, showTitle: Boolean = true)
     val visible = settings.filter { it.visibilityCheck?.invoke() != false }
 
     // Consecutive ordinary settings share one rounded group; decorations (section titles, tips)
-    // are drawn between the groups
+    // and settings with their own section are drawn between the groups
+    fun UserSetting.standsAlone() = name == 0 || ownSection
     var i = 0
     while(i < visible.size) {
-        if(visible[i].name == 0) {
+        if(visible[i].standsAlone()) {
             visible[i].component()
             i++
         } else {
             val start = i
-            while(i < visible.size && visible[i].name != 0) i++
+            while(i < visible.size && !visible[i].standsAlone()) i++
             SettingsGroup {
                 for(j in start until i) {
                     visible[j].component()

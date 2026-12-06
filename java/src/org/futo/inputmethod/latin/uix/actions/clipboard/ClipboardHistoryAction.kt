@@ -1342,6 +1342,7 @@ val ClipboardHistoryAction = Action(
 
             UserSetting(
                 name = R.string.action_clipboard_manager_settings_compact_paste,
+                ownSection = true,
                 component = {
                     SettingRadio(
                         title = stringResource(R.string.action_clipboard_manager_settings_compact_paste),
