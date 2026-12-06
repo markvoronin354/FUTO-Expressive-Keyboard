@@ -377,8 +377,21 @@ object SettingsExporter {
             // delete all themes
             ZipThemes.customThemesDir(context).listFiles()?.forEach { it.delete() }
         }
+        // Writes the current entry to [target], which BackupPaths leaves null for names that must not be used
+        fun restoreTo(target: File?, entryName: String) {
+            if (target == null) {
+                Log.w("SettingsExporter", "Skipping backup entry with an unsafe name: $entryName")
+                return
+            }
+            target.parentFile?.mkdirs()
+            target.outputStream().use { zipIn.copyTo(it) }
+        }
+
         while (entry != null) {
             when {
+                // Backups we write only contain files
+                entry.isDirectory -> {}
+
                 entry.name == versionFileName -> {}
 
                 entry.name == datastoreFileName -> {
@@ -427,74 +440,31 @@ object SettingsExporter {
                 }
 
                 entry.name.startsWith("ext/") -> {
-                    File(extFilesDir, entry.name.splitSlash()).outputStream().use {
-                        zipIn.copyTo(it)
-                    }
+                    restoreTo(BackupPaths.fileIn(extFilesDir, entry.name.splitSlash()), entry.name)
                 }
 
                 entry.name.startsWith("transformers/") -> {
-                    File(transformersDir, entry.name.splitSlash()).outputStream().use {
-                        zipIn.copyTo(it)
-                    }
+                    restoreTo(BackupPaths.fileIn(transformersDir, entry.name.splitSlash()), entry.name)
                 }
 
                 entry.name.startsWith("userdict/") -> {
-                    val names = entry.name.split("/")
-                    assert(names.size == 3)
-
-                    val subdirName = names[1]
-                    val fileName = names[2]
-
-                    val subdir = File(context.filesDir, subdirName)
-                    subdir.mkdirs()
-
-                    File(subdir, fileName).outputStream().use {
-                        zipIn.copyTo(it)
-                    }
+                    restoreTo(BackupPaths.userHistoryFile(context.filesDir, entry.name), entry.name)
                 }
 
                 entry.name.startsWith("clipboard/") -> {
-                    val relDir = entry.name.splitSlash()
-                    assert(!relDir.contains('/'))
-
-                    val clipboardDir = context.clipboardDir
-                    clipboardDir.mkdirs()
-                    File(clipboardDir, relDir).outputStream().use {
-                        zipIn.copyTo(it)
-                    }
+                    restoreTo(BackupPaths.fileIn(context.clipboardDir, entry.name.splitSlash()), entry.name)
                 }
 
-
                 entry.name.startsWith("mozc/") -> {
-                    val relDir = entry.name.splitSlash()
-
-                    assert(!relDir.contains('/'))
-
-                    val userProfileDir = mozcUserProfileDir(context)
-                    userProfileDir.mkdirs()
-                    File(userProfileDir, relDir).outputStream().use {
-                        zipIn.copyTo(it)
-                    }
+                    restoreTo(BackupPaths.fileIn(mozcUserProfileDir(context), entry.name.splitSlash()), entry.name)
                 }
 
                 entry.name.startsWith("rime/") -> {
-                    val relDir = entry.name.splitSlash()
-                    val rimeDir = ChineseIME.getRimeDir(context)
-
-                    val targetFile = File(rimeDir, relDir)
-                    targetFile.parentFile!!.mkdirs()
-
-                    targetFile.outputStream().use {
-                        zipIn.copyTo(it)
-                    }
+                    restoreTo(BackupPaths.fileBelow(ChineseIME.getRimeDir(context), entry.name.splitSlash()), entry.name)
                 }
 
                 entry.name.startsWith("themes/") -> {
-                    themesDir.mkdirs()
-
-                    File(themesDir, entry.name.splitSlash()).outputStream().use {
-                        zipIn.copyTo(it)
-                    }
+                    restoreTo(BackupPaths.fileIn(themesDir, entry.name.splitSlash()), entry.name)
                 }
 
                 else -> {
