@@ -287,6 +287,9 @@ The largest and most self-contained phase; only start once 1–5 are solid.
 ---
 
 ## Progress log
+- 2026-12-05 `97340d075`: titled option lists (emoji style, number row style, haptic feel, key sound,
+  swipe suggestions, compact paste) get their own group, so their top corners are rounded
+  (`UserSetting.ownSection`; set it on any new setting that draws a `SettingRadio`).
 
 Newest first. One line per landed step: date, commit, what changed.
 
