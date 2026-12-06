@@ -702,6 +702,8 @@
     <!-- Swipe typing settings menu -->
     <!-- When translating, rename it to something like "gesture typing" if it makes more sense for that language -->
     <string name="swipe_settings_title">Swipe Typing</string>
+    <!-- Attribution required by the model license. "FUTO Swipe" should not be translated. -->
+    <string name="swipe_settings_powered_by_futo_swipe">Swipe typing is powered by FUTO Swipe technology.</string>
     <string name="swipe_settings_enable_swipe_typing">Enable swipe typing</string>
     <string name="swipe_settings_enable_swipe_typing_subtitle">Allow swiping from key to key to write words.</string>
 

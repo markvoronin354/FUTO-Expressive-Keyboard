@@ -57,6 +57,7 @@ import org.futo.inputmethod.latin.uix.settings.useDataStoreValue
 import org.futo.inputmethod.latin.uix.settings.userSettingDecorationOnly
 import org.futo.inputmethod.latin.uix.settings.userSettingNavigationItem
 import org.futo.inputmethod.latin.uix.settings.userSettingToggleSharedPrefs
+import org.futo.inputmethod.latin.uix.theme.Typography
 import org.futo.inputmethod.latin.uix.suggestionStyleAlternative
 import org.futo.inputmethod.latin.uix.suggestionStylePrimary
 import org.futo.inputmethod.updates.openURI
@@ -305,6 +306,15 @@ val SwipeMenu = UserSettingsMenu(
                     setting = LegacySwipeSetting
                 )
             }
+        },
+
+        // Required by the license of the swipe model's weights
+        userSettingDecorationOnly {
+            Text(
+                stringResource(R.string.swipe_settings_powered_by_futo_swipe),
+                style = Typography.Small,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
+            )
         },
     )
 )

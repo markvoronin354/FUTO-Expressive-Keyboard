@@ -99,6 +99,9 @@ Please don't report problems with this fork to FUTO. Check first whether they al
 
 ## License
 
+Swipe typing is powered by FUTO Swipe technology. The model weights have their own license, the
+[FUTO Model Weights License 1.0](https://huggingface.co/futo-org/futo-swipe), which requires this notice.
+
 The code is licensed under the [FUTO Source First License 1.1](LICENSE.md). Among other limits, it allows
 modification and distribution only for non-commercial purposes. Read it before reusing anything here.
 

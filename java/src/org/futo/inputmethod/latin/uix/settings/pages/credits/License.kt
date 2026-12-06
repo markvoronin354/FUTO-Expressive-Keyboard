@@ -13,7 +13,8 @@ enum class License {
     GPL_V2,
     Proprietary,
     PublicDomain,
-    PublicDomainClearflow
+    PublicDomainClearflow,
+    FutoModelWeights1_0
 }
 
 @Suppress("HardCodedStringLiteral")
@@ -1157,6 +1158,9 @@ Full license text: https://creativecommons.org/licenses/by/4.0/legalcode"""
 In jurisdictions where this is not legally possible, the copyright holder grants anyone the right to use this work for any purpose, without any conditions, unless such conditions are required by law.
 
 No copyright is claimed. This work may be freely reproduced, distributed, transmitted, modified, built upon, or otherwise used by anyone for any lawful purpose."""
+
+    // The license ships in the assets next to the weights
+    License.FutoModelWeights1_0 -> context.assets.open("futo-swipe/LICENSE.md").bufferedReader().use { it.readText() }
 
     License.PublicDomainClearflow -> """The ClearFlow layout is public information and not subject to any intellectual property restrictions. Please feel free to implement it."""
 }

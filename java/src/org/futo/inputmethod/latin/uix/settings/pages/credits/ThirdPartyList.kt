@@ -27,6 +27,14 @@ val ThirdPartyList: List<ThirdPartyItem> = listOf(
         "Copyright (c) 2026 kotlalipopus",
         License.MIT
     ),
+    // The weights' license requires this notice to stay visible to users
+    TP(
+        "FUTO Swipe",
+        "Swipe typing powered by FUTO Swipe",
+        "https://huggingface.co/futo-org/futo-swipe",
+        "Copyright (c) FUTO Holdings, Inc.",
+        License.FutoModelWeights1_0
+    ),
     TP(
         "Twemoji",
         "Twemoji emoji style",
