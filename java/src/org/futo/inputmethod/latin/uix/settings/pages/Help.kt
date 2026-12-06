@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.runBlocking
 import org.futo.inputmethod.latin.BuildConfig
 import org.futo.inputmethod.latin.R
+import org.futo.inputmethod.updates.openManualUpdateCheck
 import org.futo.inputmethod.latin.uix.getSetting
 import org.futo.inputmethod.latin.uix.setSetting
 import org.futo.inputmethod.latin.uix.settings.NavigationItem
@@ -81,6 +82,11 @@ val HelpMenu = UserSettingsMenu(
                 }
             )
         },
+        userSettingNavigationItem(
+            title = R.string.settings_check_for_updates_manually,
+            style = NavigationItemStyle.Misc,
+            navigate = { nav -> nav.context.openManualUpdateCheck() }
+        ),
         userSettingDecorationOnly {
             Tip(stringResource(
                     R.string.help_menu_version_tip,

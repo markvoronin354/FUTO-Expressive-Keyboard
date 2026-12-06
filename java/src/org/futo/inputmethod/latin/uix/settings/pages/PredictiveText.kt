@@ -9,7 +9,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import org.futo.inputmethod.latin.R
 import org.futo.inputmethod.latin.settings.Settings
+import org.futo.inputmethod.latin.uix.SHOW_EMOJI_SUGGESTIONS
 import org.futo.inputmethod.latin.uix.USE_TRANSFORMER_FINETUNING
+import org.futo.inputmethod.latin.uix.settings.userSettingSection
 import org.futo.inputmethod.latin.uix.settings.NavigationItemStyle
 import org.futo.inputmethod.latin.uix.settings.Tip
 import org.futo.inputmethod.latin.uix.settings.UserSettingsMenu
@@ -27,6 +29,83 @@ val PredictiveTextMenu = UserSettingsMenu(
     title = R.string.prediction_settings_title,
     navPath = "predictiveText", registerNavPath = true,
     settings = listOf(
+        userSettingSection(R.string.settings_section_corrections),
+
+        // TODO: It doesn't make a lot of sense in the case of having autocorrect on but show_suggestions off
+        userSettingToggleSharedPrefs(
+            title = R.string.auto_correction,
+            subtitle = R.string.auto_correction_summary,
+            key = Settings.PREF_AUTO_CORRECTION,
+            default = {true},
+            icon = {
+                Icon(painterResource(id = R.drawable.icon_spellcheck), contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f))
+            }
+        ).copy(searchTags = R.string.auto_correction_tags),
+
+        userSettingToggleSharedPrefs(
+            title = R.string.prefs_show_suggestions,
+            subtitle = R.string.prefs_show_suggestions_summary,
+            key = Settings.PREF_SHOW_SUGGESTIONS,
+            default = {true}
+        ),
+
+        userSettingToggleDataStore(
+            title = R.string.typing_settings_suggest_emojis,
+            subtitle = R.string.typing_settings_suggest_emojis_subtitle,
+            setting = SHOW_EMOJI_SUGGESTIONS,
+            icon = {
+                Icon(painterResource(id = R.drawable.smile), contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f))
+            }
+        ),
+
+        userSettingToggleSharedPrefs(
+            title = R.string.prediction_settings_smart_keyhit_detection,
+            subtitle = R.string.prediction_settings_smart_keyhit_detection_subtitle,
+            key = Settings.PREF_USE_DICT_KEY_BOOSTING,
+            default = {true}
+        ),
+
+        userSettingToggleSharedPrefs(
+            title = R.string.use_personalized_dicts,
+            subtitle = R.string.use_personalized_dicts_summary,
+            key = Settings.PREF_KEY_USE_PERSONALIZED_DICTS,
+            default = {true}
+        ),
+
+        //if(!transformerLmEnabled) {
+        userSettingToggleSharedPrefs(
+            title = R.string.bigram_prediction,
+            subtitle = R.string.bigram_prediction_summary,
+            key = Settings.PREF_BIGRAM_PREDICTIONS,
+            default = { booleanResource(R.bool.config_default_next_word_prediction) }
+        ).copy(visibilityCheck = {
+            // Opposite of visibilityCheckLMEnabled
+            !useSharedPrefsBool(Settings.PREF_KEY_USE_TRANSFORMER_LM, true).value
+        }),
+        //}
+
+        userSettingSection(R.string.settings_section_dictionaries),
+
+        userSettingNavigationItem(
+            title = R.string.edit_personal_dictionary,
+            style = NavigationItemStyle.HomePrimary,
+            icon = R.drawable.book,
+            navigate = { nav ->
+                nav.navigate("pdict")
+            }
+        ),
+
+        userSettingNavigationItem(
+            title = R.string.prediction_settings_word_blacklist,
+            style = NavigationItemStyle.HomeSecondary,
+            icon = R.drawable.file_text,
+            navigateTo = "blacklist"
+        ),
+
+        userSettingSection(R.string.settings_section_language_model),
+
         userSettingToggleSharedPrefs(
             title = R.string.prediction_settings_transformer,
             key = Settings.PREF_KEY_USE_TRANSFORMER_LM,
@@ -57,66 +136,5 @@ val PredictiveTextMenu = UserSettingsMenu(
         userSettingDecorationOnly { Tip(stringResource(R.string.prediction_settings_transformer_alpha_notice)) }
             .copy(visibilityCheck = visibilityCheckLMEnabled),
         // }
-
-        userSettingNavigationItem(
-            title = R.string.edit_personal_dictionary,
-            style = NavigationItemStyle.HomePrimary,
-            icon = R.drawable.book,
-            navigate = { nav ->
-                nav.navigate("pdict")
-            }
-        ),
-
-        userSettingNavigationItem(
-            title = R.string.prediction_settings_word_blacklist,
-            style = NavigationItemStyle.HomeSecondary,
-            icon = R.drawable.file_text,
-            navigateTo = "blacklist"
-        ),
-
-        // TODO: It doesn't make a lot of sense in the case of having autocorrect on but show_suggestions off
-        userSettingToggleSharedPrefs(
-            title = R.string.auto_correction,
-            subtitle = R.string.auto_correction_summary,
-            key = Settings.PREF_AUTO_CORRECTION,
-            default = {true},
-            icon = {
-                Icon(painterResource(id = R.drawable.icon_spellcheck), contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f))
-            }
-        ).copy(searchTags = R.string.auto_correction_tags),
-
-        userSettingToggleSharedPrefs(
-            title = R.string.prediction_settings_smart_keyhit_detection,
-            subtitle = R.string.prediction_settings_smart_keyhit_detection_subtitle,
-            key = Settings.PREF_USE_DICT_KEY_BOOSTING,
-            default = {true}
-        ),
-
-        userSettingToggleSharedPrefs(
-            title = R.string.prefs_show_suggestions,
-            subtitle = R.string.prefs_show_suggestions_summary,
-            key = Settings.PREF_SHOW_SUGGESTIONS,
-            default = {true}
-        ),
-
-        userSettingToggleSharedPrefs(
-            title = R.string.use_personalized_dicts,
-            subtitle = R.string.use_personalized_dicts_summary,
-            key = Settings.PREF_KEY_USE_PERSONALIZED_DICTS,
-            default = {true}
-        ),
-
-        //if(!transformerLmEnabled) {
-        userSettingToggleSharedPrefs(
-            title = R.string.bigram_prediction,
-            subtitle = R.string.bigram_prediction_summary,
-            key = Settings.PREF_BIGRAM_PREDICTIONS,
-            default = { booleanResource(R.bool.config_default_next_word_prediction) }
-        ).copy(visibilityCheck = {
-            // Opposite of visibilityCheckLMEnabled
-            !useSharedPrefsBool(Settings.PREF_KEY_USE_TRANSFORMER_LM, true).value
-        })
-        //}
     )
 )

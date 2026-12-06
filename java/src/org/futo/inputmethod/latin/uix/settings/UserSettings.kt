@@ -117,6 +117,11 @@ fun userSettingDecorationOnly(
     appearsInSearch = false
 )
 
+/** A section label between groups of settings; not a setting, so search skips it. */
+fun userSettingSection(@StringRes title: Int): UserSetting = userSettingDecorationOnly {
+    ScreenTitle(stringResource(title))
+}
+
 @Composable
 fun UserSettingsMenu.render(showBack: Boolean = true, showTitle: Boolean = true) {
     val navController = LocalNavController.current

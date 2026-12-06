@@ -541,6 +541,23 @@
     <string name="theme_settings_key_corners">Key corner roundness</string>
     <string name="theme_settings_key_corners_subtitle">0% is square, 100% is the theme\'s own roundness, more is rounder</string>
 
+    <!-- Section labels in settings -->
+    <string name="settings_section_layout">Layout</string>
+    <string name="settings_section_size_spacing">Size and spacing</string>
+    <string name="settings_section_suggestion_bar">Suggestion bar</string>
+    <string name="settings_section_more">More</string>
+    <string name="settings_section_text_entry">Text entry</string>
+    <string name="settings_section_key_feedback">Popup, vibration and sound</string>
+    <string name="settings_section_long_press">Long-press</string>
+    <string name="settings_section_corrections">Corrections and suggestions</string>
+    <string name="settings_section_dictionaries">Dictionaries</string>
+    <string name="settings_section_language_model">Language model</string>
+    <string name="settings_section_transitions">Transitions</string>
+    <string name="settings_section_battery">Battery</string>
+    <string name="settings_backup_title">Backup and restore</string>
+    <string name="keys_and_gestures_subtitle">Long-press duration and order, space bar, Enter and language keys</string>
+    <string name="swipe_settings_spacebar_shortcuts_subtitle">Space bar gestures are in the long-press settings</string>
+
     <!-- Key gap -->
     <string name="key_gap_setting">Gap between keys</string>
     <string name="key_gap_setting_subtitle">Shows up the next time the keyboard opens</string>
@@ -588,8 +605,8 @@
 
     <!-- Haptics and key sounds -->
     <string name="haptic_feel_setting">Vibration feel</string>
-    <string name="haptic_feel_setting_subtitle">A style other than the default replaces the strength above</string>
-    <string name="haptic_feel_default">Default (system tap or the strength above)</string>
+    <string name="haptic_feel_setting_subtitle">The strength slider applies to the default feel only</string>
+    <string name="haptic_feel_default">Default (system tap or a chosen strength)</string>
     <string name="haptic_feel_click">Click</string>
     <string name="haptic_feel_tick">Light tick</string>
     <string name="haptic_feel_heavy">Heavy click</string>
@@ -646,25 +663,12 @@
     <string name="theme_settings_shapes_summary">How many shapes to use and which accent shape</string>
     <string name="theme_settings_photo_summary">A picture of your own behind the keys</string>
     <string name="theme_settings_font_summary">Typeface and letter weight</string>
-    <string name="theme_settings_animations_summary">Key press and popup motion, and speed</string>
+    <string name="theme_settings_animations_summary">Popups, transitions and power saving</string>
     <string name="theme_settings_shapes">Shapes</string>
     <string name="theme_settings_shapes_full">Lots of shapes</string>
     <string name="theme_settings_shapes_accents">Accents only</string>
     <string name="theme_settings_shapes_none">No shapes</string>
     <string name="theme_settings_accent_shape">Accent shape</string>
-    <string name="theme_settings_press_animation">Key press animation</string>
-    <string name="theme_settings_press_theme">From the design</string>
-    <string name="theme_settings_press_scale">Shrink</string>
-    <string name="theme_settings_press_jelly">Jelly</string>
-    <string name="theme_settings_press_bounce">Bounce</string>
-    <string name="theme_settings_press_sink">Press in</string>
-    <string name="theme_settings_press_pop">Jump</string>
-    <string name="theme_settings_press_squish">Squish</string>
-    <string name="theme_settings_press_tilt">Tilt</string>
-    <string name="theme_settings_press_fade">Fade</string>
-    <string name="theme_settings_press_twist">Twist</string>
-    <string name="theme_settings_press_stretch">Stretch</string>
-    <string name="theme_settings_press_none">No animation</string>
     <string name="theme_settings_popup_animation">Key popup animation</string>
     <string name="theme_settings_popup_default">Classic</string>
     <string name="theme_settings_popup_pop">Pop</string>
@@ -672,7 +676,7 @@
     <string name="theme_settings_popup_slide">Slide up</string>
     <string name="theme_settings_popup_fade">Fade in</string>
     <string name="theme_settings_popup_none">No animation</string>
-    <string name="theme_settings_animation_speed">Animation speed</string>
+    <string name="theme_settings_animation_speed">Key press and popup speed</string>
     <string name="theme_settings_font">Key font</string>
     <string name="theme_settings_font_theme">From the theme</string>
     <string name="theme_settings_font_system">System</string>
@@ -763,11 +767,6 @@
 
     <string name="swipe_settings_configure_shortcuts">Shortcuts</string>
     <string name="swipe_settings_configure_shortcuts_subtitle">Configure spacebar and delete key gestures in long-press settings</string>
-
-    <string name="swipe_settings_show_unsupported">Show unsupported settings…</string>
-    <string name="swipe_settings_use_old_swipe">Use legacy swipe algorithm</string>
-    <string name="swipe_settings_use_old_swipe_subtitle_short">The legacy algorithm is very inaccurate and not recommended.</string>
-    <string name="swipe_settings_use_old_swipe_subtitle">The legacy algorithm is very inaccurate and not recommended. If you have to use this, please tell us why at keyboard@futo.org. This option will be removed in the future.</string>
 
     <!-- Voice input settings menu -->
     <string name="voice_input_settings_title">Voice Input</string>

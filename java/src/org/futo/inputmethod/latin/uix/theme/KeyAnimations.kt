@@ -2,7 +2,8 @@ package org.futo.inputmethod.latin.uix.theme
 
 /*
  * Key press and key popup animations. Ported from Expressive Keyboard (MIT), EK:Animations.kt
- * (PressAnim, Anims.presets, Anims.apply) and the popup appear styles in EK:KeyView.kt (PopupBubbles).
+ * (PressAnim, Anims.apply) and the popup appear styles in EK:KeyView.kt (PopupBubbles). The press
+ * animation always follows the theme: a finger covers the key, so there is no choice of styles.
  */
 
 import android.animation.Animator
@@ -35,21 +36,11 @@ data class PressAnim(
     val stiffness: Float = 600f,
 )
 
-enum class PressAnimation(@StringRes val title: Int, val anim: PressAnim?) {
-    /** From the theme/design (scale by default). */
-    Theme(R.string.theme_settings_press_theme, null),
-    Scale(R.string.theme_settings_press_scale, PressAnim(0.94f, 0.94f, damping = 0.8f, stiffness = 1400f)),
-    Jelly(R.string.theme_settings_press_jelly, PressAnim(1.07f, 0.93f, damping = 0.45f, stiffness = 1100f)),
-    Bounce(R.string.theme_settings_press_bounce, PressAnim(1.07f, 1.07f, damping = 0.55f, stiffness = 1200f)),
-    Sink(R.string.theme_settings_press_sink, PressAnim(0.98f, 0.98f, lift = 2.5f, damping = 0.85f, stiffness = 1400f)),
-    Pop(R.string.theme_settings_press_pop, PressAnim(1.1f, 1.1f, lift = -5f, damping = 0.5f, stiffness = 1000f)),
-    Squish(R.string.theme_settings_press_squish, PressAnim(1.12f, 0.82f, lift = 2f, damping = 0.5f, stiffness = 1000f)),
-    Tilt(R.string.theme_settings_press_tilt, PressAnim(0.95f, 0.95f, rotate = -6f, damping = 0.55f, stiffness = 1000f)),
-    Fade(R.string.theme_settings_press_fade, PressAnim(0.97f, 0.97f, alpha = 0.5f, damping = 1f, stiffness = 1200f)),
-    Twist(R.string.theme_settings_press_twist, PressAnim(0.87f, 0.87f, lift = -3f, rotate = 16f, damping = 0.56f, stiffness = 1250f)),
-    Stretch(R.string.theme_settings_press_stretch, PressAnim(0.83f, 1.19f, lift = -2f, damping = 0.48f, stiffness = 1150f)),
-    None(R.string.theme_settings_press_none, PressAnim(1f, 1f, damping = 1f, stiffness = 1500f)),
-}
+/** For designs that shrink pressed keys (the default). */
+private val ShrinkAnim = PressAnim(0.94f, 0.94f, damping = 0.8f, stiffness = 1400f)
+
+/** For designs that grow pressed keys. */
+private val GrowAnim = PressAnim(1.07f, 1.07f, damping = 0.55f, stiffness = 1200f)
 
 enum class PopupAnimation(@StringRes val title: Int) {
     /** FUTO's original key preview animation. */
@@ -61,11 +52,9 @@ enum class PopupAnimation(@StringRes val title: Int) {
     None(R.string.theme_settings_popup_none),
 }
 
-val PressAnimationSetting = SettingsKey(stringPreferencesKey("expressivePressAnimation"), PressAnimation.Theme.name)
 val PopupAnimationSetting = SettingsKey(stringPreferencesKey("expressivePopupAnimation"), PopupAnimation.Pop.name)
 val AnimationSpeedSetting = SettingsKey(floatPreferencesKey("expressiveAnimationSpeed"), 1.0f)
 
-fun pressAnimationOf(value: String) = PressAnimation.entries.firstOrNull { it.name == value } ?: PressAnimation.Theme
 fun popupAnimationOf(value: String) = PopupAnimation.entries.firstOrNull { it.name == value } ?: PopupAnimation.Pop
 
 /** Resolved press animation for the current theme, plus the global animation speed. */
@@ -90,13 +79,13 @@ data class KeyPressStyle(val anim: PressAnim, val speed: Float) {
     }
 
     companion object {
-        /** The press animation a design asks for: its press scale, or Expressive's default scale. */
+        /** The press animation a design asks for: its press scale, or the default shrink. */
         fun forTheme(skin: KeyboardSkin, speed: Float): KeyPressStyle {
             val s = skin.letter.pressScale
             val anim = when {
-                s > 1f -> PressAnimation.Bounce.anim!!.copy(scaleX = s, scaleY = s)
-                s < 1f -> PressAnimation.Scale.anim!!.copy(scaleX = s, scaleY = s)
-                else -> PressAnimation.Scale.anim!!
+                s > 1f -> GrowAnim.copy(scaleX = s, scaleY = s)
+                s < 1f -> ShrinkAnim.copy(scaleX = s, scaleY = s)
+                else -> ShrinkAnim
             }
             return KeyPressStyle(anim, speed)
         }

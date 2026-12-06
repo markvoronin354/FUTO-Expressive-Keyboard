@@ -442,6 +442,15 @@ section in `theme.txt` (or `skin` in `config.json`), read by `theme/serializatio
 ---
 
 ## Progress log
+- 2026-12-05: settings cleanup (the three entries below were tried by the user): section labels on the Keyboard & Typing and
+  Text prediction pages (`userSettingSection`), all backspace options together, transitions and power saving
+  moved to Theme -> Animations, duplicate corner slider removed from Theme -> Shapes, search and keyboard
+  theme panel fixes.
+- 2026-12-05: key press animation picker removed at the user's request (a finger covers the key). Keys
+  still shrink the way the theme asks.
+- 2026-12-05: FUTO's legacy swipe decoder removed at the user's request: the settings switch, the native
+  `suggest/policyimpl/gesture` code and the silent fallback to it. FUTO Swipe (neural) is the only swipe
+  decoder; the dictionaries only handle typing.
 - 2026-12-05: 7.7 done (full-keyboard cursor with a toolbar button), checked by the user on the phone.
   Phases 6-9 are complete.
 - 2026-12-05: phase 9 done (9.2, 9.9), checked by the user on the phone.

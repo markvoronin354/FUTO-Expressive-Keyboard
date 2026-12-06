@@ -130,6 +130,7 @@ import org.futo.inputmethod.latin.uix.settings.pages.PaymentSurfaceHeading
 import org.futo.inputmethod.latin.uix.settings.useDataStore
 import org.futo.inputmethod.latin.uix.settings.useDataStoreValue
 import org.futo.inputmethod.latin.uix.settings.userSettingToggleDataStore
+import org.futo.inputmethod.latin.uix.settings.userSettingSection
 import org.futo.inputmethod.latin.uix.theme.Typography
 import java.io.File
 import java.security.MessageDigest
@@ -1339,25 +1340,6 @@ val ClipboardHistoryAction = Action(
         registerNavPath = true,
         settings = listOf(
             userSettingToggleDataStore(
-                title = R.string.action_clipboard_manager_settings_show_quick_clips,
-                setting = ClipboardQuickClipsEnabled
-            ),
-
-            UserSetting(
-                name = R.string.action_clipboard_manager_settings_compact_paste,
-                ownSection = true,
-                component = {
-                    SettingRadio(
-                        title = stringResource(R.string.action_clipboard_manager_settings_compact_paste),
-                        options = CompactPasteOfferMode.entries.map { it.name },
-                        optionNames = CompactPasteOfferMode.entries.map { stringResource(it.title) },
-                        setting = useDataStore(ClipboardCompactOfferSetting)
-                    )
-                },
-                visibilityCheck = { useDataStoreValue(ClipboardQuickClipsEnabled) }
-            ),
-
-            userSettingToggleDataStore(
                 title = R.string.typing_settings_enable_clipboard_history,
                 setting = ClipboardHistoryEnabled
             ).copy(searchTags = R.string.typing_settings_enable_clipboard_history_tags),
@@ -1462,6 +1444,28 @@ val ClipboardHistoryAction = Action(
                 title = R.string.action_clipboard_manager_settings_skip_delete_confirmation,
                 setting = ClipboardSkipDeleteConfirmation
             ).copy(visibilityCheck = { useDataStoreValue(ClipboardHistoryEnabled) }),
+
+            // The paste offer works without the history, so it has its own section
+            userSettingSection(R.string.settings_section_suggestion_bar),
+
+            userSettingToggleDataStore(
+                title = R.string.action_clipboard_manager_settings_show_quick_clips,
+                setting = ClipboardQuickClipsEnabled
+            ),
+
+            UserSetting(
+                name = R.string.action_clipboard_manager_settings_compact_paste,
+                ownSection = true,
+                component = {
+                    SettingRadio(
+                        title = stringResource(R.string.action_clipboard_manager_settings_compact_paste),
+                        options = CompactPasteOfferMode.entries.map { it.name },
+                        optionNames = CompactPasteOfferMode.entries.map { stringResource(it.title) },
+                        setting = useDataStore(ClipboardCompactOfferSetting)
+                    )
+                },
+                visibilityCheck = { useDataStoreValue(ClipboardQuickClipsEnabled) }
+            ),
         )
     )
 )

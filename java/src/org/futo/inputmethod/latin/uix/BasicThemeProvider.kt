@@ -39,10 +39,7 @@ import org.futo.inputmethod.latin.uix.theme.AnimationSpeedSetting
 import org.futo.inputmethod.latin.uix.theme.KeyPressStyle
 import org.futo.inputmethod.latin.uix.theme.PopupAnimation
 import org.futo.inputmethod.latin.uix.theme.PopupAnimationSetting
-import org.futo.inputmethod.latin.uix.theme.PressAnimation
-import org.futo.inputmethod.latin.uix.theme.PressAnimationSetting
 import org.futo.inputmethod.latin.uix.theme.popupAnimationOf
-import org.futo.inputmethod.latin.uix.theme.pressAnimationOf
 import org.futo.inputmethod.latin.uix.theme.ExpressiveKeysSetting
 import org.futo.inputmethod.latin.uix.theme.ExpressiveShapeDrawable
 import org.futo.inputmethod.latin.uix.theme.ShapeAmount
@@ -342,12 +339,7 @@ class BasicThemeProvider(val context: Context, val colorScheme: KeyboardColorSch
 
         animationSpeed = context.getSettingBlocking(AnimationSpeedSetting).coerceIn(0.25f, 3f)
         popupAnimation = popupAnimationOf(context.getSettingBlocking(PopupAnimationSetting))
-        val pressAnimation = pressAnimationOf(context.getSettingBlocking(PressAnimationSetting))
-        keyPressStyle = when {
-            pressAnimation != PressAnimation.Theme -> KeyPressStyle(pressAnimation.anim!!, animationSpeed)
-            keySkin != null -> KeyPressStyle.forTheme(keySkin, animationSpeed)
-            else -> null
-        }
+        keyPressStyle = keySkin?.let { KeyPressStyle.forTheme(it, animationSpeed) }
 
         hintColor = colorScheme.hintColor?.toArgb() ?: colorScheme.onSurfaceVariant.toArgb()
 

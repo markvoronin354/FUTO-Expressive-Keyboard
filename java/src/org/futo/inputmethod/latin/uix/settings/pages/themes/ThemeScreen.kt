@@ -122,7 +122,7 @@ fun ThemeScreen(navController: NavHostController = rememberNavController()) {
         ThemePicker(
             onDeleteCustomTheme = { navController.navigate(Route.DeleteTheme(it)) },
             onCustomTheme = { navController.navigate("customThemeDialog") },
-            showThemeColor = true,
+            inSettingsApp = true,
         )
     }
 }

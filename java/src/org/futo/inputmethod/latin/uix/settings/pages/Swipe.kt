@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -36,7 +35,6 @@ import org.futo.inputmethod.latin.SwipeCursorSetting
 import org.futo.inputmethod.latin.uix.settings.DropDownPickerSettingItem
 import org.futo.inputmethod.latin.uix.settings.useSharedPrefsBool
 import org.futo.inputmethod.latin.DisplayTop4Setting
-import org.futo.inputmethod.latin.LegacySwipeSetting
 import org.futo.inputmethod.latin.R
 import org.futo.inputmethod.latin.RichInputMethodSubtype
 import org.futo.inputmethod.latin.Subtypes
@@ -54,7 +52,6 @@ import org.futo.inputmethod.latin.uix.settings.NavigationItemStyle
 import org.futo.inputmethod.latin.uix.settings.ScreenTitle
 import org.futo.inputmethod.latin.uix.settings.ScrollableList
 import org.futo.inputmethod.latin.uix.settings.SettingRadio
-import org.futo.inputmethod.latin.uix.settings.SettingToggleDataStore
 import org.futo.inputmethod.latin.uix.settings.SettingToggleRaw
 import org.futo.inputmethod.latin.uix.settings.UserSetting
 import org.futo.inputmethod.latin.uix.settings.UserSettingsMenu
@@ -246,6 +243,11 @@ private fun SwipeKeysDropDown() {
     )
 }
 
+/** Options that only matter when swiping across the keys types words. */
+private val swipeTypingOn: @Composable () -> Boolean = {
+    useSharedPrefsBool(Settings.PREF_GESTURE_INPUT, true).value
+}
+
 val SwipeMenu = UserSettingsMenu(
     title = R.string.swipe_settings_title,
     navPath = "swipe", registerNavPath = true,
@@ -263,12 +265,12 @@ val SwipeMenu = UserSettingsMenu(
             subtitle = R.string.swipe_settings_sensitive_swipe_subtitle,
             key = Settings.PREF_GESTURE_INPUT_SENSITIVITY,
             default = {false},
-        ),
+        ).copy(visibilityCheck = swipeTypingOn),
 
         // KASROZ is primarily for English and the menu isn't translated, so it's hidden if user
         // doesn't have English layout
         UserSetting(R.string.swipe_settings_kasroz, subtitle = R.string.swipe_settings_kasroz_subtitle, visibilityCheck = {
-            englishSubtypes().isNotEmpty()
+            swipeTypingOn() && englishSubtypes().isNotEmpty()
         }, appearInSearchIfVisibilityCheckFailed = false) {
             val nav = LocalNavController.current
             NavigationItem(
@@ -284,7 +286,8 @@ val SwipeMenu = UserSettingsMenu(
         UserSetting(
             name = R.string.swipe_settings_suggest_mode,
             searchTags = R.string.swipe_settings_suggest_mode_tags,
-            ownSection = true
+            ownSection = true,
+            visibilityCheck = swipeTypingOn
         ) {
             val alt1 = stringResource(R.string.swipe_settings_suggest_mode_alternative_word_1)
             val alt2 = stringResource(R.string.swipe_settings_suggest_mode_alternative_word_2)
@@ -314,31 +317,10 @@ val SwipeMenu = UserSettingsMenu(
 
         userSettingNavigationItem(
             title = R.string.swipe_settings_configure_shortcuts,
-            subtitle = R.string.swipe_settings_configure_shortcuts_subtitle,
+            subtitle = R.string.swipe_settings_spacebar_shortcuts_subtitle,
             navigateTo = LongPressMenu.navPath,
             style = NavigationItemStyle.Misc
         ).copy(appearsInSearch=false),
-
-        userSettingDecorationOnly {
-            val useLegacy = useDataStoreValue(LegacySwipeSetting)
-            val showUseLegacy = remember { mutableStateOf(useLegacy) }
-
-            Spacer(Modifier.height(8.dp))
-            if(!showUseLegacy.value) {
-                TextButton(onClick = {
-                    showUseLegacy.value = true
-                }) {
-                    Text(stringResource(R.string.swipe_settings_show_unsupported))
-                }
-            } else {
-                SettingToggleDataStore(
-                    title = stringResource(R.string.swipe_settings_use_old_swipe),
-                    subtitle = stringResource(
-                        if(useLegacy) R.string.swipe_settings_use_old_swipe_subtitle else R.string.swipe_settings_use_old_swipe_subtitle_short),
-                    setting = LegacySwipeSetting
-                )
-            }
-        },
 
         // Required by the license of the swipe model's weights
         userSettingDecorationOnly {

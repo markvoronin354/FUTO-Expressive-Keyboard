@@ -48,7 +48,6 @@ import org.futo.inputmethod.latin.uix.settings.useDataStoreValue
 import org.futo.inputmethod.latin.uix.settings.userSettingDecorationOnly
 import org.futo.inputmethod.latin.uix.settings.userSettingNavigationItem
 import org.futo.inputmethod.latin.uix.theme.Typography
-import org.futo.inputmethod.updates.openManualUpdateCheck
 
 val HomeScreenLite = UserSettingsMenu(
     title = R.string.settings_home_title,
@@ -72,12 +71,6 @@ val HomeScreenLite = UserSettingsMenu(
         },
 
         userSettingNavigationItem(
-            title = R.string.settings_check_for_updates_manually,
-            style = NavigationItemStyle.Misc,
-            navigate = { nav -> nav.context.openManualUpdateCheck() }
-        ),
-
-        userSettingNavigationItem(
             title = R.string.language_settings_title,
             style = NavigationItemStyle.HomePrimary,
             navigateTo = "languages",
@@ -92,6 +85,13 @@ val HomeScreenLite = UserSettingsMenu(
         ),
 
         userSettingNavigationItem(
+            title = R.string.theme_settings_title,
+            style = NavigationItemStyle.HomeTertiary,
+            navigateTo = "themes",
+            icon = R.drawable.themes
+        ),
+
+        userSettingNavigationItem(
             title = SwipeMenu.title,
             style = NavigationItemStyle.HomePrimary,
             navigateTo = SwipeMenu.navPath,
@@ -100,7 +100,7 @@ val HomeScreenLite = UserSettingsMenu(
 
         userSettingNavigationItem(
             title = R.string.prediction_settings_title,
-            style = NavigationItemStyle.HomeTertiary,
+            style = NavigationItemStyle.HomeSecondary,
             navigateTo = PredictiveTextMenu.navPath,
             icon = R.drawable.text_prediction
         ),
@@ -131,13 +131,6 @@ val HomeScreenLite = UserSettingsMenu(
             icon = R.drawable.smile
         ),
 
-        userSettingNavigationItem(
-            title = R.string.theme_settings_title,
-            style = NavigationItemStyle.HomeTertiary,
-            navigateTo = "themes",
-            icon = R.drawable.themes
-        ),
-
         //if(!isPaid) {
         userSettingNavigationItem(
             title = R.string.payment_screen_short_title,
@@ -150,10 +143,24 @@ val HomeScreenLite = UserSettingsMenu(
         //}
 
         userSettingNavigationItem(
-            title = R.string.help_menu_title,
+            title = R.string.settings_backup_title,
             style = NavigationItemStyle.HomeSecondary,
+            navigateTo = "misc",
+            icon = R.drawable.more_horizontal
+        ),
+
+        userSettingNavigationItem(
+            title = R.string.help_menu_title,
+            style = NavigationItemStyle.HomeTertiary,
             navigateTo = "help",
             icon = R.drawable.help_circle
+        ),
+
+        userSettingNavigationItem(
+            title = R.string.credits_menu_title,
+            style = NavigationItemStyle.HomeSecondary,
+            navigateTo = "credits",
+            icon = R.drawable.heart
         ),
 
         //if(isDeveloper || LocalInspectionMode.current) {
@@ -166,20 +173,6 @@ val HomeScreenLite = UserSettingsMenu(
             useDataStoreValue(IS_DEVELOPER) == true || LocalInspectionMode.current
         }),
         //}
-
-        userSettingNavigationItem(
-            title = R.string.misc_settings_title,
-            style = NavigationItemStyle.HomeSecondary,
-            navigateTo = "misc",
-            icon = R.drawable.more_horizontal
-        ),
-
-        userSettingNavigationItem(
-            title = R.string.credits_menu_title,
-            style = NavigationItemStyle.HomeTertiary,
-            navigateTo = "credits",
-            icon = R.drawable.heart
-        ),
     )
 )
 

@@ -79,7 +79,6 @@ import org.futo.inputmethod.latin.uix.theme.withUserFont
 import org.futo.inputmethod.latin.uix.theme.ThemeSeedColorSetting
 import org.futo.inputmethod.latin.uix.theme.AnimationSpeedSetting
 import org.futo.inputmethod.latin.uix.theme.PopupAnimationSetting
-import org.futo.inputmethod.latin.uix.theme.PressAnimationSetting
 import org.futo.inputmethod.latin.uix.theme.ExpressiveKeysSetting
 import org.futo.inputmethod.latin.uix.theme.ShapeAmountSetting
 import org.futo.inputmethod.latin.uix.KeyHintsSetting
@@ -454,7 +453,6 @@ class LatinIME : InputMethodServiceCompose(), LatinIMELegacy.SuggestionStripCont
                     getSettingFlow(ExpressiveKeysSetting),
                     getSettingFlow(ShapeAmountSetting),
                     getSettingFlow(AccentShapeSetting),
-                    getSettingFlow(PressAnimationSetting),
                     getSettingFlow(PopupAnimationSetting),
                     getSettingFlow(AnimationSpeedSetting),
                     getSettingFlow(KeyFontSetting),

@@ -68,6 +68,11 @@ import org.futo.inputmethod.latin.uix.settings.ScrollableList
 import org.futo.inputmethod.latin.uix.settings.SettingsGroup
 import org.futo.inputmethod.latin.uix.settings.UserSettingsMenu
 import org.futo.inputmethod.latin.uix.settings.userSettingNavigationItem
+import org.futo.inputmethod.latin.uix.settings.userSettingToggleDataStore
+import org.futo.inputmethod.latin.uix.settings.UserSetting
+import org.futo.inputmethod.latin.uix.settings.pages.PanelAnimationDropDown
+import org.futo.inputmethod.latin.uix.settings.pages.PanelAnimationSpeedSlider
+import org.futo.inputmethod.latin.uix.settings.pages.PowerSavingDropDown
 import org.futo.inputmethod.latin.uix.settings.SettingToggleDataStore
 import org.futo.inputmethod.latin.uix.settings.useDataStore
 import org.futo.inputmethod.latin.uix.settings.useDataStoreValue
@@ -111,8 +116,6 @@ import org.futo.inputmethod.latin.uix.settings.SettingSliderForDataStoreItem
 import org.futo.inputmethod.latin.uix.theme.AnimationSpeedSetting
 import org.futo.inputmethod.latin.uix.theme.PopupAnimation
 import org.futo.inputmethod.latin.uix.theme.PopupAnimationSetting
-import org.futo.inputmethod.latin.uix.theme.PressAnimation
-import org.futo.inputmethod.latin.uix.theme.PressAnimationSetting
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.FlowRow
 import org.futo.inputmethod.latin.uix.theme.ZipThemes
@@ -380,8 +383,9 @@ fun VisitThemeStoreButton(short: Boolean = false) {
 fun ThemePicker(
     onDeleteCustomTheme: (String) -> Unit,
     onCustomTheme: () -> Unit,
-    // Settings app only: its dialog and text field can't be used inside the keyboard's theme panel
-    showThemeColor: Boolean = false,
+    // Theme color and the customization pages need the settings app: the keyboard's theme panel has no
+    // dialogs, text fields or navigation
+    inSettingsApp: Boolean = false,
 ) {
     val context = LocalContext.current
 
@@ -425,7 +429,7 @@ fun ThemePicker(
                     Arrangement.Start
                 }
             ) {
-                if (showThemeColor) item(span = { GridItemSpan(maxCurrentLineSpan) }) {
+                if (inSettingsApp) item(span = { GridItemSpan(maxCurrentLineSpan) }) {
                     CompositionLocalProvider(LocalLayoutDirection provides originalDirection) {
                         ThemeColorSection(
                             currentTheme = getThemeOption(context, currentTheme).orDefault(context).key,
@@ -508,8 +512,13 @@ fun ThemePicker(
                 item(span = { GridItemSpan(maxCurrentLineSpan) }) { }
 
                 item(span = { GridItemSpan(maxCurrentLineSpan) }) {
-                    if(ZipThemes.ThemeFileName.fromSetting(currentTheme) == null) {
-                        CompositionLocalProvider(LocalLayoutDirection provides originalDirection) {
+                    CompositionLocalProvider(LocalLayoutDirection provides originalDirection) {
+                        // Custom and built-in theme files decide their own key look
+                        val hasKeyToggles = ZipThemes.ThemeFileName.fromSetting(currentTheme) == null
+                        if(hasKeyToggles || inSettingsApp) {
+                            ScreenTitle(stringResource(R.string.theme_settings_customize))
+                        }
+                        if(hasKeyToggles) {
                             SettingsGroup {
                                 SettingToggleDataStore(
                                     title = stringResource(R.string.theme_settings_expressive_keys),
@@ -522,14 +531,8 @@ fun ThemePicker(
                                 )
                             }
                         }
-                    }
-                }
-
-                item(span = { GridItemSpan(maxCurrentLineSpan) }) {
-                    CompositionLocalProvider(LocalLayoutDirection provides originalDirection) {
-                        if(!isInspecting) {
+                        if(inSettingsApp && !isInspecting) {
                             val navController = LocalNavController.current
-                            ScreenTitle(stringResource(R.string.theme_settings_customize))
                             SettingsGroup {
                                 NavigationItem(
                                     title = stringResource(R.string.theme_settings_shapes),
@@ -568,10 +571,11 @@ fun ThemePicker(
     }
 }
 
-/** Not shown as a page of its own: it makes the four customization pages show up in settings search. */
+/** Not shown as a page of its own: it makes the theme options show up in settings search. */
 val ThemeCustomizeMenu = UserSettingsMenu(
     title = R.string.theme_settings_customize,
-    navPath = "themeCustomize", registerNavPath = false,
+    // Search opens this path when a result's heading is tapped, so it must be a real page
+    navPath = "themes", registerNavPath = false,
     settings = listOf(
         // Lives at the top of the Themes page
         userSettingNavigationItem(
@@ -608,6 +612,19 @@ val ThemeCustomizeMenu = UserSettingsMenu(
             navigateTo = "themeAnimations",
             icon = R.drawable.swipe_icon
         ),
+        userSettingToggleDataStore(
+            title = R.string.theme_settings_expressive_keys,
+            subtitle = R.string.theme_settings_expressive_keys_subtitle,
+            setting = ExpressiveKeysSetting
+        ),
+        userSettingToggleDataStore(
+            title = R.string.theme_settings_key_borders,
+            setting = KeyBordersSetting
+        ),
+        // On the Animations page
+        UserSetting(name = R.string.panel_animation_setting) { PanelAnimationDropDown() },
+        UserSetting(name = R.string.panel_animation_speed_setting) { PanelAnimationSpeedSlider() },
+        UserSetting(name = R.string.power_saving_setting) { PowerSavingDropDown() },
     )
 )
 
@@ -649,7 +666,6 @@ private fun PhotoSettings() {
         }
     }
 
-    ScreenTitle(stringResource(R.string.theme_settings_photo), showBack = false)
     val hasPhoto = version.value != 0L
     SettingItem(
         title = stringResource(if (hasPhoto) R.string.theme_settings_photo_change else R.string.theme_settings_photo_choose),
@@ -764,15 +780,9 @@ private fun FontSettings() {
     )
 }
 
-/** Key press animation, key popup animation and animation speed. */
+/** Key popup animation, animation speed, the transition between panels, and power saving. */
 @Composable
 private fun AnimationSettings() {
-    SettingRadio(
-        title = stringResource(R.string.theme_settings_press_animation),
-        options = PressAnimation.entries.map { it.name },
-        optionNames = PressAnimation.entries.map { stringResource(it.title) },
-        setting = useDataStore(PressAnimationSetting),
-    )
     SettingRadio(
         title = stringResource(R.string.theme_settings_popup_animation),
         options = PopupAnimation.entries.map { it.name },
@@ -787,9 +797,20 @@ private fun AnimationSettings() {
         transform = { (it * 10f).roundToInt() / 10f },
         indicator = { "${it}×" },
     )
+
+    ScreenTitle(stringResource(R.string.settings_section_transitions))
+    SettingsGroup {
+        PanelAnimationDropDown()
+        PanelAnimationSpeedSlider()
+    }
+
+    ScreenTitle(stringResource(R.string.settings_section_battery))
+    SettingsGroup {
+        PowerSavingDropDown()
+    }
 }
 
-/** Key corner roundness, on top of whatever the theme asks for. Shown on Shapes and Keyboard settings. */
+/** Key corner roundness, on top of whatever the theme asks for. Shown on the Keyboard settings. */
 @Composable
 fun KeyCornersSlider() {
     SettingSliderForDataStoreItem(
@@ -815,8 +836,6 @@ private fun ShapeSettings() {
         optionNames = ShapeAmount.entries.map { stringResource(it.title) },
         setting = amount,
     )
-
-    KeyCornersSlider()
 
     if(shapeAmountOf(amount.value) != ShapeAmount.None) {
         ScreenTitle(stringResource(R.string.theme_settings_accent_shape), showBack = false)
