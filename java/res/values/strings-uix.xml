@@ -556,6 +556,13 @@
     <string name="emoji_return_to_letters_setting">Return to letters after an emoji</string>
     <string name="emoji_size_setting">Emoji size</string>
     <string name="emoji_style_custom">My font file</string>
+    <string name="swipe_keys_setting">Swiping across the keys</string>
+    <string name="swipe_keys_type">Type words</string>
+    <string name="swipe_keys_cursor">Move cursor</string>
+    <string name="swipe_keys_nothing">Nothing</string>
+    <string name="action_swipe_mode_title">Swipe: words or cursor</string>
+    <string name="action_swipe_mode_cursor">Swiping moves the cursor</string>
+    <string name="action_swipe_mode_typing">Swiping types words</string>
     <string name="popup_style_setting">Long-press popup style</string>
     <string name="popup_style_theme">Theme (one panel)</string>
     <string name="popup_style_shapes">Shapes</string>

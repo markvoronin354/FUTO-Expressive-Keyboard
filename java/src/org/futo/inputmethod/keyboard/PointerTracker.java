@@ -161,6 +161,12 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
     private boolean mSpacebarLongPressed = false;
     private boolean mMovedByLines = false;
     private boolean mSwipingLanguageVertically = false;
+    // Full keyboard cursor: this press started on a letter and turns into a cursor drag if it
+    // travels far enough
+    private boolean mSwipeCursorArmed = false;
+    private boolean mSwipingCursor = false;
+    // More than the space bar needs, so that fast, sloppy taps still type their letter
+    private static final int sSwipeCursorStart = (int)(24.0 * Resources.getSystem().getDisplayMetrics().density);
 
     // true if keyboard layout has been changed.
     private boolean mKeyboardLayoutHasBeenChanged;
@@ -734,6 +740,8 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
         mKeyboardLayoutHasBeenChanged = false;
         mIsTrackingForActionDisabled = false;
         resetKeySelectionByDraggingFinger();
+        // Not left over from the last press, should this one not be on a key
+        mSwipeCursorArmed = false;
         if (key != null) {
             // This onPress call may have changed keyboard layout. Those cases are detected at
             // {@link #setKeyboard}. In those cases, we should update key according to the new
@@ -771,6 +779,11 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
             mIsFlickingKey = !mIsSlidingCursor && key.getHasFlick();
             mFlickDirection = key.flickDirection(0, 0);
             mCurrentKey = key;
+
+            mSwipingCursor = false;
+            mSwipeCursorArmed = mKeyboard != null && mKeyboard.mId.isAlphabetKeyboard()
+                    && !mIsFlickingKey && Character.isLetter(key.getCode())
+                    && KeyGestures.swipeMovesCursor();
         }
     }
 
@@ -1049,7 +1062,62 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
         return true;
     }
 
+    /**
+     * A finger that went down on a letter while swiping is set to move the cursor. It stays that
+     * letter's press until it has travelled far enough, then works like a touchpad.
+     */
+    private void onSwipeCursorMove(final int x, final int y) {
+        if (!mSwipingCursor) {
+            // Rolling from key to key with two thumbs is typing, but holding Shift selects
+            if (getDistance(x, y, mStartX, mStartY) < sSwipeCursorStart
+                    || (getActivePointerTrackerCount() > 1
+                            && !sPointerTrackerQueue.hasModifierKeyOlderThan(this))) {
+                return;
+            }
+            mSwipingCursor = true;
+            mCursorMoved = true;
+            sTimerProxy.cancelKeyTimersOf(this);
+            final Key key = mCurrentKey;
+            // No key from here on: cursor moves can change the layout, which must not type
+            mCurrentKey = null;
+            if (key != null) {
+                setReleasedKeyGraphics(key, true /* withAnimation */);
+                callListenerOnRelease(key, key.getCode(), false /* withSliding */);
+            }
+            mStartX = x;
+            mStartY = y;
+            return;
+        }
+
+        final float step = sPointerStep / KeyGestures.cursorSpeed();
+        final float lineStep = 2 * sPointerStep / KeyGestures.lineSpeed();
+        final int dx = x - mStartX;
+        final int dy = y - mStartY;
+        // Same as the space bar: whichever direction has gone further wins, and a step in one
+        // direction restarts the other
+        final int lines = (int)(dy / lineStep);
+        if (lines != 0 && Math.abs(dy) / lineStep > Math.abs(dx) / step) {
+            mStartY += (int)(lines * lineStep);
+            mStartX = x;
+            sListener.onMovePointerVertical(lines);
+            return;
+        }
+        final int steps = (int)(dx / step);
+        if (steps != 0) {
+            mStartX += (int)(steps * step);
+            mStartY = y;
+            sListener.onMovePointer(steps);
+        }
+    }
+
     private void onMoveEventInternal(final int x, final int y, final long eventTime) {
+        if (mSwipeCursorArmed) {
+            onSwipeCursorMove(x, y);
+            mLastX = x;
+            mLastY = y;
+            return;
+        }
+
         final int lastX = mLastX;
         final int lastY = mLastY;
         final Key oldKey = mCurrentKey;

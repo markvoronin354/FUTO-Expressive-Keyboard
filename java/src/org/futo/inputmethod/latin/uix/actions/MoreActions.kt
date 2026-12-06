@@ -92,7 +92,7 @@ fun ActionItem(action: Action, modifier: Modifier = Modifier, dragIcon: Boolean 
                 ) {
                     Spacer(modifier = Modifier.weight(1.0f))
                     Icon(
-                        painterResource(id = action.icon),
+                        painterResource(id = actionIcon(action)),
                         contentDescription = null,
                         modifier = Modifier.align(
                             CenterHorizontally

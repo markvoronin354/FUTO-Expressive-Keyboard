@@ -351,6 +351,8 @@ public class LatinIMELegacy implements KeyboardActionListener,
 
     public void updateMainKeyboardViewSettings() {
         final MainKeyboardView mainKeyboardView = mKeyboardSwitcher.getMainKeyboardView();
+        // Settings can change before the keyboard has ever been shown
+        if (mainKeyboardView == null) return;
         SettingsValues currentSettingsValues = mSettings.getCurrent();
 
         mainKeyboardView.setImeAllowsGestureInput(

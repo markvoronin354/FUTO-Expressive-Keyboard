@@ -46,6 +46,7 @@ val AllActionsMap = mapOf(
     "translate" to TranslateAction,
     "gif" to GifAction,
     "incognito" to IncognitoAction,
+    "swipe_mode" to SwipeModeAction,
 )
 
 val ActionToId = AllActionsMap.entries.associate { it.value to it.key }

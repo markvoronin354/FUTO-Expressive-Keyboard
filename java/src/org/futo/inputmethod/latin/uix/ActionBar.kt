@@ -154,6 +154,7 @@ import org.futo.inputmethod.latin.suggestions.SuggestionStripViewListener
 import org.futo.inputmethod.latin.uix.actions.FavoriteActions
 import org.futo.inputmethod.latin.uix.actions.MoreActionsAction
 import org.futo.inputmethod.latin.uix.actions.PinnedActions
+import org.futo.inputmethod.latin.uix.actions.actionIcon
 import org.futo.inputmethod.latin.uix.actions.toActionList
 import org.futo.inputmethod.latin.uix.settings.useDataStore
 import org.futo.inputmethod.latin.uix.settings.useDataStoreValue
@@ -953,7 +954,7 @@ fun LazyItemScope.ActionItem(idx: Int, action: Action, onSelect: (Action) -> Uni
             contentAlignment = Center
         ) {
             Icon(
-                painter = painterResource(id = action.icon),
+                painter = painterResource(id = actionIcon(action)),
                 contentDescription = stringResource(action.name),
                 tint = if (pressed) scheme.onPrimaryContainer else contentCol,
                 modifier = Modifier.size(20.dp),
@@ -976,7 +977,7 @@ fun LazyItemScope.ActionItem(idx: Int, action: Action, onSelect: (Action) -> Uni
             onLongClick = action.altPressImpl?.let { { onLongSelect(action) } },
             onClick = { onSelect(action) }), contentAlignment = Center) {
         Icon(
-            painter = painterResource(id = action.icon),
+            painter = painterResource(id = actionIcon(action)),
             contentDescription = stringResource(action.name),
             tint = contentCol,
             modifier = Modifier.size(20.dp),
@@ -1103,7 +1104,7 @@ fun ActionItemSmall(action: Action, onSelect: (Action) -> Unit, onLongSelect: (A
         contentDescription = stringResource(action.name)
     ) { fgCol ->
         Icon(
-            painter = painterResource(id = action.icon),
+            painter = painterResource(id = actionIcon(action)),
             contentDescription = stringResource(action.name),
             tint = fgCol,
             modifier = Modifier.size(16.dp)

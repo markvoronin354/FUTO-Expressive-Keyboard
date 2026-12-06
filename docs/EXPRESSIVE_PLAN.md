@@ -351,7 +351,10 @@ it checks such moves with Home / End and puts the cursor back (this one can flic
 - [x] **7.6 Choose the language key's long press** (S). Source: `globeLongPress` in
       `EK:KeyboardService.kt` (line 3159). Target: `PointerTracker.java`,
       `keyboard/MainKeyboardView.java`.
-- [ ] **7.7 Full-keyboard cursor** (M). Our own feature, not a port (a quick search of Expressive
+      7.7 built and checked by the user on 2026-12-05: `PointerTracker.onSwipeCursorMove` (starts
+      after 24 dp), `KeyGestures.setSwipeMode`, `uix/actions/SwipeModeAction.kt`; the setting is on the
+      Swipe settings page in place of the swipe typing switch.
+- [x] **7.7 Full-keyboard cursor** (M). Our own feature, not a port (a quick search of Expressive
       found nothing like it). An alternative to swipe typing: tapping still types, and dragging across
       the letter keys moves the cursor in any direction, like a laptop touchpad.
       - Setting "Swiping across the keys": **Type words** (default), **Move cursor**, **Nothing**.
@@ -439,6 +442,8 @@ section in `theme.txt` (or `skin` in `config.json`), read by `theme/serializatio
 ---
 
 ## Progress log
+- 2026-12-05: 7.7 done (full-keyboard cursor with a toolbar button), checked by the user on the phone.
+  Phases 6-9 are complete.
 - 2026-12-05: phase 9 done (9.2, 9.9), checked by the user on the phone.
 - 2026-12-05: phase 8 done (8.1-8.4, 8.6, 8.7, 8.10), checked by the user on the phone. 8.7 grew into
   Expressive's transitions between letters, symbols and panels.

@@ -29,6 +29,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import org.futo.inputmethod.latin.KeyGestures
+import org.futo.inputmethod.latin.SwipeCursorSetting
+import org.futo.inputmethod.latin.uix.settings.DropDownPickerSettingItem
+import org.futo.inputmethod.latin.uix.settings.useSharedPrefsBool
 import org.futo.inputmethod.latin.DisplayTop4Setting
 import org.futo.inputmethod.latin.LegacySwipeSetting
 import org.futo.inputmethod.latin.R
@@ -215,16 +221,42 @@ fun KASROZMenu() {
     }
 }
 
+@Composable
+private fun SwipeKeysDropDown() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val typing = useSharedPrefsBool(Settings.PREF_GESTURE_INPUT, true)
+    val cursor = useDataStore(SwipeCursorSetting)
+    val modes = mapOf(
+        KeyGestures.SWIPE_TYPES to stringResource(R.string.swipe_keys_type),
+        KeyGestures.SWIPE_CURSOR to stringResource(R.string.swipe_keys_cursor),
+        KeyGestures.SWIPE_NOTHING to stringResource(R.string.swipe_keys_nothing),
+    )
+
+    DropDownPickerSettingItem(
+        label = stringResource(R.string.swipe_keys_setting),
+        options = modes.keys.toList(),
+        selection = when {
+            typing.value -> KeyGestures.SWIPE_TYPES
+            cursor.value -> KeyGestures.SWIPE_CURSOR
+            else -> KeyGestures.SWIPE_NOTHING
+        },
+        onSet = { mode -> scope.launch { KeyGestures.setSwipeMode(context, mode) } },
+        getDisplayName = { modes[it] ?: "?" },
+    )
+}
+
 val SwipeMenu = UserSettingsMenu(
     title = R.string.swipe_settings_title,
     navPath = "swipe", registerNavPath = true,
     settings = listOf(
-        userSettingToggleSharedPrefs(
-            title = R.string.swipe_settings_enable_swipe_typing,
-            subtitle = R.string.swipe_settings_enable_swipe_typing_subtitle,
-            key = Settings.PREF_GESTURE_INPUT,
-            default = {true},
-        ),
+        // Takes the place of FUTO's swipe typing switch: typing words is one of the choices
+        UserSetting(
+            name = R.string.swipe_keys_setting,
+            searchTags = R.string.swipe_settings_enable_swipe_typing
+        ) {
+            SwipeKeysDropDown()
+        },
 
         userSettingToggleSharedPrefs(
             title = R.string.swipe_settings_sensitive_swipe,

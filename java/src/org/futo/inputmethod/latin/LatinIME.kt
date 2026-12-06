@@ -245,6 +245,7 @@ class LatinIME : InputMethodServiceCompose(), LatinIMELegacy.SuggestionStripCont
         latinIMELegacy.updateTheme()
 
         if(settingsRefreshRequired) {
+            latinIMELegacy.updateMainKeyboardViewSettings()
             latinIMELegacy.mKeyboardSwitcher.loadKeyboard(
                 currentInputEditorInfo ?: return,
                 latinIMELegacy.mSettings.current,
@@ -562,6 +563,8 @@ class LatinIME : InputMethodServiceCompose(), LatinIMELegacy.SuggestionStripCont
     private val liveLayoutKeys = setOf(
         PREF_SPACE_BAR_WIDTH,
         PREF_ROW_SPACING,
+        // Swipe typing on or off, also from the toolbar while the keyboard is open
+        Settings.PREF_GESTURE_INPUT,
         PREF_ENTER_WIDTH,
         PREF_NUMBER_ROW_HEIGHT,
         KeyboardSizingCalculator.PREF_KEY_GAP,
