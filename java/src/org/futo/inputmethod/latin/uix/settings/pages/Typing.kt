@@ -105,6 +105,7 @@ import org.futo.inputmethod.latin.uix.SettingsKey
 import org.futo.inputmethod.latin.uix.SwipeDownToHideSetting
 import org.futo.inputmethod.latin.uix.InlineCalculatorSetting
 import org.futo.inputmethod.latin.DashMergeSetting
+import org.futo.inputmethod.latin.HoldEnterToSendSetting
 import org.futo.inputmethod.latin.uix.getSettingBlocking
 import org.futo.inputmethod.latin.uix.setSettingBlocking
 import org.futo.inputmethod.latin.uix.settings.BottomSpacer
@@ -636,23 +637,33 @@ val LongPressMenu = UserSettingsMenu(
         },
 
         UserSetting(name = R.string.morekey_settings_spacebar_hold_shortcut) {
-            val setting = useSharedPrefsInt(
-                key = Settings.PREF_SPACEBAR_HOLD_MODE,
-                default = remember { Settings.getInstance().current.mSpacebarHoldMode }
-            )
+            SpaceHoldSetting()
+        },
 
-            val modes = mapOf(
-                Settings.SPACEBAR_MODE_CURSOR to stringResource(R.string.morekey_settings_spacebar_hold_shortcut_cursor),
-                Settings.SPACEBAR_MODE_LANGUAGE to stringResource(R.string.morekey_settings_spacebar_hold_shortcut_language),
-            )
+        UserSetting(name = R.string.space_vertical_swipe_title) {
+            SpaceVerticalSwipeDropDown()
+        },
 
-            DropDownPickerSettingItem(
-                label = stringResource(R.string.morekey_settings_spacebar_hold_shortcut),
-                options = modes.keys.toList(),
-                selection = setting.value,
-                onSet = { setting.setValue(it) },
-                getDisplayName = { modes[it] ?: "?" },
-            )
+        UserSetting(name = R.string.space_cursor_speed_title) {
+            SpaceCursorSpeedSlider()
+        },
+
+        UserSetting(name = R.string.space_line_speed_title) {
+            SpaceLineSpeedSlider()
+        },
+
+        userSettingDecorationOnly {
+            ScreenTitle(stringResource(R.string.enter_and_language_keys_title))
+        },
+
+        userSettingToggleDataStore(
+            title = R.string.hold_enter_send_title,
+            subtitle = R.string.hold_enter_send_subtitle,
+            setting = HoldEnterToSendSetting
+        ),
+
+        UserSetting(name = R.string.language_key_hold_title) {
+            LanguageKeyHoldSetting()
         },
 
         // TODO: Might not work well for showing up in search

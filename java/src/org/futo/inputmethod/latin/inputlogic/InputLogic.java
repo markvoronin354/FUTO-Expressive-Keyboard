@@ -29,6 +29,7 @@ import android.view.inputmethod.EditorInfo;
 import org.futo.inputmethod.accessibility.AccessibilityUtils;
 import org.futo.inputmethod.compat.SuggestionSpanUtils;
 import org.futo.inputmethod.engine.IMEHelper;
+import org.futo.inputmethod.latin.LineCursor;
 import org.futo.inputmethod.engine.general.GeneralIME;
 import org.futo.inputmethod.event.Event;
 import org.futo.inputmethod.event.InputTransaction;
@@ -98,6 +99,7 @@ public final class InputLogic {
     private static final String TAG = InputLogic.class.getSimpleName();
 
     private final IMEHelper mImeHelper;
+    private final LineCursor mLineCursor;
     private final GeneralIME mIme;
     public final SuggestionStripViewAccessor mSuggestionStripViewAccessor;
 
@@ -221,6 +223,8 @@ public final class InputLogic {
         mSuggest = new Suggest(dictionaryFacilitator);
         mDictionaryFacilitator = dictionaryFacilitator;
         mImeHelper = imeHelper;
+        mLineCursor = new LineCursor(imeHelper.getLifecycleScope(),
+                imeHelper::getCurrentInputConnection);
         mIme = ime;
     }
 
@@ -324,6 +328,7 @@ public final class InputLogic {
      * Clean up the input logic after input is finished.
      */
     public void finishInput() {
+        mLineCursor.cancel();
         rememberCommittedEmail();
         resetInput();
         clearRememberedSuggestedWords();
@@ -3012,6 +3017,23 @@ public final class InputLogic {
         cursorStep(steps, stepOverWords, select);
     }
 
+
+    /** Moves the cursor by lines with the arrow keys; negative is up. */
+    public void cursorUpDown(final int steps, final boolean select) {
+        final SettingsValues settingsValues = Settings.getInstance().getCurrent();
+        resetInput();
+
+        // Terminals have no text to look at and want the keys regardless
+        if (settingsValues.mInputAttributes.mSendKeyEventsMode) {
+            final int keyCode = steps < 0 ? KeyEvent.KEYCODE_DPAD_UP : KeyEvent.KEYCODE_DPAD_DOWN;
+            for (int i = 0; i < Math.abs(steps); i++) {
+                sendDownUpKeyEvent(keyCode, select ? KeyEvent.META_SHIFT_ON : 0);
+            }
+            return;
+        }
+
+        mLineCursor.move(steps, select);
+    }
 
     /**
      * Shifts the cursor left by a number of characters

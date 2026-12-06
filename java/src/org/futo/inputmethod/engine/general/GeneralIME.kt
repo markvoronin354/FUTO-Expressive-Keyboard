@@ -659,6 +659,19 @@ class GeneralIME(val helper: IMEHelper) : IMEInterface, WordLearner, SuggestionS
         }
     }
 
+    override fun onMovePointerVertical(steps: Int) {
+        setNeutralSuggestionStrip()
+
+        val shiftMode: Int = helper.keyboardShiftMode
+        val select = (shiftMode == WordComposer.CAPS_MODE_MANUAL_SHIFTED)
+                || (shiftMode == WordComposer.CAPS_MODE_MANUAL_SHIFT_LOCKED)
+        if (select) {
+            inputLogic.disableRecapitalization()
+        }
+
+        inputLogic.cursorUpDown(steps, select)
+    }
+
     override fun onMoveDeletePointer(steps: Int) {
         setNeutralSuggestionStrip()
         if (inputLogic.mConnection.hasCursorPosition()) {

@@ -67,6 +67,7 @@ import org.futo.inputmethod.latin.utils.toEnumOrNull
 import org.futo.inputmethod.v2keyboard.KeyboardLayoutSetV2
 import java.io.File
 import java.util.Locale
+import org.futo.inputmethod.latin.LineCursor
 import kotlin.math.max
 import kotlin.math.min
 
@@ -239,6 +240,7 @@ class ChineseIME(val helper: IMEHelper) : IMEInterface, SuggestionStripViewAcces
 
     private val rime: Rime
     private val connect get() = helper.getCurrentInputConnection()
+    private val lineCursor by lazy { LineCursor(helper.lifecycleScope) { connect } }
     private val coroScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private val expandableUiCfg = ExpandableSuggestionBarConfiguration(true, false)
     private val maxBufferLength = 0x100000
@@ -685,6 +687,7 @@ class ChineseIME(val helper: IMEHelper) : IMEInterface, SuggestionStripViewAcces
     }
 
     override fun onFinishInput() {
+        lineCursor.cancel()
         if(editingState.active) return
         coroScope.launch {
             waitingToSelect = null
@@ -836,6 +839,9 @@ class ChineseIME(val helper: IMEHelper) : IMEInterface, SuggestionStripViewAcces
                 sendDownUpKeyEvent(KeyEvent.KEYCODE_DPAD_RIGHT, meta)
             }
         }
+    }
+    override fun onMovePointerVertical(steps: Int) {
+        lineCursor.move(steps, false)
     }
     override fun onUpWithPointerActive() {
         // TODO("Unsupported yet")

@@ -36,6 +36,7 @@ import org.futo.inputmethod.keyboard.internal.KeyboardState;
 import org.futo.inputmethod.keyboard.internal.PointerTrackerQueue;
 import org.futo.inputmethod.keyboard.internal.TimerProxy;
 import org.futo.inputmethod.keyboard.internal.TypingTimeRecorder;
+import org.futo.inputmethod.latin.KeyGestures;
 import org.futo.inputmethod.latin.R;
 import org.futo.inputmethod.latin.common.Constants;
 import org.futo.inputmethod.latin.common.CoordinateUtils;
@@ -158,6 +159,8 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
     private boolean mCursorMoved = false;
     private boolean mProgressReported = false;
     private boolean mSpacebarLongPressed = false;
+    private boolean mMovedByLines = false;
+    private boolean mSwipingLanguageVertically = false;
 
     // true if keyboard layout has been changed.
     private boolean mKeyboardLayoutHasBeenChanged;
@@ -761,6 +764,8 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
             mStartTime = System.currentTimeMillis();
             mStartedOnFastLongPress = key.isFastLongPress();
             mSpacebarLongPressed = false;
+            mMovedByLines = false;
+            mSwipingLanguageVertically = false;
 
             mIsSlidingCursor = key.getCode() == Constants.CODE_DELETE || key.getCode() == Constants.CODE_SPACE;
             mIsFlickingKey = !mIsSlidingCursor && key.getHasFlick();
@@ -963,6 +968,87 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
         }
     }
 
+    /**
+     * A finger moving after it went down on the space bar: moves the cursor or switches language.
+     *
+     * <p>The cursor is not locked to an axis: sideways and up/down movement are tracked from separate
+     * anchors, and a step on one axis moves the other's anchor to the finger, so the direction can
+     * change at any time without lifting, and wobble doesn't add up into a stray line.
+     * Up/down gestures and speeds are ported from Expressive Keyboard (MIT), EK:KeyView.kt.
+     *
+     * @return whether the settings give this movement a meaning on the space bar.
+     */
+    private boolean onSpaceMove(final int x, final int y, final Key key,
+            final SettingsValues settingsValues) {
+        final boolean held = mSpacebarLongPressed;
+        final boolean cursorHeld = held
+                && settingsValues.mSpacebarHoldMode == Settings.SPACEBAR_MODE_CURSOR;
+        final int sideSwipe = held ? Settings.SPACEBAR_MODE_OFF : settingsValues.mSpacebarSwipeMode;
+        final boolean sideLanguage = sideSwipe == Settings.SPACEBAR_MODE_LANGUAGE;
+        final boolean sideCursor = cursorHeld || sideSwipe == Settings.SPACEBAR_MODE_CURSOR;
+        // Keys with a vertical layout already use up/down for what others do sideways
+        final boolean useY = sideLanguage && key.getUseVerticalSwipe();
+        final int upDown = (useY || (held && !cursorHeld))
+                ? Settings.SPACEBAR_MODE_OFF : KeyGestures.verticalSwipeMode();
+        final boolean lineCursor = upDown == Settings.SPACEBAR_MODE_CURSOR;
+        final boolean lineLanguage = upDown == Settings.SPACEBAR_MODE_LANGUAGE
+                && !held && !sideLanguage;
+
+        if (!sideCursor && !sideLanguage && !lineCursor && !lineLanguage) return false;
+
+        final int swipeIgnoreTime = settingsValues.mKeyLongpressTimeout
+                / MULTIPLIER_FOR_LONG_PRESS_TIMEOUT_IN_SLIDING_INPUT;
+        if (mStartTime + swipeIgnoreTime >= System.currentTimeMillis()) return true;
+
+        final float step = sPointerStep / KeyGestures.cursorSpeed();
+        // Lines are further apart than characters, so they take more travel
+        final float lineStep = 2 * sPointerStep / KeyGestures.lineSpeed();
+        final int dx = x - mStartX;
+        final int dy = y - mStartY;
+
+        if (lineCursor && !mProgressReported) {
+            final float sideProgress = Math.abs(dx) / (sideLanguage ? sPointerHugeStep : step);
+            final int lines = (int)(dy / lineStep);
+            if (lines != 0 && ((!sideCursor && !sideLanguage)
+                    || Math.abs(dy) / lineStep > sideProgress)) {
+                mCursorMoved = true;
+                mMovedByLines = true;
+                mStartY += (int)(lines * lineStep);
+                mStartX = x;
+                sListener.onMovePointerVertical(lines);
+                return true;
+            }
+        }
+
+        if (lineLanguage && (mSwipingLanguageVertically
+                || (!mCursorMoved && Math.abs(dy) > Math.abs(dx)))) {
+            final float progress = -dy / (float)sPointerHugeStep;
+            if (mProgressReported || Math.abs(progress) > 0.25f) {
+                sListener.onSwipeLanguageProgress(progress);
+                mSwipingLanguageVertically = true;
+                mProgressReported = true;
+                mCursorMoved = true;
+            }
+        } else if (sideLanguage && !mMovedByLines) {
+            final float progress = (useY ? -dy : dx) / (float)sPointerHugeStep;
+            if (mProgressReported || Math.abs(progress) > 0.25f) {
+                sListener.onSwipeLanguageProgress(progress);
+                mProgressReported = true;
+                mCursorMoved = true;
+            }
+        } else if (sideCursor || mMovedByLines) {
+            // Once the cursor is moving by lines, sideways movement moves it too
+            final int steps = (int)(dx / step);
+            if (steps != 0) {
+                mCursorMoved = true;
+                mStartX += (int)(steps * step);
+                if (lineCursor) mStartY = y;
+                sListener.onMovePointer(steps);
+            }
+        }
+        return true;
+    }
+
     private void onMoveEventInternal(final int x, final int y, final long eventTime) {
         final int lastX = mLastX;
         final int lastY = mLastY;
@@ -970,40 +1056,11 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
 
         final SettingsValues settingsValues = Settings.getInstance().getCurrent();
 
-        if (!sInGesture && mIsSlidingCursor && oldKey != null && oldKey.getCode() == Constants.CODE_SPACE) {
-            boolean allowedBySettings = (mSpacebarLongPressed && settingsValues.mSpacebarHoldMode == Settings.SPACEBAR_MODE_CURSOR)
-                        || (!mSpacebarLongPressed && settingsValues.mSpacebarSwipeMode != Settings.SPACEBAR_MODE_OFF);
-
-            if(allowedBySettings) {
-                int pointerStep = sPointerStep;
-                boolean useY = false;
-                if (settingsValues.mSpacebarSwipeMode == Settings.SPACEBAR_MODE_LANGUAGE && !mSpacebarLongPressed) {
-                    pointerStep = sPointerHugeStep;
-                    useY = oldKey.getUseVerticalSwipe();
-                }
-
-
-                float stepProgress = ((useY ? -y : x) - (useY ? -mStartY : mStartX)) / ((float)pointerStep);
-                int steps = (int)stepProgress;
-                final int swipeIgnoreTime = settingsValues.mKeyLongpressTimeout / MULTIPLIER_FOR_LONG_PRESS_TIMEOUT_IN_SLIDING_INPUT;
-                if (mStartTime + swipeIgnoreTime < System.currentTimeMillis()) {
-                    if (settingsValues.mSpacebarSwipeMode == Settings.SPACEBAR_MODE_LANGUAGE && !mSpacebarLongPressed) {
-                        if(mProgressReported || Math.abs(stepProgress) > 0.25f) {
-                            sListener.onSwipeLanguageProgress(stepProgress);
-                            mProgressReported = true;
-                            mCursorMoved = true;
-                        }
-                    } else if(steps != 0) {
-                        mCursorMoved = true;
-                        mStartX += steps * pointerStep;
-                        sListener.onMovePointer(steps);
-                    }
-                }
-
-                mLastX = x;
-                mLastY = y;
-                return;
-            }
+        if (!sInGesture && mIsSlidingCursor && oldKey != null && oldKey.getCode() == Constants.CODE_SPACE
+                && onSpaceMove(x, y, oldKey, settingsValues)) {
+            mLastX = x;
+            mLastY = y;
+            return;
         }
 
         if (!sInGesture && mIsSlidingCursor && oldKey != null && oldKey.getCode() == Constants.CODE_DELETE
@@ -1222,6 +1279,14 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
         if (key == null) {
             return;
         }
+        // Hold Enter to send; in fields without a Send action the usual popup opens
+        if ((key.getCode() == Constants.CODE_ENTER || key.getCode() == Constants.CODE_SHIFT_ENTER)
+                && KeyGestures.holdEnterSends()
+                && sListener.onCustomRequest(Constants.CUSTOM_CODE_PERFORM_SEND)) {
+            cancelKeyTracking();
+            sListener.onReleaseKey(key.getCode(), false /* withSliding */);
+            return;
+        }
         if (key.getHasNoPanelAutoMoreKey()) {
             cancelKeyTracking();
             final int moreKeyCode = key.getMoreKeys().get(0).mCode;
@@ -1233,6 +1298,26 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
         }
         final int code = key.getCode();
         if (code == Constants.CODE_SPACE || code == Constants.CODE_LANGUAGE_SWITCH) {
+            final String holdAction = KeyGestures.holdActionFor(code);
+            if (holdAction.equals(KeyGestures.HOLD_NOTHING)) {
+                return;
+            }
+            if (holdAction.equals(KeyGestures.HOLD_PICKER)) {
+                if (sListener.onCustomRequest(Constants.CUSTOM_CODE_SHOW_INPUT_METHOD_PICKER)) {
+                    cancelKeyTracking();
+                    sListener.onReleaseKey(code, false /* withSliding */);
+                }
+                return;
+            }
+            final int actionCode = KeyGestures.actionKeyCode(holdAction);
+            if (actionCode != Constants.NOT_A_CODE) {
+                cancelKeyTracking();
+                sListener.onReleaseKey(code, false /* withSliding */);
+                sListener.onCodeInput(actionCode, Constants.NOT_A_COORDINATE,
+                        Constants.NOT_A_COORDINATE, false /* isKeyRepeat */);
+                return;
+            }
+
             int spacebarMode = Settings.getInstance().getCurrent().mSpacebarHoldMode;
             if(spacebarMode == Settings.SPACEBAR_MODE_CURSOR) {
                 mSpacebarLongPressed = true;
@@ -1366,6 +1451,11 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
         }
 
         if (code == Constants.CODE_SPACE) {
+            return longpressTimeout * 2;
+        }
+        // Sending can't be undone, so ask for a deliberate hold
+        if ((code == Constants.CODE_ENTER || code == Constants.CODE_SHIFT_ENTER)
+                && KeyGestures.holdEnterSends()) {
             return longpressTimeout * 2;
         }
         return longpressTimeout;

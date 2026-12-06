@@ -906,4 +906,16 @@ Default is %1$s</string>
     <string name="calculator_insert_result">Insert result %1$s</string>
     <string name="dash_merge_title">Two hyphens make a long dash</string>
     <string name="dash_merge_subtitle">Typing -- turns into —</string>
+
+    <!-- Expressive Phase 7: key gestures -->
+    <string name="space_vertical_swipe_title">Swipe up and down</string>
+    <string name="space_cursor_speed_title">Cursor speed sideways</string>
+    <string name="space_line_speed_title">Cursor speed up and down</string>
+    <string name="enter_and_language_keys_title">Enter and language keys</string>
+    <string name="hold_enter_send_title">Hold Enter to send</string>
+    <string name="hold_enter_send_subtitle">In apps with a Send button. Elsewhere holding Enter opens its usual popup</string>
+    <string name="language_key_hold_title">Hold the language key</string>
+    <string name="language_key_hold_same_as_space">Same as the space bar</string>
+    <string name="language_key_hold_picker">Switch language</string>
+    <string name="hold_action_nothing">Nothing</string>
 </resources>

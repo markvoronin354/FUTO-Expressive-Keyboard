@@ -282,7 +282,7 @@ code and still need a closer read when each item is started.
 
 ## Phase 6: typing conveniences
 
-- [ ] **6.1 Incognito toggle** (S). An action button that stops word learning and clipboard history.
+- [x] **6.1 Incognito toggle** (S). An action button that stops word learning and clipboard history.
       Source: `EK:KeyboardHeader.kt` (the `incognito` tool, line 743). Target: new action in
       `uix/actions/Registry.kt`; feed it into `InputAttributes.mNoLearning`, which the dictionaries,
       language model and Japanese engine already respect; skip saving in the clipboard listener
@@ -290,7 +290,7 @@ code and still need a closer read when each item is started.
       Done: `uix/actions/IncognitoAction.kt` (action in the More menu, badge in the action bar that
       turns it off), `InputAttributes.isLearningDisabled()`, clipboard, screenshots, recent emojis and
       RIME's user dictionary. Mozc and RIME pick the change up at the next text field.
-- [ ] **6.2 Inline calculator** (S). Typing `199+123=` offers the answer; tap to insert it. Off in
+- [x] **6.2 Inline calculator** (S). Typing `199+123=` offers the answer; tap to insert it. Off in
       password fields. Source: `Calc` in `EK:Plugins.kt` (line 790), `editorCalculation` in
       `EK:KeyboardService.kt` (line 1257). Target: new evaluator file, shown in the suggestion strip
       (`uix/ActionBar.kt`).
@@ -299,7 +299,7 @@ code and still need a closer read when each item is started.
 - [-] **6.3 Auto-closing brackets and quotes** (S). Typing `(` adds `)` and leaves the cursor inside.
       Source: `tryAutoPair` in `EK:KeyboardService.kt` (line 1676). Target:
       `latin/inputlogic/InputLogic.java`.
-- [ ] **6.4 Two hyphens become a long dash** (S). `--` turns into `—`. Source: `mergeDash` in
+- [x] **6.4 Two hyphens become a long dash** (S). `--` turns into `—`. Source: `mergeDash` in
       `EK:KeyboardService.kt` (line 1581). Target: `InputLogic.java`.
       Done: `InputLogic.tryMergeDashes`, setting `DashMergeSetting` on the Typing page.
 - [-] **6.5 Automatic space after punctuation.** Not needed: FUTO already does this, on by default
@@ -312,14 +312,22 @@ code and still need a closer read when each item is started.
 
 ## Phase 7: key gestures
 
-- [ ] **7.1 Hold Enter to send** (S). Source: `EK:KeyView.kt` (line 431), `EK:KeyboardService.kt`
+Built on 2026-12-05. Settings are on Keyboard settings -> Long-Press Keys & Spacebar, code in `latin/KeyGestures.kt`,
+`PointerTracker.onSpaceMove` / `onLongPressed` and `uix/settings/pages/KeyGestureSettings.kt`.
+7.1: Enter's popup only gives way in fields with a Send action, and the hold is twice as long.
+7.3: lines are 32 dp apart, characters 16 dp (at speed 1.0). Android's "up" on the top line jumps
+to the start of the text ("down" on the bottom line to the end). `latin/LineCursor.kt` asks the app
+for its line layout (Android 14+) and sends no key from an outermost line; where the app can't say,
+it checks such moves with Home / End and puts the cursor back (this one can flicker).
+
+- [x] **7.1 Hold Enter to send** (S). Source: `EK:KeyView.kt` (line 431), `EK:KeyboardService.kt`
       (line 2034). Target: `keyboard/PointerTracker.java`. **Conflict to decide:** FUTO's Enter key
       already has a long-press popup (Shift+Enter, field navigation, shortcuts; see
       `v2keyboard/TemplateKeys.kt`). With this setting on, the popup would have to give way.
 - [-] **7.2 Swipe up on a key for its hint symbol** (M). Source: `EK:KeyView.kt`
       (`isIntentionalUpFlick`, line 202; use at line 664), including a sensitivity slider. Target:
       `PointerTracker.java`, which already handles flick keys. Must be tested against swipe typing.
-- [ ] **7.3 Space bar up/down swipe** (M). Moves the cursor between lines, or switches language.
+- [x] **7.3 Space bar up/down swipe** (M). Moves the cursor between lines, or switches language.
       Source: `EK:KeyView.kt` (lines 536-610). Target: `PointerTracker.java`, options next to the
       existing space bar settings in `pages/Typing.kt`.
       **Required by the user: no axis lock.** While the space bar stays held, the cursor must switch
@@ -335,12 +343,12 @@ code and still need a closer read when each item is started.
       - Test that moving up from the first line or down from the last doesn't move focus out of the
         text field.
       - If up/down is set to switch language instead, this doesn't apply.
-- [ ] **7.4 Cursor speed sliders** (S). Horizontal speed for the space bar cursor, plus vertical
+- [x] **7.4 Cursor speed sliders** (S). Horizontal speed for the space bar cursor, plus vertical
       speed if 7.3 is kept. Source: `EK:KeyView.kt` (lines 593-603). Target: same as 7.3.
-- [ ] **7.5 More space bar long-press actions** (S). Emoji, clipboard, voice input, settings and so
+- [x] **7.5 More space bar long-press actions** (S). Emoji, clipboard, voice input, settings and so
       on, besides FUTO's current choices. Source: `spaceLongAction` in `EK:KeyboardService.kt`
       (line 2958). Target: `PointerTracker.java`, `SettingsValues.java`, `pages/Typing.kt`.
-- [ ] **7.6 Choose the language key's long press** (S). Source: `globeLongPress` in
+- [x] **7.6 Choose the language key's long press** (S). Source: `globeLongPress` in
       `EK:KeyboardService.kt` (line 3159). Target: `PointerTracker.java`,
       `keyboard/MainKeyboardView.java`.
 
@@ -400,6 +408,8 @@ code and still need a closer read when each item is started.
 ---
 
 ## Progress log
+- 2026-12-05: phase 7 done (7.1, 7.3-7.6). The user checked the two-way cursor and its stop at the top
+  and bottom lines on the phone; hold Enter to send and the long-press actions weren't reported on.
 - 2026-12-05 `886478f17`: titled option lists (emoji style, number row style, haptic feel, key sound,
   swipe suggestions, compact paste) get their own group, so their top corners are rounded
   (`UserSetting.ownSection`; set it on any new setting that draws a `SettingRadio`).

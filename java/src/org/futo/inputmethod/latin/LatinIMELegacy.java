@@ -48,6 +48,7 @@ import android.view.ViewGroup.LayoutParams;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodSubtype;
 
 import androidx.annotation.NonNull;
@@ -625,8 +626,33 @@ public class LatinIMELegacy implements KeyboardActionListener,
             if(!canDoLanguageSwitch()) return false;
             getLatinIME().getUixManager().showLanguageSwitcher();
             return true;
+        case Constants.CUSTOM_CODE_PERFORM_SEND:
+            return performSendAction();
         }
         return false;
+    }
+
+    /**
+     * Sends from a field that offers a Send action, including multi-line ones where a tap on Enter
+     * makes a new line. Ported from Expressive Keyboard (MIT), EK:KeyboardService.kt (holdEnter).
+     */
+    private boolean performSendAction() {
+        final EditorInfo editorInfo = mInputMethodService.getCurrentInputEditorInfo();
+        if (editorInfo == null
+                || (editorInfo.imeOptions & EditorInfo.IME_MASK_ACTION) != EditorInfo.IME_ACTION_SEND) {
+            return false;
+        }
+        final InputConnection connection = mInputMethodService.getCurrentInputConnection();
+        if (connection == null) return false;
+        connection.finishComposingText();
+        return connection.performEditorAction(EditorInfo.IME_ACTION_SEND);
+    }
+
+    @Override
+    public void onMovePointerVertical(int steps) {
+        mImeManager.getActiveIME(
+                mSettings.getCurrent()
+        ).onMovePointerVertical(steps);
     }
 
     @Override
