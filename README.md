@@ -60,8 +60,17 @@ permission** for two features. Typing, suggestions, swipe typing and voice input
 ## Building
 
 There are no downloads for this fork; you build it yourself. You need Android Studio, the Android SDK
-(API 35), NDK 28.2.13676358 and Python 3. Gradle uses JDK 21.
+(API 35), NDK 28.2.13676358, Python 3 and [Git LFS](https://git-lfs.com/). Gradle uses JDK 21.
 
+Install Git LFS **before** cloning (`brew install git-lfs` on macOS), then enable it once:
+```
+git lfs install
+```
+
+The swipe typing models are stored with it. Without Git LFS you get small placeholder files in their
+place, and the build stops with an error saying so.
+
+Then clone:
 ```
 git clone --recursive -b expressive-merge https://github.com/markvoronin354/FUTO-Expressive-Keyboard.git
 cd FUTO-Expressive-Keyboard
@@ -73,6 +82,11 @@ The last command matters: the build counts commits on a local `master` branch to
 If you forgot `--recursive`, fetch the submodules with:
 ```
 git submodule update --init --recursive
+```
+
+If you cloned before installing Git LFS, run `git lfs install` and then download the models:
+```
+git -C java/assets/futo-swipe lfs pull
 ```
 
 Then open the project in Android Studio, or run:

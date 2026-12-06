@@ -178,6 +178,32 @@ tasks.register('updateContributors') {
 
 preBuild.dependsOn updateLocales
 
+// Without Git LFS the swipe models are checked out as small text placeholders. Those package without
+// complaint, then crash the keyboard on the first swipe, so refuse to build with them.
+tasks.register('checkSwipeModels') {
+    def models = fileTree('java/assets/futo-swipe') { include '**/*.pte' }
+
+    doLast {
+        def placeholders = models.files.findAll {
+            it.length() < 1024 && it.text.startsWith('version https://git-lfs')
+        }
+
+        if (models.isEmpty() || !placeholders.isEmpty()) {
+            def problem = models.isEmpty()
+                    ? 'No swipe models found in java/assets/futo-swipe.'
+                    : "These swipe models are Git LFS placeholders: ${placeholders*.path.join(', ')}"
+
+            throw new GradleException("""$problem
+Install Git LFS (https://git-lfs.com), then run:
+  git lfs install
+  git submodule update --init --recursive
+  git -C java/assets/futo-swipe lfs pull""")
+        }
+    }
+}
+
+preBuild.dependsOn checkSwipeModels
+
 android {
     namespace 'org.futo.inputmethod.latin'
 
