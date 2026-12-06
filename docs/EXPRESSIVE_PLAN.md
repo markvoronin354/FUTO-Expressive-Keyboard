@@ -351,6 +351,22 @@ it checks such moves with Home / End and puts the cursor back (this one can flic
 - [x] **7.6 Choose the language key's long press** (S). Source: `globeLongPress` in
       `EK:KeyboardService.kt` (line 3159). Target: `PointerTracker.java`,
       `keyboard/MainKeyboardView.java`.
+- [ ] **7.7 Full-keyboard cursor** (M). Our own feature, not a port (a quick search of Expressive
+      found nothing like it). An alternative to swipe typing: tapping still types, and dragging across
+      the letter keys moves the cursor in any direction, like a laptop touchpad.
+      - Setting "Swiping across the keys": **Type words** (default), **Move cursor**, **Nothing**.
+        It replaces swipe typing rather than running alongside it, so tie it to the existing swipe
+        typing switch (`Settings.PREF_GESTURE_INPUT`) instead of adding a second, conflicting one.
+      - **Toolbar button** that flips between typing words and moving the cursor, and shows which one
+        is active.
+      - Reuse the space bar cursor: no axis lock, the speed sliders (7.4), the stop at the top and
+        bottom lines (`latin/LineCursor.kt`), selecting with Shift.
+      - Start only from letter keys. Leave alone: backspace swipe, space bar, long-press popups,
+        sliding from the symbols key to a symbol, flick layouts.
+      - Needs a minimum drag distance (probably longer than the space bar's) so that fast, sloppy
+        taps still type their letter. Tune on the phone.
+      - Target: `keyboard/PointerTracker.java`, `latin/KeyGestures.kt`, `uix/settings/pages/Swipe.kt`,
+        new action at the end of `uix/actions/Registry.kt`.
 
 ## Phase 8: look and layout
 
