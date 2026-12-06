@@ -103,6 +103,8 @@ import org.futo.inputmethod.latin.uix.LocalKeyboardScheme
 import org.futo.inputmethod.latin.uix.SHOW_EMOJI_SUGGESTIONS
 import org.futo.inputmethod.latin.uix.SettingsKey
 import org.futo.inputmethod.latin.uix.SwipeDownToHideSetting
+import org.futo.inputmethod.latin.uix.InlineCalculatorSetting
+import org.futo.inputmethod.latin.DashMergeSetting
 import org.futo.inputmethod.latin.uix.getSettingBlocking
 import org.futo.inputmethod.latin.uix.setSettingBlocking
 import org.futo.inputmethod.latin.uix.settings.BottomSpacer
@@ -966,6 +968,22 @@ val TypingSettingsMenu = UserSettingsMenu(
             default = {true},
             icon = {
                 Text(".", style = Typography.Body.MediumMl, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f))
+            }
+        ),
+        userSettingToggleDataStore(
+            title = R.string.dash_merge_title,
+            subtitle = R.string.dash_merge_subtitle,
+            setting = DashMergeSetting,
+            icon = {
+                Text("—", style = Typography.Body.MediumMl, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f))
+            }
+        ),
+        userSettingToggleDataStore(
+            title = R.string.inline_calculator_title,
+            subtitle = R.string.inline_calculator_subtitle,
+            setting = InlineCalculatorSetting,
+            icon = {
+                Text("=", style = Typography.Body.MediumMl, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f))
             }
         ),
         userSettingToggleSharedPrefs(

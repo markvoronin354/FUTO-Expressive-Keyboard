@@ -894,4 +894,16 @@ Default is %1$s</string>
     <string name="action_text_editor_select_all">Select all</string>
     <string name="action_text_editor_cut">Cut</string>
     <string name="action_text_editor_select_mode">Select</string>
+
+    <!-- Expressive Phase 6: typing conveniences -->
+    <string name="action_incognito_title">Incognito</string>
+    <string name="action_incognito_on">Incognito on: words, clipboard and emojis are not remembered</string>
+    <string name="action_incognito_off">Incognito off</string>
+    <string name="action_incognito_badge">Incognito is on. Tap to turn it off</string>
+    <string name="inline_calculator_title">Inline calculator</string>
+    <string name="inline_calculator_subtitle">Type a sum like 199+123= and tap the answer to insert it</string>
+    <!-- %1$s will be replaced with the result of a sum -->
+    <string name="calculator_insert_result">Insert result %1$s</string>
+    <string name="dash_merge_title">Two hyphens make a long dash</string>
+    <string name="dash_merge_subtitle">Typing -- turns into —</string>
 </resources>

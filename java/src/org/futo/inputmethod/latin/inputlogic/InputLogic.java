@@ -36,7 +36,9 @@ import org.futo.inputmethod.keyboard.Keyboard;
 import org.futo.inputmethod.keyboard.KeyboardSwitcher;
 import org.futo.inputmethod.latin.BinaryDictionary;
 import org.futo.inputmethod.latin.DictionaryFacilitator;
+import org.futo.inputmethod.latin.InputAttributes;
 import org.futo.inputmethod.latin.LastComposedWord;
+import org.futo.inputmethod.latin.TypingExtras;
 import org.futo.inputmethod.latin.NgramContext;
 import org.futo.inputmethod.latin.RichInputConnection;
 import org.futo.inputmethod.latin.Suggest;
@@ -1053,6 +1055,48 @@ public final class InputLogic {
     }
 
     /**
+     * Turns a second hyphen into a long dash, if that setting is on. Not in passwords, addresses,
+     * e-mail or code fields, where two hyphens mean two hyphens.
+     * Ported from Expressive Keyboard (MIT), EK:KeyboardService.kt (mergeDash).
+     *
+     * @return whether the hyphen was consumed.
+     */
+    private boolean tryMergeDashes(final InputTransaction inputTransaction) {
+        final InputAttributes attributes = inputTransaction.mSettingsValues.mInputAttributes;
+        if (!TypingExtras.mergesDashes()
+                || attributes.mIsPasswordField || attributes.mIsEmailField
+                || attributes.mIsUriField || attributes.mIsCodeField
+                || attributes.mSendKeyEventsMode
+                || mConnection.hasSelection()
+                || mWordComposer.isCursorFrontOrMiddleOfComposingWord()) {
+            return false;
+        }
+
+        if (mWordComposer.isComposingWord()) {
+            // "word-" is composed as one word, so its last hyphen is the first of the pair
+            final String typed = mWordComposer.getTypedWord();
+            if (!typed.endsWith("-") || typed.endsWith("--")) return false;
+            mConnection.finishComposingText();
+            resetComposingState(true /* alsoResetLastComposedWord */);
+            mConnection.deleteTextBeforeCursor(1);
+        } else if (mConnection.getCodePointBeforeCursor() == Constants.CODE_DASH) {
+            mConnection.deleteTextBeforeCursor(1);
+        } else if (inputTransaction.mSpaceState == SpaceState.ANTIPHANTOM
+                && mConnection.getCodePointBeforeCursor() == Constants.CODE_SPACE
+                && mConnection.getNthCodePointBeforeCursor(1) == Constants.CODE_DASH) {
+            // A space was added after the first hyphen: take it out together with the hyphen
+            mConnection.deleteTextBeforeCursor(2);
+        } else {
+            return false;
+        }
+
+        mConnection.commitText("—", 1);
+        inputTransaction.requireShiftUpdate(InputTransaction.SHIFT_UPDATE_NOW);
+        inputTransaction.setRequiresUpdateSuggestions();
+        return true;
+    }
+
+    /**
      * Handle inputting a code point to the editor.
      *
      * Non-special keys are those that generate a single code point.
@@ -1078,6 +1122,10 @@ public final class InputLogic {
                 && inputTransaction.mSettingsValues.mInputAttributes.mSendKeyEventsMode
         ) {
             sendDownUpKeyEvent(KeyEvent.KEYCODE_ENTER, 0);
+            return;
+        }
+
+        if (codePoint == Constants.CODE_DASH && tryMergeDashes(inputTransaction)) {
             return;
         }
 
@@ -2014,7 +2062,7 @@ public final class InputLogic {
         // expect to receive non-words.
         if (!settingsValues.mAutoCorrectionEnabledPerTextFieldSettings) return;
         if (!settingsValues.isPersonalizationEnabled()) return;
-        if (settingsValues.mInputAttributes.mNoLearning) return;
+        if (settingsValues.mInputAttributes.isLearningDisabled()) return;
 
         if (mConnection.hasSlowInputConnection()) {
             // Since we don't unlearn when the user backspaces on a slow InputConnection,

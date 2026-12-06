@@ -45,6 +45,7 @@ val AllActionsMap = mapOf(
     "font_typer" to FontTyperAction,
     "translate" to TranslateAction,
     "gif" to GifAction,
+    "incognito" to IncognitoAction,
 )
 
 val ActionToId = AllActionsMap.entries.associate { it.value to it.key }

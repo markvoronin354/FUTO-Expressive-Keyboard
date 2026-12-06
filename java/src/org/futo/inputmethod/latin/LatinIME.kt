@@ -757,6 +757,8 @@ class LatinIME : InputMethodServiceCompose(), LatinIMELegacy.SuggestionStripCont
             candidatesStart,
             candidatesEnd
         )
+
+        uixManager.updateCalculatorOffer(newSelStart, newSelEnd)
     }
 
     override fun onExtractedTextClicked() {

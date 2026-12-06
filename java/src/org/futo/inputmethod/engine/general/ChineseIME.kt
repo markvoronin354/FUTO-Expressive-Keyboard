@@ -50,6 +50,7 @@ import org.futo.inputmethod.latin.uix.FileKind
 import org.futo.inputmethod.latin.uix.FloatingPreEdit
 import org.futo.inputmethod.latin.uix.PreEditListener
 import org.futo.inputmethod.latin.uix.SettingsKey
+import org.futo.inputmethod.latin.uix.actions.Incognito
 import org.futo.inputmethod.latin.uix.actions.throwIfDebug
 import org.futo.inputmethod.latin.uix.getSetting
 import org.futo.inputmethod.latin.uix.namePreferenceKeyFor
@@ -646,7 +647,7 @@ class ChineseIME(val helper: IMEHelper) : IMEInterface, SuggestionStripViewAcces
                 val autocorrect = settings.mAutoCorrectionEnabledPerUserSettings
                         || settings.isSuggestionsEnabledPerUserSettings
 
-                val learning = settings.isPersonalizationEnabled
+                val learning = settings.isPersonalizationEnabled && !Incognito.isActive()
 
                 val config = Configuration(schema, learning, simplified, autocorrect, fuzzy)
                 if (config != prevConfiguration) {

@@ -109,6 +109,7 @@ import org.futo.inputmethod.latin.uix.settings.SettingRadio
 import org.futo.inputmethod.latin.uix.actions.BugInfo
 import org.futo.inputmethod.latin.uix.actions.BugViewerAction
 import org.futo.inputmethod.latin.uix.actions.BugViewerState
+import org.futo.inputmethod.latin.uix.actions.Incognito
 import org.futo.inputmethod.latin.uix.actions.PasteAction
 import org.futo.inputmethod.latin.uix.actions.fonttyper.SuperheroRenderer
 import org.futo.inputmethod.latin.uix.actions.throwIfDebug
@@ -502,6 +503,7 @@ class ClipboardHistoryManager(val context: Context, val coroutineScope: Lifecycl
 
     private val screenshotHelper = ScreenshotHelper(context, coroutineScope, object : ScreenshotListener {
         override fun onScreenshotAdded(mime: String, uri: Uri) {
+            if (Incognito.isActive()) return
             onImageAdded(listOf(mime), uri, keepUri = true)
         }
 
@@ -597,6 +599,7 @@ class ClipboardHistoryManager(val context: Context, val coroutineScope: Lifecycl
     private val primaryClipChangedListener = object : ClipboardManager.OnPrimaryClipChangedListener {
             override fun onPrimaryClipChanged() {
                 if (!context.getSettingBlocking(ClipboardHistoryEnabled)) return
+                if (Incognito.isActive()) return
 
                 val clip = try {
                     clipboardManager.primaryClip

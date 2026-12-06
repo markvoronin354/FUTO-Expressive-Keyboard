@@ -23,6 +23,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -1418,7 +1419,30 @@ fun ActionSep(isExtra: Boolean = false) {
 }
 
 private enum class HeaderCenterMode {
-    TOOLS, NOTICE, LOADING, INLINE, QUICK_CLIP, SUGGESTIONS, EMPTY
+    TOOLS, NOTICE, LOADING, INLINE, CALCULATOR, QUICK_CLIP, SUGGESTIONS, EMPTY
+}
+
+/** Shown while incognito mode is on, so it isn't left on by accident; tap to turn it off. */
+@Composable
+private fun IncognitoBadge(onClick: () -> Unit) {
+    val scheme = LocalKeyboardScheme.current
+    Box(
+        modifier = Modifier
+            .fillMaxHeight()
+            .width(36.dp)
+            .padding(vertical = 4.dp, horizontal = 2.dp)
+            .clip(CircleShape)
+            .background(scheme.primaryContainer)
+            .clickable(onClick = onClick),
+        contentAlignment = Center
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.incognito),
+            contentDescription = stringResource(R.string.action_incognito_badge),
+            tint = scheme.onPrimaryContainer,
+            modifier = Modifier.size(20.dp)
+        )
+    }
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -1440,6 +1464,9 @@ fun ActionBar(
     compactQuickClipState: QuickClipState? = null,
     compactQuickClipSide: CompactPasteOfferMode = CompactPasteOfferMode.Off,
     onSwipeDown: (() -> Unit)? = null,
+    onIncognitoClick: (() -> Unit)? = null,
+    calculatorResult: String? = null,
+    onCalculatorPick: () -> Unit = {},
 ) {
     val view = LocalView.current
     val expressive = isExpressiveHeader()
@@ -1507,12 +1534,15 @@ fun ActionBar(
                     )
                 }
 
+                onIncognitoClick?.let { IncognitoBadge(it) }
+
                 val hasInline = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && inlineSuggestions.isNotEmpty()
                 val showInlineTools = oldActionBar.value && isActionsExpanded
                 val compactClip = if (
                     importantNotice == null &&
                     !loading &&
                     !hasInline &&
+                    calculatorResult == null &&
                     quickClipState == null &&
                     !showInlineTools
                 ) compactQuickClipState else null
@@ -1526,6 +1556,7 @@ fun ActionBar(
                     importantNotice != null -> HeaderCenterMode.NOTICE
                     loading -> HeaderCenterMode.LOADING
                     hasInline -> HeaderCenterMode.INLINE
+                    calculatorResult != null -> HeaderCenterMode.CALCULATOR
                     quickClipState != null -> HeaderCenterMode.QUICK_CLIP
                     words != null -> HeaderCenterMode.SUGGESTIONS
                     else -> HeaderCenterMode.EMPTY
@@ -1548,6 +1579,9 @@ fun ActionBar(
                                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                                     InlineSuggestions(inlineSuggestions)
                                 }
+                            }
+                            HeaderCenterMode.CALCULATOR -> calculatorResult?.let {
+                                CalculatorOfferView(it, onCalculatorPick)
                             }
                             HeaderCenterMode.QUICK_CLIP -> quickClipState?.let {
                                 QuickClipView(it, onQuickClipDismiss)

@@ -432,7 +432,7 @@ class JapaneseIME(val helper: IMEHelper) : IMEInterface {
             yenSignCharacter = ProtoConfig.Config.YenSignCharacter.YEN_SIGN
 
             historyLearningLevel = when {
-                settings.mInputAttributes.mNoLearning || !settings.isPersonalizationEnabled ->
+                settings.mInputAttributes.isLearningDisabled || !settings.isPersonalizationEnabled ->
                     ProtoConfig.Config.HistoryLearningLevel.READ_ONLY
 
                 //BuildConfig.DEBUG ->

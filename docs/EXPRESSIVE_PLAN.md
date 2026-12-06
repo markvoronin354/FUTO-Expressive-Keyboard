@@ -287,21 +287,25 @@ code and still need a closer read when each item is started.
       `uix/actions/Registry.kt`; feed it into `InputAttributes.mNoLearning`, which the dictionaries,
       language model and Japanese engine already respect; skip saving in the clipboard listener
       (`ClipboardHistoryAction.kt`) and in `EmojiTracker.kt`.
+      Done: `uix/actions/IncognitoAction.kt` (action in the More menu, badge in the action bar that
+      turns it off), `InputAttributes.isLearningDisabled()`, clipboard, screenshots, recent emojis and
+      RIME's user dictionary. Mozc and RIME pick the change up at the next text field.
 - [ ] **6.2 Inline calculator** (S). Typing `199+123=` offers the answer; tap to insert it. Off in
       password fields. Source: `Calc` in `EK:Plugins.kt` (line 790), `editorCalculation` in
       `EK:KeyboardService.kt` (line 1257). Target: new evaluator file, shown in the suggestion strip
       (`uix/ActionBar.kt`).
+      Done: `uix/InlineCalculator.kt`, offer driven by `LatinIME.onUpdateSelection`; setting on the
+      Typing page.
 - [-] **6.3 Auto-closing brackets and quotes** (S). Typing `(` adds `)` and leaves the cursor inside.
       Source: `tryAutoPair` in `EK:KeyboardService.kt` (line 1676). Target:
       `latin/inputlogic/InputLogic.java`.
 - [ ] **6.4 Two hyphens become a long dash** (S). `--` turns into `—`. Source: `mergeDash` in
       `EK:KeyboardService.kt` (line 1581). Target: `InputLogic.java`.
-- [ ] **6.5 Automatic space after punctuation** (S). A space follows `,` `!` `?` `;` `:` typed after
-      a word. Source: `EK:KeyboardService.kt` (line 1549). Target: `InputLogic.java` (reuse its space
-      state so a second space isn't doubled).
-- [ ] **6.6 Move a space past punctuation** (S). `word ,` becomes `word, `. Source:
-      `EK:KeyboardService.kt` (line 1554, `smartPunctuation`). Target: `InputLogic.java`; check what
-      FUTO already does after a picked suggestion.
+      Done: `InputLogic.tryMergeDashes`, setting `DashMergeSetting` on the Typing page.
+- [-] **6.5 Automatic space after punctuation.** Not needed: FUTO already does this, on by default
+      (Typing -> Automatic spaces mode -> "Immediate space after suggestions & punctuation").
+- [-] **6.6 Move a space past punctuation.** Not needed: the same FUTO mode swaps a space with the
+      punctuation typed after it (`tryStripSpaceAndReturnWhetherShouldSwapInstead`; not for `:` `;`).
 - [-] **6.7 Space after pasting** (S). Adds a space after text pasted from the keyboard's clipboard.
       Source: `EK:KeyboardService.kt` (line 2932). Target: `uix/QuickClip.kt`,
       `ClipboardHistoryAction.kt`.
@@ -402,6 +406,8 @@ code and still need a closer read when each item is started.
 
 Newest first. One line per landed step: date, commit, what changed.
 
+- 2026-12-05: phase 6 done and checked by the user on the phone: incognito (6.1), inline calculator (6.2),
+  two hyphens to a long dash (6.4). 6.5 and 6.6 turned out to exist in FUTO already.
 - 2026-12-05: the Translate action has its own icon (`drawable/translate.xml`); it shared the globe with the
   language switch.
 - 2026-12-05: vibration and sound settings apply while the keyboard is open (`AudioAndHapticFeedbackManager` is

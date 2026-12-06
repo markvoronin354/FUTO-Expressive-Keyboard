@@ -1,0 +1,19 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="26dp"
+    android:height="26dp"
+    android:viewportWidth="26"
+    android:viewportHeight="26">
+  <!-- A hat over a pair of glasses -->
+  <path
+      android:pathData="M3,11.5L23,11.5M6.5,11.5L8.5,4.5Q9,3.5 10,4L13,5L16,4Q17,3.5 17.5,4.5L19.5,11.5M11,18.5Q13,17 15,18.5"
+      android:strokeLineJoin="round"
+      android:strokeWidth="2"
+      android:fillColor="#00000000"
+      android:strokeColor="#FFFFFF"
+      android:strokeLineCap="round"/>
+  <path
+      android:pathData="M4.5,19a3.25,3.25 0,1 0,6.5 0a3.25,3.25 0,1 0,-6.5 0M15,19a3.25,3.25 0,1 0,6.5 0a3.25,3.25 0,1 0,-6.5 0"
+      android:strokeWidth="2"
+      android:fillColor="#00000000"
+      android:strokeColor="#FFFFFF"/>
+</vector>

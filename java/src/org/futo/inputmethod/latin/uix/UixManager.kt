@@ -127,6 +127,8 @@ import org.futo.inputmethod.latin.uix.actions.ActionRegistry
 import org.futo.inputmethod.latin.uix.actions.AllActions
 import org.futo.inputmethod.latin.uix.actions.BugViewerAction
 import org.futo.inputmethod.latin.uix.actions.BugViewerState
+import org.futo.inputmethod.latin.uix.actions.Incognito
+import org.futo.inputmethod.latin.uix.actions.IncognitoSetting
 import org.futo.inputmethod.latin.uix.actions.KeyboardModeAction
 import org.futo.inputmethod.latin.uix.actions.PersistentEmojiState
 import org.futo.inputmethod.latin.uix.actions.keyCode
@@ -143,6 +145,7 @@ import org.futo.inputmethod.latin.uix.theme.keyboardPhotoBackground
 import org.futo.inputmethod.latin.uix.theme.Typography
 import org.futo.inputmethod.latin.uix.theme.UixThemeAuto
 import org.futo.inputmethod.latin.uix.theme.UixThemeWrapper
+import org.futo.inputmethod.latin.utils.InputTypeUtils
 import org.futo.inputmethod.updates.autoDeferManualUpdateIfNeeded
 import org.futo.inputmethod.updates.deferManualUpdate
 import org.futo.inputmethod.updates.isManualUpdateTimeExpired
@@ -709,6 +712,7 @@ class UixManager(private val latinIME: LatinIME) {
         val actionBarShown = useDataStore(ActionBarDisplayedSetting)
         val expressiveHeader = useDataStoreValue(ExpressiveHeaderSetting)
         val swipeDownToHide = useDataStoreValue(SwipeDownToHideSetting)
+        val incognito = useDataStoreValue(IncognitoSetting)
         val compactMode = compactPasteOfferModeOf(useDataStoreValue(ClipboardCompactOfferSetting))
 
         Column {
@@ -767,7 +771,27 @@ class UixManager(private val latinIME: LatinIME) {
                     compactQuickClipSide = compactMode,
                     onSwipeDown = if (swipeDownToHide) {
                         { latinIME.requestHideSelf(0) }
-                    } else null
+                    } else null,
+                    onIncognitoClick = if (incognito) {
+                        {
+                            keyboardManagerForAction.performHapticAndAudioFeedback(
+                                Constants.CODE_TAB,
+                                view
+                            )
+                            Incognito.toggle(keyboardManagerForAction)
+                        }
+                    } else null,
+                    calculatorResult = calculatorResult.value,
+                    onCalculatorPick = {
+                        calculatorResult.value?.let { result ->
+                            keyboardManagerForAction.performHapticAndAudioFeedback(
+                                Constants.CODE_TAB,
+                                view
+                            )
+                            keyboardManagerForAction.typeText(result)
+                            calculatorResult.value = null
+                        }
+                    }
                 )
             }
         }
@@ -1315,6 +1339,7 @@ class UixManager(private val latinIME: LatinIME) {
                         expandableSuggestionCfg.value.useExpandableUi && suggestedWords.value?.size()?.equals(0) != true
                                 && mainKeyboardHidden.value == false
                                 && (quickClipState.value == null || inlineStuffHiddenByTyping.value)
+                                && calculatorResult.value == null
                                 && currentNotice.value == null
                                 && (inlineSuggestions.value.isEmpty() || inlineStuffHiddenByTyping.value)
                     when {
@@ -1648,6 +1673,27 @@ class UixManager(private val latinIME: LatinIME) {
         }
     }
 
+    private val calculatorResult: MutableState<String?> = mutableStateOf(null)
+
+    /** Offers the answer when the text before the cursor ends in a sum and "=". */
+    fun updateCalculatorOffer(selectionStart: Int, selectionEnd: Int) {
+        calculatorResult.value = findCalculatorResult(selectionStart, selectionEnd)
+    }
+
+    private fun findCalculatorResult(selectionStart: Int, selectionEnd: Int): String? {
+        if (!latinIME.getSetting(InlineCalculatorSetting)) return null
+        if (selectionStart != selectionEnd || isInputOverridden.value) return null
+
+        val inputType = editorInfo?.inputType ?: return null
+        if (InputTypeUtils.isPasswordInputType(inputType)
+            || InputTypeUtils.isVisiblePasswordInputType(inputType)
+        ) return null
+
+        val before = latinIME.currentInputConnection
+            ?.getTextBeforeCursor(InlineCalculator.LOOKBACK, 0) ?: return null
+        return InlineCalculator.resultAfterEquals(before)
+    }
+
     private val quickClipState: MutableState<QuickClipState?> = mutableStateOf(null)
     fun dismissQuickClips() {
         QuickClip.markQuickClipDismissed()
@@ -1663,6 +1709,7 @@ class UixManager(private val latinIME: LatinIME) {
             e.printStackTrace()
         }
         inlineStuffHiddenByTyping.value = false
+        calculatorResult.value = null
         this.editorInfo = editorInfo
 
         currTutorialMode.value = tutorialMode

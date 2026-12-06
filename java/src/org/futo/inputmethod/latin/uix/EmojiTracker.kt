@@ -3,6 +3,7 @@ package org.futo.inputmethod.latin.uix
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import org.futo.inputmethod.latin.uix.actions.Incognito
 import org.futo.inputmethod.latin.uix.actions.skinTones
 import org.futo.inputmethod.latin.uix.actions.stripVariationSelector16
 
@@ -19,7 +20,7 @@ object EmojiTracker {
     }
 
     suspend fun Context.useEmoji(emoji: String) {
-        if(isDeviceLocked) return
+        if(isDeviceLocked || Incognito.isActive()) return
 
         dataStore.edit { ds ->
             val combined = emoji + "<|>" + (ds[lastUsedEmoji] ?: "")

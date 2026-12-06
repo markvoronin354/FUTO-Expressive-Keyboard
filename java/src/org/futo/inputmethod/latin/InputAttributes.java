@@ -27,6 +27,7 @@ import android.view.inputmethod.EditorInfo;
 import androidx.annotation.Nullable;
 
 import org.futo.inputmethod.latin.common.StringUtils;
+import org.futo.inputmethod.latin.uix.actions.Incognito;
 import org.futo.inputmethod.latin.utils.InputTypeUtils;
 
 import java.util.ArrayList;
@@ -194,6 +195,11 @@ public final class InputAttributes {
         }
 
         mLayoutOverride = privateImeOptions.get("org.futo.inputmethod.latin.ForceLayout");
+    }
+
+    /** Whether learning must be skipped: the field asks for it, or incognito mode is on. */
+    public boolean isLearningDisabled() {
+        return mNoLearning || Incognito.isActive();
     }
 
     public boolean isTypeNull() {
