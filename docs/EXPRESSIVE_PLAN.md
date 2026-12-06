@@ -71,7 +71,7 @@ Source of the features: [Expressive Keyboard](https://github.com/kotlalipopus/Ex
 
 ## Phase 0: clean up the branch
 
-The branch currently contains an earlier experiment (commit `e64d9fa04`) that imported all of
+The branch currently contains an earlier experiment (commit `dd4a293cb`) that imported all of
 Expressive as an `:expressive` library module for the abandoned adapter approach.
 
 - [x] Remove `include ':expressive'` from `settings.gradle` and `implementation project(":expressive")`
@@ -83,7 +83,7 @@ Expressive as an `:expressive` library module for the abandoned adapter approach
 
 ## Phase 1: look and feel
 
-Already done (commit `042ae818e`):
+Already done (commit `5e7dcaa43`):
 - [x] `material3:1.5.0-alpha13`; `UixThemeWrapper` uses `MaterialExpressiveTheme` +
       `MotionScheme.expressive()` (`uix/theme/Theme.kt`).
 - [x] `ExpressiveKeyDrawable` (corner radius as a fraction of the key's shorter side, morphs on
@@ -216,7 +216,7 @@ being built.
       new `uix/actions/TranslateAction.kt`. Typing inside the panel should use FUTO's action-window
       text input (see `uix/actions/fonttyper` and `ActionTextEdit.kt` for prior art).
 - [-] **3.5 AI Fix, AI tools, Rambler.** Dropped by the user (2026-12-05). An implementation had landed and
-      was removed again (commit after `aa3f867ab`); it can be recovered from that commit if wanted.
+      was removed again (commit after `98a59dd13`); it can be recovered from that commit if wanted.
 - [-] **3.6 Media controls.** Dropped by the user (2026-12-05).
 
 ## Phase 4: feedback and layout extras
@@ -287,7 +287,7 @@ The largest and most self-contained phase; only start once 1–5 are solid.
 ---
 
 ## Progress log
-- 2026-12-05 `97340d075`: titled option lists (emoji style, number row style, haptic feel, key sound,
+- 2026-12-05 `886478f17`: titled option lists (emoji style, number row style, haptic feel, key sound,
   swipe suggestions, compact paste) get their own group, so their top corners are rounded
   (`UserSetting.ownSection`; set it on any new setting that draws a `SettingRadio`).
 
@@ -323,7 +323,7 @@ Newest first. One line per landed step: date, commit, what changed.
   Also: `build.gradle` git version lookups switched to `providers.exec` (Gradle 9 removed `Project.exec`).
 - 2026-12-05: phase 0 done: `:expressive` module removed, minSdk back to 24.
 - 2026-12-05: plan written (this file).
-- 2026-12-03 `e64d9fa04`: experiment: imported all of Expressive as an `:expressive` module (to be
+- 2026-12-03 `dd4a293cb`: experiment: imported all of Expressive as an `:expressive` module (to be
   removed in phase 0).
-- 2026-12-03 `042ae818e`: Material 3 Expressive theme, Expressive key shapes, palette and spring
+- 2026-12-03 `5e7dcaa43`: Material 3 Expressive theme, Expressive key shapes, palette and spring
   press animation behind the "Expressive keys" setting; `NOTICE-EXPRESSIVE.md`.
