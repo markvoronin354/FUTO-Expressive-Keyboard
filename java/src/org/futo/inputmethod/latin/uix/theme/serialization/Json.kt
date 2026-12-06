@@ -27,6 +27,7 @@ import org.futo.inputmethod.latin.uix.KeyboardColorScheme
 import org.futo.inputmethod.latin.uix.theme.AdvancedThemeOptions
 import org.futo.inputmethod.latin.uix.theme.KeyBackground
 import org.futo.inputmethod.latin.uix.theme.KeyIcon
+import org.futo.inputmethod.latin.uix.theme.SkinBackgroundBrush
 import org.futo.inputmethod.latin.uix.theme.ThemeDecodingContext
 import org.futo.inputmethod.latin.uix.theme.decodeKeyedBitmaps
 import org.futo.inputmethod.latin.uix.theme.decodeOptionalFont
@@ -217,9 +218,17 @@ data class SerializableJsonTheme(
     val url: String? = null,
 
     val keyBackgrounds: Map<String, String> = mapOf(),
-    val keyIcons: Map<String, String> = mapOf()
+    val keyIcons: Map<String, String> = mapOf(),
+    val skin: SerializedSkin? = null
 )  {
     fun toKeyboardScheme(ctx: ThemeDecodingContext): KeyboardColorScheme {
+        val keySkin = skin?.toKeyboardSkin {
+            if(it.startsWith("system_")) {
+                requireNotNull(ctx.palette.value.resolve(it.removePrefix("system_"))) { "Unknown color $it" }
+            } else {
+                Color(parseHexColorStringToARGBLong(it, AlphaOrder.RGBA))
+            }
+        }
         return KeyboardColorScheme(
             base = ColorScheme(
                 primary                 = primary.toColor(),
@@ -276,11 +285,14 @@ data class SerializableJsonTheme(
 
                 keyboardBackgroundGradient = backgroundImage?.let {
                     SolidColor(keyboardSurface.toColor().copy(alpha = 1.0f - backgroundImageOpacity))
+                } ?: keySkin?.background?.let {
+                    SkinBackgroundBrush(it, it.primary, emptyList(), ctx.context.resources.displayMetrics.density)
                 },
                 advancedThemeOptions = AdvancedThemeOptions(
                     keyRoundness = keyRoundness,
                     keyBorders = keyBorders,
                     backgroundShader = keyboardBackgroundShader,
+                    keySkin = keySkin,
 
                     thumbnailImage = decodeOptionalImage(ctx, thumbnailImage),
                     thumbnailScale = thumbnailScale,

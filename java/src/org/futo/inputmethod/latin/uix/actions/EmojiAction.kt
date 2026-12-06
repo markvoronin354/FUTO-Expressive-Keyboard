@@ -61,6 +61,12 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.rememberCoroutineScope
+import org.futo.inputmethod.latin.uix.settings.DataStoreItem
+import org.futo.inputmethod.latin.uix.settings.SettingItem
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
@@ -1170,7 +1176,48 @@ class PersistentEmojiState : PersistentActionState {
 }
 
 
-/** Emoji picture style: the system font or one of the built-in sprite-sheet styles. */
+/** The emoji style choices, including importing a font file for the last one. */
+@Composable
+private fun EmojiStylePicker() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val style = useDataStore(EmojiStyleSetting)
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            if (withContext(Dispatchers.IO) { EmojiStyles.importCustom(context, uri) }) {
+                style.setValue(EmojiStyles.CUSTOM)
+            } else {
+                Toast.makeText(context, R.string.theme_settings_font_invalid, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    val pickFont = { picker.launch(arrayOf("font/*", "application/x-font-ttf", "application/x-font-otf", "application/octet-stream")) }
+
+    // Choosing the font file option without an imported file opens the picker instead
+    val choice = DataStoreItem(style.value) { newValue: String ->
+        if (newValue == EmojiStyles.CUSTOM && !EmojiStyles.customFontFile(context).isFile) {
+            pickFont()
+        } else {
+            style.setValue(newValue)
+        }
+    }
+
+    SettingRadio(
+        title = stringResource(R.string.emoji_style_setting),
+        options = listOf(EmojiStyles.SYSTEM) + EmojiStyles.builtIn.map { it.id } + EmojiStyles.CUSTOM,
+        optionNames = listOf(stringResource(R.string.emoji_style_system)) +
+                EmojiStyles.builtIn.map { stringResource(it.title) } +
+                stringResource(R.string.emoji_style_custom),
+        setting = choice,
+    )
+    if (style.value == EmojiStyles.CUSTOM) {
+        SettingItem(title = stringResource(R.string.theme_settings_font_choose_file), onClick = { pickFont() }) { }
+    }
+}
+
+/** Emoji picture style: the system font, a built-in sprite-sheet style or the user's font file. */
 private val EmojiSettingsMenu = UserSettingsMenu(
     title = R.string.action_emoji_title,
     navPath = "emojiStyle", registerNavPath = true,
@@ -1191,13 +1238,7 @@ private val EmojiSettingsMenu = UserSettingsMenu(
         },
         userSettingDecorationOnly { Tip(stringResource(R.string.emoji_style_note)) },
         UserSetting(name = R.string.emoji_style_setting, ownSection = true) {
-            SettingRadio(
-                title = stringResource(R.string.emoji_style_setting),
-                options = listOf(EmojiStyles.SYSTEM) + EmojiStyles.builtIn.map { it.id },
-                optionNames = listOf(stringResource(R.string.emoji_style_system)) +
-                        EmojiStyles.builtIn.map { stringResource(it.title) },
-                setting = useDataStore(EmojiStyleSetting),
-            )
+            EmojiStylePicker()
         },
     )
 )

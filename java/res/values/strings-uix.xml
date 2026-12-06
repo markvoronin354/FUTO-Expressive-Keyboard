@@ -555,6 +555,7 @@
     <string name="number_row_height_setting">Number row height</string>
     <string name="emoji_return_to_letters_setting">Return to letters after an emoji</string>
     <string name="emoji_size_setting">Emoji size</string>
+    <string name="emoji_style_custom">My font file</string>
     <string name="popup_style_setting">Long-press popup style</string>
     <string name="popup_style_theme">Theme (one panel)</string>
     <string name="popup_style_shapes">Shapes</string>

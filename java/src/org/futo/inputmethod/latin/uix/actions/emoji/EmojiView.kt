@@ -150,11 +150,13 @@ class EmojiView @JvmOverloads constructor(
                 // Drawn from a built-in style's sprite sheet
                 textScale = 1.0f
             } else {
-                textPaint.typeface = if(emojiNeedsCompat(emoji.toString(), emojiTypeface)) {
-                    emojiTypeface
-                } else {
-                    null
-                }
+                // Emoji the user's own font lacks fall back to the system's
+                textPaint.typeface = EmojiStyles.customTypeface
+                    ?: if(emojiNeedsCompat(emoji.toString(), emojiTypeface)) {
+                        emojiTypeface
+                    } else {
+                        null
+                    }
 
                 var textWidth = textPaint.measureText(emoji, 0, emoji.length)
                 val fm = textPaint.fontMetrics

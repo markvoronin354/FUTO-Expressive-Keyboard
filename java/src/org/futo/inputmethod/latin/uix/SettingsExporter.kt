@@ -50,6 +50,7 @@ import org.futo.inputmethod.latin.uix.settings.ScreenTitle
 import org.futo.inputmethod.latin.uix.settings.ScrollableList
 import org.futo.inputmethod.latin.uix.theme.KeyFontVersionSetting
 import org.futo.inputmethod.latin.uix.theme.KeyFonts
+import org.futo.inputmethod.latin.uix.actions.emoji.EmojiStyles
 import org.futo.inputmethod.latin.uix.theme.KeyboardPhotos
 import org.futo.inputmethod.latin.uix.theme.PhotoVersionSetting
 import org.futo.inputmethod.latin.uix.theme.ZipThemes
@@ -195,6 +196,7 @@ object SettingsExporter {
     private const val personalDictFileName = "userdictionary.json"
     private const val keyboardPhotoFileName = "appearance/keyboard_photo"
     private const val keyFontFileName = "appearance/key_font"
+    private const val emojiFontFileName = "appearance/emoji_font"
 
     suspend fun exportSettings(
         context: Context,
@@ -322,7 +324,8 @@ object SettingsExporter {
         // Collect the photo behind the keys and the imported key font: their settings are useless without them
         listOf(
             keyboardPhotoFileName to KeyboardPhotos.file(context),
-            keyFontFileName to KeyFonts.customFontFile(context)
+            keyFontFileName to KeyFonts.customFontFile(context),
+            emojiFontFileName to EmojiStyles.customFontFile(context)
         ).filter { (_, file) -> file.isFile }.forEach { (name, file) ->
             zipOut.putNextEntry(ZipEntry(name))
             file.inputStream().use { it.copyTo(zipOut) }
@@ -347,6 +350,7 @@ object SettingsExporter {
         if (destructive) {
             KeyboardPhotos.remove(context)
             KeyFonts.customFontFile(context).delete()
+            EmojiStyles.customFontFile(context).delete()
 
             // delete old clipboard
             if (clipboardFile.exists()) {
@@ -423,6 +427,12 @@ object SettingsExporter {
                         zipIn.copyTo(it)
                     }
                     photoRestored = true
+                }
+
+                entry.name == emojiFontFileName -> {
+                    EmojiStyles.customFontFile(context).outputStream().use {
+                        zipIn.copyTo(it)
+                    }
                 }
 
                 entry.name == keyFontFileName -> {

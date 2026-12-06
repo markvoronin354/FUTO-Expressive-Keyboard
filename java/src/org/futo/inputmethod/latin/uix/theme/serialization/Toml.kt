@@ -25,6 +25,7 @@ import org.futo.inputmethod.latin.uix.KeyboardColorScheme
 import org.futo.inputmethod.latin.uix.theme.AdvancedThemeOptions
 import org.futo.inputmethod.latin.uix.theme.GenericPalette
 import org.futo.inputmethod.latin.uix.theme.KeyIcon
+import org.futo.inputmethod.latin.uix.theme.SkinBackgroundBrush
 import org.futo.inputmethod.latin.uix.theme.ThemeDecodingContext
 import org.futo.inputmethod.latin.uix.theme.TonalPalette
 import org.futo.inputmethod.latin.uix.theme.decodeKeyedBitmaps
@@ -66,6 +67,7 @@ private data class SerializedTomlFile(
     val colors: Colors,
     val matchrules: Matchrules = Matchrules(),
     val asset: Asset = Asset(),
+    val skin: SerializedSkin? = null,
 ) {
     @Serializable
     data class Options(
@@ -276,12 +278,16 @@ private data class SerializedTomlFile(
             }
         }
 
+        // Refuse the file now rather than when the theme is applied
+        skin?.toKeyboardSkin { it.toColor(genericPalette) }
+
         return true
     }
 
     fun toKeyboardScheme(ctx: ThemeDecodingContext): KeyboardColorScheme {
         val palette = ctx.palette
         val backgroundImage = options.background?.let { decodeOptionalImage(ctx, it.image) }
+        val keySkin = skin?.toKeyboardSkin { it.toColor(palette) }
         return KeyboardColorScheme(
             base = ColorScheme(
                 primary                 = colors.primary.toColor(palette),
@@ -338,6 +344,8 @@ private data class SerializedTomlFile(
 
                 keyboardBackgroundGradient = options.background?.let {
                     SolidColor(colors.keyboard_surface.toColor(palette).copy(alpha = 1.0f - it.opacity))
+                } ?: keySkin?.background?.let {
+                    SkinBackgroundBrush(it, it.primary, emptyList(), ctx.context.resources.displayMetrics.density)
                 },
                 advancedThemeOptions = AdvancedThemeOptions(
                     textSizeMultiplier = options.scale_text,
@@ -350,6 +358,7 @@ private data class SerializedTomlFile(
                     keyRoundness = options.roundedness,
                     keyBorders = options.auto_borders,
                     backgroundShader = null,
+                    keySkin = keySkin,
 
                     actionBarOpacity = options.background?.action_bar_opacity ?: 0.5f,
                     thumbnailImage = backgroundImage,

@@ -410,10 +410,15 @@ panels in `UixManager.panelAnimationModifier`. Only what comes in is animated.
 
 ## Phase 9: leftovers from phases 1-4
 
+9.2 and 9.9 built on 2026-12-05 and checked by the user on the phone. 9.2 is the
+"My font file" emoji style in the Emoji action's settings (picker only). 9.9 is an optional `[skin]`
+section in `theme.txt` (or `skin` in `config.json`), read by `theme/serialization/Skin.kt`; example in
+`docs/skinned-theme-example/`.
+
 - [-] **9.1 Custom key sound** (S). Import a short audio file. Source: `EK:HapticsEngine.kt`
       (line 194). Target: `KeySounds` in `latin/FeedbackStyles.kt`; add the file to
       `SettingsExporter`.
-- [ ] **9.2 Custom emoji font** (S). Source: `EK:FontRepository.kt` (line 195). Target:
+- [x] **9.2 Custom emoji font** (S). Source: `EK:FontRepository.kt` (line 195). Target:
       `uix/actions/emoji/`; add the file to `SettingsExporter`.
 - [-] **9.3 Vibrate on release** (S). Source: `EK:HapticsEngine.kt` (line 318). Target:
       `latin/AudioAndHapticFeedbackManager.java`.
@@ -428,12 +433,13 @@ panels in `UixManager.panelAnimationModifier`. Only what comes in is animated.
       `presets/ExpressiveDesigns.kt`.
 - [-] **9.8 Dot-matrix labels and text shadow** (M). Source: `EK:Skins.kt`. Target: key label
       drawing in `keyboard/KeyboardView.java`.
-- [ ] **9.9 Skins in custom theme files** (M). Target: `uix/theme/ZipThemes.kt`,
+- [x] **9.9 Skins in custom theme files** (M). Target: `uix/theme/ZipThemes.kt`,
       `uix/theme/serialization/`.
 
 ---
 
 ## Progress log
+- 2026-12-05: phase 9 done (9.2, 9.9), checked by the user on the phone.
 - 2026-12-05: phase 8 done (8.1-8.4, 8.6, 8.7, 8.10), checked by the user on the phone. 8.7 grew into
   Expressive's transitions between letters, symbols and panels.
 - 2026-12-05: phase 7 done (7.1, 7.3-7.6). The user checked the two-way cursor and its stop at the top

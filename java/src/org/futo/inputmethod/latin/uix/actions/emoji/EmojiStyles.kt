@@ -15,12 +15,16 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.Typeface
+import android.net.Uri
+import android.os.Build
 import android.util.LruCache
 import androidx.annotation.StringRes
 import androidx.datastore.preferences.core.stringPreferencesKey
 import org.futo.inputmethod.latin.R
 import org.futo.inputmethod.latin.uix.SettingsKey
 import org.futo.inputmethod.latin.uix.getSettingBlocking
+import java.io.File
 import java.util.BitSet
 import java.util.concurrent.ConcurrentHashMap
 
@@ -30,6 +34,9 @@ class EmojiStyleInfo(val id: String, @StringRes val title: Int)
 
 object EmojiStyles {
     const val SYSTEM = "SYSTEM"
+    /** A font file picked by the user. Ported from Expressive Keyboard (MIT), EK:FontRepository.kt */
+    const val CUSTOM = "CUSTOM"
+    private const val CUSTOM_FONT_FILE = "emoji_font"
     private const val CELL = 64
     private const val GRID = 16
     private const val PER_SHEET = GRID * GRID
@@ -53,10 +60,48 @@ object EmojiStyles {
     private val sheets = object : LruCache<String, Bitmap>(6) {}
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
 
+    /** The user's emoji font while that style is chosen, else null. */
+    @Volatile var customTypeface: Typeface? = null
+        private set
+    private var customLoadedAt = 0L
+    private var customLoaded: Typeface? = null
+
+    fun customFontFile(context: Context) = File(context.filesDir, CUSTOM_FONT_FILE)
+
+    private fun loadCustom(context: Context): Typeface? {
+        val file = customFontFile(context)
+        if (!file.isFile) return null
+        if (file.lastModified() != customLoadedAt) {
+            customLoadedAt = file.lastModified()
+            customLoaded = runCatching { Typeface.createFromFile(file) }.getOrNull()
+        }
+        return customLoaded
+    }
+
+    /**
+     * Copies a font picked by the user into app storage. Returns false if it isn't a readable font.
+     * Call off the main thread.
+     */
+    fun importCustom(context: Context, uri: Uri): Boolean {
+        val tmp = File(context.cacheDir, "$CUSTOM_FONT_FILE.tmp")
+        return runCatching {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                tmp.outputStream().use { input.copyTo(it) }
+            } ?: return false
+            // Rejects files that aren't fonts (createFromFile returns DEFAULT or throws on bad data)
+            val typeface = Typeface.createFromFile(tmp)
+            if (typeface == null ||
+                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && typeface == Typeface.DEFAULT)) return false
+            tmp.copyTo(customFontFile(context), overwrite = true)
+            true
+        }.getOrDefault(false).also { tmp.delete() }
+    }
+
     /** Read the chosen style and, if it is a picture style, load the emoji index. Call before showing emoji. */
     fun prepare(context: Context) {
         val style = context.getSettingBlocking(EmojiStyleSetting)
         current = style
+        customTypeface = if (style == CUSTOM) loadCustom(context) else null
         if (isImageStyle(style)) {
             loadIndex(context)
             index(context, style)

@@ -1,0 +1,99 @@
+# Example theme with a skin: how keys are drawn.
+# To try it, zip this file (it must be at the top level of the zip) and open the zip with the keyboard.
+#
+# Skin materials: solid, outline, neumorph, bevel, glass, none
+# Key settings: material, fill, pressed_fill, gradient_angle, text, pressed_text, border,
+#   border_width, border_style (solid, dots, dashed), glow, shadow, shadow_color, radius,
+#   pressed_radius, pill, press_scale
+# Colors are "#rrggbb" or "#rrggbbaa", the name of a color below, or a "system_" color.
+# A list of several colors is a gradient.
+
+name = "Skin example"
+author = "Ultimate Keyboard"
+id = "skinexample"
+version = 1
+
+[colors]
+primary = "#ff7ac6"
+on_primary = "#2a0a1d"
+primary_container = "#5c1f45"
+on_primary_container = "#ffd8ee"
+inverse_primary = "#8c2f66"
+secondary = "#8be9fd"
+on_secondary = "#062a31"
+secondary_container = "#164952"
+on_secondary_container = "#d0f7ff"
+tertiary = "#bd93f9"
+on_tertiary = "#1f0f3d"
+tertiary_container = "#3b2466"
+on_tertiary_container = "#e9dcff"
+background = "#14121f"
+on_background = "#f4f2ff"
+surface = "#1a1828"
+on_surface = "#f4f2ff"
+surface_variant = "#2a2740"
+on_surface_variant = "#c9c5e0"
+surface_tint = "#ff7ac6"
+inverse_surface = "#f4f2ff"
+inverse_on_surface = "#1a1828"
+error = "#ff6b6b"
+on_error = "#2d0000"
+error_container = "#5c1010"
+on_error_container = "#ffd9d9"
+outline = "#6a6790"
+outline_variant = "#3d3a57"
+scrim = "#000000"
+surface_bright = "#35324d"
+surface_dim = "#14121f"
+surface_container = "#211f31"
+surface_container_high = "#2a2740"
+surface_container_highest = "#332f4d"
+surface_container_low = "#1a1828"
+surface_container_lowest = "#100e19"
+keyboard_surface = "#14121f"
+keyboard_surface_dim = "#100e19"
+keyboard_container = "#2a2740"
+keyboard_container_variant = "#332f4d"
+on_keyboard_container = "#f4f2ff"
+keyboard_press = "#3d3a57"
+keyboard_container_pressed = "#4a466b"
+on_keyboard_container_pressed = "#ffffff"
+
+[skin]
+background = ["#1b1035", "#0b1d2e"]
+background_angle = 90.0
+gesture_trail = "#ff7ac6"
+
+[skin.letter]
+material = "outline"
+fill = ["#ffffff10"]
+text = "#f4f2ff"
+border = ["#ff7ac6", "#8be9fd"]
+border_width = 1.5
+gradient_angle = 45.0
+pressed_fill = ["#ff7ac6"]
+pressed_text = "#2a0a1d"
+radius = 10.0
+
+[skin.functional]
+material = "solid"
+fill = ["#164952"]
+text = "#d0f7ff"
+radius = 10.0
+
+[skin.space]
+material = "solid"
+fill = ["#2a2740"]
+pill = true
+
+[skin.action]
+material = "solid"
+fill = ["#ff7ac6", "#bd93f9"]
+text = "#2a0a1d"
+glow = "#ff7ac6"
+pill = true
+
+[skin.popup]
+background = "#3b2466"
+text = "#e9dcff"
+radius = 12.0
