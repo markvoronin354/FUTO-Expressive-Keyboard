@@ -528,6 +528,10 @@ class LatinIME : InputMethodServiceCompose(), LatinIMELegacy.SuggestionStripCont
         }
 
         Settings.getInstance().settingsChangedListeners.add { oldSettings, newSettings ->
+            // It keeps its own copy of the settings: refresh it so vibration and sound changes apply at once,
+            // not only when the keyboard is next opened
+            AudioAndHapticFeedbackManager.getInstance().onSettingsChanged(newSettings)
+
             val differs = (oldSettings.mActionKeyId != newSettings.mActionKeyId)
                     || (oldSettings.mShowsActionKey != newSettings.mShowsActionKey)
 
