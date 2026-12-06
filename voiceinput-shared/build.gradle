@@ -1,7 +1,7 @@
 plugins {
-    id 'com.android.library' version '8.10.1'
-    id 'org.jetbrains.kotlin.android' version '2.1.0'
-    id 'org.jetbrains.kotlin.plugin.compose' version '2.1.0'
+    id 'com.android.library' version '9.5.3'
+    id 'org.jetbrains.kotlin.android' version '2.2.10'
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.2.10'
 }
 
 final def translationsWithoutEngValues = { final String path ->
@@ -75,7 +75,6 @@ android {
 
     defaultConfig {
         minSdk 24
-        targetSdk 35
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles "consumer-rules.pro"
@@ -106,6 +105,12 @@ android {
         compose true
         viewBinding true
         mlModelBinding true
+    }
+    lint {
+        targetSdk 35
+    }
+    testOptions {
+        targetSdk 35
     }
 }
 

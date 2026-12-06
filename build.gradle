@@ -1,10 +1,10 @@
 //file:noinspection HardCodedStringLiteral
 plugins {
-    id 'com.android.application' version '8.10.1'
-    id 'org.jetbrains.kotlin.android' version '2.1.0'
-    id 'org.jetbrains.kotlin.plugin.compose' version '2.1.0'
+    id 'com.android.application' version '9.5.3'
+    id 'org.jetbrains.kotlin.android' version '2.2.10'
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.2.10'
     id 'org.jetbrains.kotlin.plugin.serialization' version '2.1.0'
-    id 'com.android.library' version '8.10.1' apply false
+    id 'com.android.library' version '9.5.3' apply false
 }
 
 def getVersionCode = { ->
@@ -23,9 +23,8 @@ def getVersionCode = { ->
         // providers.exec: Project.exec was removed in Gradle 9
         def stdout = providers.exec {
             commandLine 'git', 'rev-list', '--first-parent', '--count', 'master'
-            standardOutput = stdout
-        }
-        return Integer.parseInt(stdout.toString().trim())
+        }.standardOutput.asText.get()
+        return Integer.parseInt(stdout.trim())
     } catch (ignored) {
         project.logger.lifecycle("Failed to get rev-list count from git!")
         return -1
@@ -43,9 +42,8 @@ def getVersionName = { ->
     try {
         def stdout = providers.exec {
             commandLine 'git', 'describe', '--tags'
-            standardOutput = stdout
-        }
-        return stdout.toString().trim()
+        }.standardOutput.asText.get()
+        return stdout.trim()
     } catch (ignored) {
         project.logger.lifecycle("Failed to get version name tag from git!")
         return "0.0.0"
@@ -63,9 +61,8 @@ def getBranch = { ->
     try {
         def stdout = providers.exec {
             commandLine 'git', 'branch', '--show-current'
-            standardOutput = stdout
-        }
-        return stdout.toString().trim()
+        }.standardOutput.asText.get()
+        return stdout.trim()
     } catch (ignored) {
         project.logger.lifecycle("Failed to get branch from git!")
         return "master"
@@ -361,13 +358,6 @@ android {
         }
     }
 
-    lintOptions {
-        checkReleaseBuilds false
-    }
-
-    aaptOptions {
-        noCompress 'dict'
-    }
 
     packagingOptions {
         jniLibs {
@@ -392,6 +382,12 @@ android {
         viewBinding true
         mlModelBinding true
         buildConfig true
+    }
+    androidResources {
+        noCompress 'dict'
+    }
+    lint {
+        checkReleaseBuilds false
     }
 
     packagingOptions {
@@ -431,13 +427,13 @@ dependencies {
     stableImplementation 'ch.acra:acra-mail:5.11.1'
     stableImplementation 'ch.acra:acra-dialog:5.11.1'
     unstableImplementation 'ch.acra:acra-mail:5.11.1'
-    // Animated GIF previews in the GIF panel
-    implementation 'io.coil-kt:coil-compose:2.6.0'
-    implementation 'io.coil-kt:coil-gif:2.6.0'
-
     unstableImplementation 'ch.acra:acra-dialog:5.11.1'
 
     implementation 'sh.calvin.reorderable:reorderable:3.0.0'
+
+    // Animated GIF previews in the GIF panel
+    implementation 'io.coil-kt:coil-compose:2.6.0'
+    implementation 'io.coil-kt:coil-gif:2.6.0'
 
     //implementation 'com.squareup.okhttp3:okhttp:4.11.0'
     implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.1'
