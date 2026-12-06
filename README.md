@@ -1,60 +1,107 @@
-# FUTO Keyboard
+# Ultimate Keyboard
 
-The goal is to make a good modern keyboard that stays offline and doesn't spy on you. This keyboard is a fork of [LatinIME, The Android Open-Source Keyboard](https://android.googlesource.com/platform/packages/inputmethods/LatinIME), with significant changes made to it.
+A personal, unofficial fork of [FUTO Keyboard](https://github.com/futo-org/android-keyboard) that adds the
+look and customization of [Expressive Keyboard](https://github.com/kotlalipopus/Expressive-Keyboard).
+FUTO's typing engine is unchanged: dictionaries, language model, swipe typing, autocorrect and offline voice input.
 
-Check out the [FUTO Keyboard website](https://keyboard.futo.tech/) for downloads and more information.
+**This is a modified version of FUTO Keyboard.** It is not made, endorsed or supported by FUTO or by the
+authors of Expressive Keyboard. For the official keyboard, see [keyboard.futo.tech](https://keyboard.futo.tech/).
 
-The code is licensed under the [FUTO Source First License 1.1](LICENSE.md).
+The work is on the [`expressive-merge`](https://github.com/markvoronin354/FUTO-Expressive-Keyboard/tree/expressive-merge)
+branch.
 
-## Nightly builds
+## What's added
 
-Usually, a build close to the current master is available at [https://dl.keyboard.futo.org/nightly.apk](https://dl.keyboard.futo.org/nightly.apk). Read more about it here: https://docs.keyboard.futo.tech/improvements/nightly
+**Look**
+- Designs: Expressive, Material 3, Liquid Glass, Classic, Neon, Neumorphism, Samsung-like, Nothing-like and Pixel Blocks
+- Any theme color for the Material You themes
+- Expressive key shapes, accent shapes, press and popup animations
+- Key fonts, including imported `.ttf` and `.otf` files
+- A photo behind the keys, with dim, blur and key opacity
 
-The "Check for updates manually" button in the nightly build will check against the latest nightly, allowing you to get updated this way. It's recommended to check it once immediately after first installation in case an older version got downloaded due to CDN cache.
+**Top bar and editing**
+- Expressive suggestion chips and toolbar
+- Paste offer for copied text, with passwords masked
+- Home, End, Select All and Cut in the text editing panel
 
-## Issue tracking and contributing
+**Panels**
+- Emoji picture styles: Twemoji, Noto, Blob and OpenMoji
+- Restyled clipboard history
+- GIF search (online, see [Privacy](#privacy))
+- Translator (online, see [Privacy](#privacy))
 
-Please check the GitHub repository to report issues: [https://github.com/futo-org/android-keyboard/](https://github.com/futo-org/android-keyboard/)
+**Typing feel and layout**
+- Haptic feels and five key sound styles
+- Space bar width, gap between keys, space between rows and key corner roundness
+- Your own long-press symbols for each key
 
-The source code is hosted on our [internal GitLab](https://gitlab.futo.org/keyboard/latinime) and mirrored to [GitHub](https://github.com/futo-org/android-keyboard/). As registration is closed on our internal GitLab, we use GitHub instead for issues and pull requests.
+**Settings**
+- Material 3 Expressive settings app, with a typing field to try changes as you make them
+- A one-time step to pick your look
 
-If you want to help translate the app, please do so via our Pontoon instance: https://i18n-keyboard.futo.org/
+Expressive Keyboard's AI features, media controls and plugin system are not included.
 
-Due to custom license, pull requests to this repository require signing a [CLA](https://cla.futo.org/) which you can do after opening a PR. Contributions to the [layouts repo](https://github.com/futo-org/futo-keyboard-layouts) don't require CLA as they're Apache-2.0
+## Privacy
 
-Please do not submit AI-generated pull requests, as these tend to make the codebase more difficult to understand. Pull requests made with clear heavy use of AI may be closed without comment. Please also avoid using AI to write issues, and try to explain it in your own words instead.
+Official FUTO Keyboard is built to stay offline. **This fork is different: it requests the `INTERNET`
+permission** for two features. Typing, suggestions, swipe typing and voice input still run on your device.
 
-## Layouts
+| Feature | When it connects | What is sent | Where |
+|---|---|---|---|
+| Translator | While the translator panel is open, each time you pause typing in it or change the target language | The text in the translator panel and your IP address | Google Translate (unofficial endpoints); [MyMemory](https://mymemory.translated.net/) if those fail |
+| GIFs with your own API key | When you open or search the GIF panel | Search words, your language or region, your API key and your IP address | [KLIPY](https://klipy.com/) or [GIPHY](https://giphy.com/) |
+| GIFs without a key | When you open the GIF panel | Your IP address, by loading a small built-in set of GIFs | GIPHY |
 
-If you want to contribute layouts, check out the [layouts repo](https://github.com/futo-org/futo-keyboard-layouts).
+- If you don't open these two panels, they don't connect to anything.
+- No API key is included in the app. Keys you enter are left out of settings exports.
+- Don't put passwords or other sensitive text into the translator.
+- Crash reporting is disabled unless you build with your own `crashreporting.properties`.
 
 ## Building
 
-When cloning the repository, you must perform a recursive clone to fetch all dependencies:
+There are no downloads for this fork; you build it yourself. You need Android Studio, the Android SDK
+(API 35), NDK 28.2.13676358 and Python 3. Gradle uses JDK 21.
+
 ```
-git clone --recursive https://gitlab.futo.org/keyboard/latinime.git
+git clone --recursive -b expressive-merge https://github.com/markvoronin354/FUTO-Expressive-Keyboard.git
+cd FUTO-Expressive-Keyboard
+git branch master origin/master
 ```
 
-If you forgot to specify recursive clone, use this to fetch submodules:
+The last command matters: the build counts commits on a local `master` branch to set the version code.
+
+If you forgot `--recursive`, fetch the submodules with:
 ```
 git submodule update --init --recursive
 ```
 
-You can then open the project in Android Studio and build it that way, or use gradle commands:
+Then open the project in Android Studio, or run:
 ```
 ./gradlew assembleUnstableDebug
-./gradlew assembleStableRelease
 ```
 
-## APK signing
+Use the `unstable` variant. Its package name is `com.markvoronin.ultimatekeyboard.unstable`, so it installs
+next to FUTO's own builds instead of conflicting with them. Android 7.0 or later is required.
 
-For official FUTO Keyboard versions, you can verify the APK's signing key fingerprint for integrity.
+Builds are signed with the shared development key in this repository, which is public. Use them for your own
+testing, and don't treat that signature as proof of who built an APK.
 
-```
-Signing key fingerprint for all versions except Google Play:
+More detail on how the features were ported is in [docs/EXPRESSIVE_PLAN.md](docs/EXPRESSIVE_PLAN.md).
 
-MD5: 3A:BB:71:C6:BB:E4:92:27:B1:E3:5D:81:01:48:6A:B0
-SHA1: 5D:15:B3:6E:C9:6A:96:28:41:09:DD:62:93:0D:9C:39:9F:5F:06:43
-SHA-256: 74:3F:AD:58:64:AB:C4:26:50:0B:2D:C2:C4:7C:8A:D3:24:CB:CD:16:03:3F:80:16:99:48:41:35:63:74:F9:95
+## Supporting FUTO
 
-```
+The engine and almost everything underneath this fork is FUTO's work, and
+FUTO Keyboard itself builds on [LatinIME](https://android.googlesource.com/platform/packages/inputmethods/LatinIME),
+the Android Open-Source Keyboard. The in-app payment option goes to FUTO; if you use the keyboard, please
+consider paying for it.
+
+Please don't report problems with this fork to FUTO. Check first whether they also happen in the official app.
+
+## License
+
+The code is licensed under the [FUTO Source First License 1.1](LICENSE.md). Among other limits, it allows
+modification and distribution only for non-commercial purposes. Read it before reusing anything here.
+
+Code and design taken from Expressive Keyboard are also covered by its MIT license, and the Pixelify Sans font
+by the SIL Open Font License. See [NOTICE-EXPRESSIVE.md](NOTICE-EXPRESSIVE.md). Licenses for the emoji art and
+other third-party components are listed on the app's Credits page.

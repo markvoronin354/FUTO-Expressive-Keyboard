@@ -60,8 +60,11 @@ Source of the features: [Expressive Keyboard](https://github.com/kotlalipopus/Ex
   and `gradle_sync`), not `./gradlew`.
 - Fast compile check: `compileUnstableDebugKotlin compileUnstableDebugJavaWithJavac`.
 - Install: `installUnstableDebug`. The `unstable` flavor installs side by side as
-  `org.futo.inputmethod.latin.unstable`. The first build compiles the native engine and takes
+  `com.markvoronin.ultimatekeyboard.unstable`. The first build compiles the native engine and takes
   several minutes.
+- App identity: the app is "Ultimate Keyboard", `applicationId` `com.markvoronin.ultimatekeyboard`.
+  Namespace and code packages stay `org.futo.inputmethod.*`. Translated `strings-appname.xml` files are
+  excluded in `build.gradle` so every language shows our name.
 - Test device: the user's Galaxy (adb serial `R3GL2041YQJ`). **Never change the user's default
   keyboard or uninstall apps without asking.** Launching the settings activity and reading logcat is
   fine.
@@ -261,8 +264,9 @@ being built.
       setup flow on the settings home (`uix/settings/pages/Home.kt` and the setup screens). Pick a
       design, shape amount and features to keep.
 - [x] **5.3 Search and backup.** Done: `ThemeCustomizeMenu` makes the new pages searchable; the exporter
-      writes the whole DataStore so new settings are included. Not exported: the photo and custom font
-      files in `filesDir`. FUTO has settings search (`pages/Search.kt`) and export
+      writes the whole DataStore so new settings are included. The photo and custom font files are
+      exported too (`appearance/` in the zip); new features that store files must be added to
+      `SettingsExporter`. GIF API keys are left out (the user's choice). FUTO has settings search (`pages/Search.kt`) and export
       (`uix/SettingsExporter.kt`); make sure every new setting is included in both.
 - [x] **5.4 Credits.** Done (Expressive Keyboard MIT and Pixelify Sans OFL in `ThirdPartyList.kt`). Add Expressive Keyboard (MIT) to `pages/Credits.kt`.
 
@@ -293,6 +297,8 @@ The largest and most self-contained phase; only start once 1–5 are solid.
 
 Newest first. One line per landed step: date, commit, what changed.
 
+- 2026-12-05: renamed to "Ultimate Keyboard", package `com.markvoronin.ultimatekeyboard` (installs as a new
+  app; the old `org.futo.inputmethod.latin.unstable` install is separate).
 - 2026-12-05: "Theme color" at the top of the Themes page (swatches, any color by hue/saturation/hex, automatic):
   `uix/theme/ThemeColor.kt` (`ThemeSeedColorSetting`, seed scheme from EK:Theme.kt), used by the Expressive and
   Material 3 designs and the Dynamic themes. Not ported: EK's per-element color overrides (accent, key background,
