@@ -294,7 +294,7 @@ private fun TranslateContents(manager: KeyboardManagerForAction, input: MutableS
 }
 
 val TranslateAction = Action(
-    icon = R.drawable.globe,
+    icon = R.drawable.translate,
     name = R.string.action_translate_title,
     simplePressImpl = null,
     canShowKeyboard = true,

@@ -297,6 +297,8 @@ The largest and most self-contained phase; only start once 1–5 are solid.
 
 Newest first. One line per landed step: date, commit, what changed.
 
+- 2026-12-05: the Translate action has its own icon (`drawable/translate.xml`); it shared the globe with the
+  language switch.
 - 2026-12-05: vibration and sound settings apply while the keyboard is open (`AudioAndHapticFeedbackManager` is
   refreshed from the settings-changed listener in `LatinIME`).
 - 2026-12-05: swipe down on the suggestion bar hides the keyboard (`SwipeDownToHideSetting` in `uix/ActionBar.kt`,
