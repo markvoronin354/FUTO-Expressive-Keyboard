@@ -79,7 +79,6 @@ import org.futo.inputmethod.latin.uix.theme.serialization.AlphaOrder
 import org.futo.inputmethod.latin.uix.theme.serialization.argbLongToHexColorString
 import org.futo.inputmethod.latin.xlm.AllowTransformerOnNonQWERTYLayouts
 import org.futo.inputmethod.updates.DISABLE_UPDATE_REMINDER
-import org.futo.inputmethod.updates.dismissedMigrateUpdateNotice
 import kotlin.system.exitProcess
 
 
@@ -238,7 +237,7 @@ fun DeveloperScreen(navController: NavHostController = rememberNavController()) 
             setting = HiddenKeysSetting
         )
 
-        SettingToggleDataStore(title = "Dismissed migration notice", setting = dismissedMigrateUpdateNotice)
+        
 
         SettingToggleDataStore(title = "Old action bar", setting = OldStyleActionsBar)
 
