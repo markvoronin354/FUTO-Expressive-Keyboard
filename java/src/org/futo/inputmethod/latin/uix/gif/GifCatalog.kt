@@ -144,7 +144,7 @@ object GifCatalog {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 6000
             readTimeout = 8000
-            setRequestProperty("User-Agent", "FUTOExpressiveKeyboard")
+            setRequestProperty("User-Agent", "UltimateKeyboard")
         }
         try {
             val code = conn.responseCode
@@ -163,7 +163,7 @@ object GifCatalog {
         val k = URLEncoder.encode(key, "UTF-8")
         val base = if (query.isBlank()) "https://api.klipy.com/v2/featured?key=$k"
         else "https://api.klipy.com/v2/search?key=$k&q=${URLEncoder.encode(query, "UTF-8")}"
-        val url = "$base&limit=$PAGE&client_key=futo_expressive_keyboard&contentfilter=medium&locale=${locale()}" +
+        val url = "$base&limit=$PAGE&client_key=ultimate_keyboard&contentfilter=medium&locale=${locale()}" +
             "&media_filter=tinygif,gif,mediumgif" + (next?.let { "&pos=" + URLEncoder.encode(it, "UTF-8") } ?: "")
         val root = get(url)
         val results = root.optJSONArray("results") ?: JSONArray()

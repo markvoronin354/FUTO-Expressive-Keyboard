@@ -79,8 +79,8 @@ private fun Context.isDefaultIMECurrent(): Boolean {
 
 private fun Context.isDoublePackage(): Boolean {
     val value = Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
-    val standalonePackage = "org.futo.inputmethod.latin"
-    val playstorePackage = "org.futo.inputmethod.latin.playstore"
+    val standalonePackage = "com.markvoronin.ultimatekeyboard"
+    val playstorePackage = "com.markvoronin.ultimatekeyboard.playstore"
 
     return (value.startsWith("$standalonePackage/") && packageName == playstorePackage) || (value.startsWith("$playstorePackage/") && packageName == standalonePackage)
 }

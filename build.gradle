@@ -79,6 +79,8 @@ final def translationsWithoutEngValues = { final String path ->
     tasks.register("prepareResFilter${taskNameSuffix}", Copy) {
         from(sourceDir) {
             include 'values-*/**'
+            // Translated app names are FUTO's ("FUTO Tastatur" etc.); every language uses ours instead
+            exclude '**/strings-appname.xml'
 
             filter { String line ->
                 def matcher = line =~ /<string name="([^"]+)"[^>]*>(.+)<\/string>/
@@ -196,8 +198,9 @@ android {
         versionName getVersionName()
         versionCode getVersionCode()
 
-        applicationId 'org.futo.inputmethod.latin'
-        testApplicationId 'org.futo.inputmethod.latin.tests'
+        // The namespace and code packages stay org.futo.inputmethod.*: native code registers JNI methods against them
+        applicationId 'com.markvoronin.ultimatekeyboard'
+        testApplicationId 'com.markvoronin.ultimatekeyboard.tests'
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = false
     }
