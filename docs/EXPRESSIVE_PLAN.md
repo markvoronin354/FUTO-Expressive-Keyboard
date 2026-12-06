@@ -297,6 +297,14 @@ The largest and most self-contained phase; only start once 1–5 are solid.
 
 Newest first. One line per landed step: date, commit, what changed.
 
+- 2026-12-05: swipe down on the suggestion bar hides the keyboard (`SwipeDownToHideSetting` in `uix/ActionBar.kt`,
+  default on, toggle on the Keyboard settings page; from EK:KeyboardHeader.kt). Not on the CJK expandable candidate
+  bar, where swiping down already expands the candidates.
+- 2026-12-05: the build fails if the swipe models are missing or Git LFS placeholders (`checkSwipeModels` in
+  `build.gradle`); such a build crashed on the first swipe.
+- 2026-12-05: release prep: "powered by FUTO Swipe" notice (Swipe page and Credits; the model license requires it,
+  keep it); update checks open this fork's GitHub releases (`RELEASES_URL` in `updates/Update.kt`); FUTO's updates
+  notice removed. Still needed before a release: own signing key (`keystore.properties`).
 - 2026-12-05: renamed to "Ultimate Keyboard", package `com.markvoronin.ultimatekeyboard` (installs as a new
   app; the old `org.futo.inputmethod.latin.unstable` install is separate).
 - 2026-12-05: "Theme color" at the top of the Themes page (swatches, any color by hue/saturation/hex, automatic):
