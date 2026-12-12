@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Application name for the dev version of keyboard. Not translated. -->
-    <string name="english_ime_name">Ultimate Keyboard [Dev Build]</string>
+    <!-- Application name for the unstable (side-by-side) version of keyboard. Not translated. -->
+    <string name="english_ime_name">Ultimate Keyboard</string>
 
     <!-- Name of Android spell checker service. -->
-    <string name="spell_checker_service_name">Ultimate Keyboard Spell Checker [Dev Build]</string>
+    <string name="spell_checker_service_name">Ultimate Keyboard Spell Checker</string>
 
     <!-- Title for Android Keyboard settings screen. -->
-    <string name="english_ime_settings">Ultimate Keyboard [Dev Build]</string>
+    <string name="english_ime_settings">Ultimate Keyboard</string>
 
     <!-- Title for the spell checking service settings screen. -->
-    <string name="android_spell_checker_settings">Ultimate Keyboard Spell Checker Settings [Dev Build]</string>
+    <string name="android_spell_checker_settings">Ultimate Keyboard Spell Checker Settings</string>
 </resources>

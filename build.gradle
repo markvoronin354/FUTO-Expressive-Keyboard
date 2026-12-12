@@ -312,7 +312,7 @@ android {
             versionNameSuffix "-unstable"
 
             buildConfigField "boolean", "IS_PLAYSTORE_BUILD", "false"
-            buildConfigField "boolean", "UPDATE_CHECKING", "true"
+            buildConfigField "boolean", "UPDATE_CHECKING", "false"
             buildConfigField "boolean", "UPDATE_CHECKING_NETWORK", "false"
             buildConfigField "String", "BRANCH", "\"${getBranch()}\""
             getIsDefault().set(true)
@@ -323,7 +323,7 @@ android {
         stable {
             dimension "buildType"
             buildConfigField "boolean", "IS_PLAYSTORE_BUILD", "false"
-            buildConfigField "boolean", "UPDATE_CHECKING", "true"
+            buildConfigField "boolean", "UPDATE_CHECKING", "false"
             buildConfigField "boolean", "UPDATE_CHECKING_NETWORK", "false"
             buildConfigField "String", "BRANCH", "\"${getBranch()}\""
 
@@ -369,13 +369,14 @@ android {
             manifest.srcFile 'java/playstore/AndroidManifest.xml'
         }
 
+        // No crash reporting: FUTO's reports go to FUTO's inbox, so these use the stub from the playstore flavor
         stable {
-            java.srcDirs = ['common/src', 'java/src', 'java/stable/java']
+            java.srcDirs = ['common/src', 'java/src', 'java/playstore/java']
             manifest.srcFile 'java/stable/AndroidManifest.xml'
         }
 
         unstable {
-            java.srcDirs = ['common/src', 'java/src', 'java/stable/java']
+            java.srcDirs = ['common/src', 'java/src', 'java/playstore/java']
             manifest.srcFile 'java/stable/AndroidManifest.xml'
             res.srcDirs = ['java/unstable/res', translationsWithoutEngValues('translations/devbuild')]
         }
@@ -452,11 +453,6 @@ dependencies {
     implementation 'androidx.datastore:datastore-preferences:1.1.7'
     implementation 'androidx.autofill:autofill:1.1.0'
     implementation 'androidx.window:window:1.3.0'
-
-    stableImplementation 'ch.acra:acra-mail:5.11.1'
-    stableImplementation 'ch.acra:acra-dialog:5.11.1'
-    unstableImplementation 'ch.acra:acra-mail:5.11.1'
-    unstableImplementation 'ch.acra:acra-dialog:5.11.1'
 
     implementation 'sh.calvin.reorderable:reorderable:3.0.0'
 
