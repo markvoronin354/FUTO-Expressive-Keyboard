@@ -84,6 +84,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
@@ -789,6 +790,7 @@ class UixManager(private val latinIME: LatinIME) {
                             Incognito.toggle(keyboardManagerForAction)
                         }
                     } else null,
+                    cursorLoupe = cursorLoupe.value?.takeIf { floatingLoupeCaret() == null },
                     calculatorResult = calculatorResult.value,
                     onCalculatorPick = {
                         calculatorResult.value?.let { result ->
@@ -1465,6 +1467,10 @@ class UixManager(private val latinIME: LatinIME) {
 
             ActionEditorHost()
 
+            cursorLoupe.value?.let { loupe ->
+                floatingLoupeCaret()?.let { caret -> FloatingCursorLoupe(loupe, caret) }
+            }
+
             val preedit = floatingPreedit.value
             if(preedit != null && floatingPreeditShown) {
                 FloatingPreEditView(preedit, floatingPreeditPosition.value,
@@ -1869,6 +1875,31 @@ class UixManager(private val latinIME: LatinIME) {
 
     fun setPreedit(preedit: FloatingPreEdit?) {
         floatingPreedit.value = preedit
+    }
+
+    /** Text around the cursor while it's being moved with the space bar; null when not moving. */
+    private val cursorLoupe: MutableState<CursorLoupeText?> = mutableStateOf(null)
+
+    fun setCursorLoupe(loupe: CursorLoupeText?) {
+        if (cursorLoupe.value != loupe) cursorLoupe.value = loupe
+        if (loupe == null) cursorCaret.value = null
+    }
+
+    /** The app's caret, in this view's pixels, while the magnifier is up and the app reports it. */
+    private val cursorCaret: MutableState<CursorCaret?> = mutableStateOf(null)
+
+    fun setCursorCaret(caret: CursorCaret?) {
+        if (cursorLoupe.value == null) return
+        if (cursorCaret.value != caret) cursorCaret.value = caret
+    }
+
+    /** The caret to float the magnifier over, or null to show it in the suggestion bar instead. */
+    private fun floatingLoupeCaret(): CursorCaret? {
+        val caret = cursorCaret.value ?: return null
+        val keyboardTop = floatingPreeditPosition.value?.takeIf { it.isAttached }?.positionInRoot()?.y
+            ?: return null
+        // Only when the caret's line is visible above the keyboard
+        return caret.takeIf { it.top >= 0f && it.bottom <= keyboardTop }
     }
 
     val extraTopTouchHeight: Int

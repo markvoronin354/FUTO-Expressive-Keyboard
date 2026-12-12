@@ -442,6 +442,11 @@ section in `theme.txt` (or `skin` in `config.json`), read by `theme/serializatio
 ---
 
 ## Progress log
+- 2026-12-11: cursor magnifier, idea from ios-keyboard-android (github.com/qxmcu/ios-keyboard-android,
+  Apache 2.0), tried by the user: while the cursor is moved with the space bar, an enlarged capsule floats just
+  above the app's caret (position from `CursorAnchorInfo`, requested only during the gesture;
+  `LatinIME.onUpdateCursorAnchorInfo` → `UixManager.setCursorCaret`, drawn in `uix/CursorLoupe.kt`). Falls back to
+  the suggestion bar when the app doesn't report its caret or it's behind the keyboard; never in password fields.
 - 2026-12-05: settings cleanup (the three entries below were tried by the user): section labels on the Keyboard & Typing and
   Text prediction pages (`userSettingSection`), all backspace options together, transitions and power saving
   moved to Theme -> Animations, duplicate corner slider removed from Theme -> Shapes, search and keyboard

@@ -1420,7 +1420,7 @@ fun ActionSep(isExtra: Boolean = false) {
 }
 
 private enum class HeaderCenterMode {
-    TOOLS, NOTICE, LOADING, INLINE, CALCULATOR, QUICK_CLIP, SUGGESTIONS, EMPTY
+    TOOLS, LOUPE, NOTICE, LOADING, INLINE, CALCULATOR, QUICK_CLIP, SUGGESTIONS, EMPTY
 }
 
 /** Shown while incognito mode is on, so it isn't left on by accident; tap to turn it off. */
@@ -1465,6 +1465,7 @@ fun ActionBar(
     compactQuickClipState: QuickClipState? = null,
     compactQuickClipSide: CompactPasteOfferMode = CompactPasteOfferMode.Off,
     onSwipeDown: (() -> Unit)? = null,
+    cursorLoupe: CursorLoupeText? = null,
     onIncognitoClick: (() -> Unit)? = null,
     calculatorResult: String? = null,
     onCalculatorPick: () -> Unit = {},
@@ -1554,6 +1555,7 @@ fun ActionBar(
 
                 val mode = when {
                     showInlineTools -> HeaderCenterMode.TOOLS
+                    cursorLoupe != null -> HeaderCenterMode.LOUPE
                     importantNotice != null -> HeaderCenterMode.NOTICE
                     loading -> HeaderCenterMode.LOADING
                     hasInline -> HeaderCenterMode.INLINE
@@ -1567,6 +1569,7 @@ fun ActionBar(
                     Row(Modifier.fillMaxSize(), verticalAlignment = CenterVertically) {
                         when (m) {
                             HeaderCenterMode.TOOLS -> ActionItems(onActionActivated, onActionAltActivated)
+                            HeaderCenterMode.LOUPE -> cursorLoupe?.let { CursorLoupeView(it) }
                             HeaderCenterMode.NOTICE -> importantNotice?.let { ImportantNoticeView(it) }
                             HeaderCenterMode.LOADING -> {
                                 Spacer(Modifier.weight(1.0f))

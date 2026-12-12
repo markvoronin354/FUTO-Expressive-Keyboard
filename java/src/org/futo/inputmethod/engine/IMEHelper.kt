@@ -11,6 +11,7 @@ import org.futo.inputmethod.keyboard.KeyboardSwitcher
 import org.futo.inputmethod.latin.LatinIME
 import org.futo.inputmethod.latin.SuggestedWords
 import org.futo.inputmethod.latin.settings.Settings
+import org.futo.inputmethod.latin.uix.CursorLoupeText
 import org.futo.inputmethod.latin.uix.FloatingPreEdit
 
 interface InputMethodConnectionProvider {
@@ -118,5 +119,10 @@ class IMEHelper(
 
     fun setPreedit(preEdit: FloatingPreEdit?) {
         latinIME.uixManager.setPreedit(preEdit)
+    }
+
+    /** Shows the text around the cursor in the suggestion bar while it's moved; null hides it. */
+    fun setCursorLoupe(loupe: CursorLoupeText?) {
+        latinIME.uixManager.setCursorLoupe(loupe)
     }
 }

@@ -785,6 +785,34 @@ class LatinIME : InputMethodServiceCompose(), LatinIMELegacy.SuggestionStripCont
 
     }
 
+    private val caretPoints = FloatArray(4)
+    private val viewOnScreen = IntArray(2)
+
+    /** Where the app's caret is, so the cursor magnifier can float above it (only requested while moving the cursor). */
+    override fun onUpdateCursorAnchorInfo(cursorAnchorInfo: android.view.inputmethod.CursorAnchorInfo?) {
+        super.onUpdateCursorAnchorInfo(cursorAnchorInfo)
+        val view = composeView
+        val info = cursorAnchorInfo
+        val x = info?.insertionMarkerHorizontal ?: Float.NaN
+        if (view == null || info == null || x.isNaN() ||
+            (info.insertionMarkerFlags and android.view.inputmethod.CursorAnchorInfo.FLAG_HAS_VISIBLE_REGION) == 0
+        ) {
+            uixManager.setCursorCaret(null)
+            return
+        }
+        caretPoints[0] = x; caretPoints[1] = info.insertionMarkerTop
+        caretPoints[2] = x; caretPoints[3] = info.insertionMarkerBottom
+        info.matrix.mapPoints(caretPoints) // to screen coordinates
+        view.getLocationOnScreen(viewOnScreen)
+        uixManager.setCursorCaret(
+            org.futo.inputmethod.latin.uix.CursorCaret(
+                x = caretPoints[0] - viewOnScreen[0],
+                top = caretPoints[1] - viewOnScreen[1],
+                bottom = caretPoints[3] - viewOnScreen[1]
+            )
+        )
+    }
+
     fun getNavigationBarBottomInset(view: View): Int {
         val windowInsets: WindowInsetsCompat? = ViewCompat.getRootWindowInsets(view)
         if (windowInsets != null) {

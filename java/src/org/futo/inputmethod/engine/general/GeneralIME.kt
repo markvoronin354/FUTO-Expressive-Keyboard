@@ -42,6 +42,7 @@ import org.futo.inputmethod.latin.common.InputPointers
 import org.futo.inputmethod.latin.inputlogic.InputLogic
 import org.futo.inputmethod.latin.settings.Settings
 import org.futo.inputmethod.latin.suggestions.SuggestionStripViewAccessor
+import org.futo.inputmethod.latin.uix.CursorLoupeText
 import org.futo.inputmethod.latin.uix.SettingsKey
 import org.futo.inputmethod.latin.uix.actions.throwIfDebug
 import org.futo.inputmethod.latin.uix.getSetting
@@ -259,6 +260,7 @@ class GeneralIME(val helper: IMEHelper) : IMEInterface, WordLearner, SuggestionS
         )
 
         cancelSync()
+        endCursorGesture()
     }
 
     var dictSyncJob: Job? = null
@@ -286,6 +288,7 @@ class GeneralIME(val helper: IMEHelper) : IMEInterface, WordLearner, SuggestionS
     }
 
     override fun onFinishInput() {
+        endCursorGesture()
         inputLogic.finishInput()
         dictionaryFacilitator.onFinishInput(context)
         updateSuggestionJob?.cancel()
@@ -642,6 +645,9 @@ class GeneralIME(val helper: IMEHelper) : IMEInterface, WordLearner, SuggestionS
     }
 
     override fun onMovePointer(steps: Int, stepOverWords: Boolean, select: Boolean?) {
+        // select == null: a finger on the space bar or a swiping letter, not a toolbar button
+        val fromGesture = select == null
+
         setNeutralSuggestionStrip()
 
         val shiftMode: Int = helper.keyboardShiftMode
@@ -657,6 +663,8 @@ class GeneralIME(val helper: IMEHelper) : IMEInterface, WordLearner, SuggestionS
         } else {
             inputLogic.cursorRight(steps, stepOverWords, select)
         }
+
+        if (fromGesture) updateCursorLoupe()
     }
 
     override fun onMovePointerVertical(steps: Int) {
@@ -670,7 +678,34 @@ class GeneralIME(val helper: IMEHelper) : IMEInterface, WordLearner, SuggestionS
         }
 
         inputLogic.cursorUpDown(steps, select)
+        updateCursorLoupe()
     }
+
+    /** Shows the text around the cursor in the suggestion bar while it's being moved. */
+    private fun updateCursorLoupe() {
+        if (settings.current.mInputAttributes.mIsPasswordField) return
+        val conn = inputLogic.mConnection
+        // Ask the app where its caret is, so the magnifier can float right above it
+        if (!watchingCaret) watchingCaret = conn.requestCursorUpdates(true, true)
+        helper.setCursorLoupe(
+            CursorLoupeText.of(
+                conn.getTextBeforeCursor(CursorLoupeText.CONTEXT, 0),
+                conn.getTextAfterCursor(CursorLoupeText.CONTEXT, 0)
+            )
+        )
+    }
+
+    /** The finger is up (or the field closed): hide the magnifier. */
+    private fun endCursorGesture() {
+        if (watchingCaret) {
+            inputLogic.mConnection.requestCursorUpdates(false, false)
+            watchingCaret = false
+        }
+        helper.setCursorLoupe(null)
+    }
+
+    /** Whether the app is reporting caret positions to us during the current cursor gesture. */
+    private var watchingCaret = false
 
     override fun onMoveDeletePointer(steps: Int) {
         setNeutralSuggestionStrip()
@@ -700,6 +735,7 @@ class GeneralIME(val helper: IMEHelper) : IMEInterface, WordLearner, SuggestionS
     }
 
     override fun onUpWithDeletePointerActive() {
+        endCursorGesture()
         if (inputLogic.mConnection.hasSelection()) {
             val selection: CharSequence? = inputLogic.mConnection.getSelectedText(0)
 
@@ -746,6 +782,7 @@ class GeneralIME(val helper: IMEHelper) : IMEInterface, WordLearner, SuggestionS
     }
 
     override fun onUpWithPointerActive() {
+        endCursorGesture()
         inputLogic.restartSuggestionsOnWordTouchedByCursor(
             settings.current, null,
             false,
