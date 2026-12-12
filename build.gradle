@@ -15,39 +15,22 @@ def getVersionCode = { ->
         } catch (NumberFormatException ignored) {
             project.logger.warn("VERSION_CODE='$envCode' is not a valid integer – falling back to git rev-list.")
         }
-    } else {
-        project.logger.warn("VERSION_CODE env variable not set – falling back to git rev-list.")
     }
 
-    try {
-        // providers.exec: Project.exec was removed in Gradle 9
-        def stdout = providers.exec {
-            commandLine 'git', 'rev-list', '--first-parent', '--count', 'master'
-        }.standardOutput.asText.get()
-        return Integer.parseInt(stdout.trim())
-    } catch (ignored) {
-        project.logger.lifecycle("Failed to get rev-list count from git!")
-        return -1
-    }
+    // Ultimate Keyboard's own release counter. Raise it with every release
+    // (or set VERSION_CODE), so an update always counts as newer.
+    return 1
 }
 
 def getVersionName = { ->
     def envName = System.getenv('VERSION_NAME')
     if (envName?.trim()) {
         return envName.trim()
-    } else {
-        project.logger.warn("VERSION_NAME env variable not set – falling back to git describe.")
     }
 
-    try {
-        def stdout = providers.exec {
-            commandLine 'git', 'describe', '--tags'
-        }.standardOutput.asText.get()
-        return stdout.trim()
-    } catch (ignored) {
-        project.logger.lifecycle("Failed to get version name tag from git!")
-        return "0.0.0"
-    }
+    // Ultimate Keyboard's own version (FUTO's git tags are not ours).
+    // Change it with every release, or set VERSION_NAME.
+    return "1.0.0"
 }
 
 def getBranch = { ->

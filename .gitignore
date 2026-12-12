@@ -4,6 +4,9 @@
 .idea/
 LatinIME.iml
 build/
+# Release build output (APK, mapping, native symbols)
+/stable/
+/unstable/
 local.properties
 crashreporting.properties
 keystore.properties
