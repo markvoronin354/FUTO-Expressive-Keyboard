@@ -102,6 +102,7 @@ import org.futo.inputmethod.latin.uix.KeyHintsSetting
 import org.futo.inputmethod.latin.uix.LocalKeyboardScheme
 import org.futo.inputmethod.latin.uix.SettingsKey
 import org.futo.inputmethod.latin.uix.SwipeDownToHideSetting
+import org.futo.inputmethod.latin.uix.SwipeUndoRedoSetting
 import org.futo.inputmethod.latin.uix.InlineCalculatorSetting
 import org.futo.inputmethod.latin.DashMergeSetting
 import org.futo.inputmethod.latin.HoldEnterToSendSetting
@@ -916,6 +917,11 @@ val KeyboardSettingsMenu = UserSettingsMenu(
             title = R.string.swipe_down_hide_title,
             subtitle = R.string.swipe_down_hide_subtitle,
             setting = SwipeDownToHideSetting,
+        ).copy(visibilityCheck = { useDataStoreValue(ActionBarDisplayedSetting) }),
+        userSettingToggleDataStore(
+            title = R.string.swipe_undo_redo_title,
+            subtitle = R.string.swipe_undo_redo_subtitle,
+            setting = SwipeUndoRedoSetting,
         ).copy(visibilityCheck = { useDataStoreValue(ActionBarDisplayedSetting) }),
         userSettingToggleDataStore(
             title = R.string.keyboard_settings_inline_autofill,

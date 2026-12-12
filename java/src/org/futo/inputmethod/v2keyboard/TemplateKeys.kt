@@ -387,6 +387,11 @@ data class PeriodKey(
             "!text/keyspec_comma",
             "!"),
         attributes = KeyAttributes(moreKeyMode = MoreKeyMode.OnlyExplicit, fastMoreKeys = true)
+    ),
+    /** In address and email fields: hold for common domain endings. */
+    val domains: AbstractKey = BaseKey(".",
+        moreKeys = listOf(".com", ".org", ".net", ".edu", ".io", ".co"),
+        attributes = KeyAttributes(moreKeyMode = MoreKeyMode.OnlyExplicit)
     )
 ) : AbstractKey {
     override fun countsToKeyCoordinate(
@@ -400,9 +405,10 @@ data class PeriodKey(
         row: Row,
         keyboard: Keyboard,
         coordinate: KeyCoordinate
-    ): ComputedKeyData? = when(params.mId.mAlternativePeriodKey) {
-        false -> default
-        true -> alternative
+    ): ComputedKeyData? = when {
+        params.mId.mMode == KeyboardId.MODE_URL || params.mId.mMode == KeyboardId.MODE_EMAIL -> domains
+        params.mId.mAlternativePeriodKey -> alternative
+        else -> default
     }.computeData(params, row, keyboard, coordinate)
 }
 

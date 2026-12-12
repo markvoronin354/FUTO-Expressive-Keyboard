@@ -140,6 +140,8 @@ import org.futo.inputmethod.latin.uix.actions.Incognito
 import org.futo.inputmethod.latin.uix.actions.IncognitoSetting
 import org.futo.inputmethod.latin.uix.actions.KeyboardModeAction
 import org.futo.inputmethod.latin.uix.actions.PersistentEmojiState
+import org.futo.inputmethod.latin.uix.actions.RedoAction
+import org.futo.inputmethod.latin.uix.actions.UndoAction
 import org.futo.inputmethod.latin.uix.actions.keyCode
 import org.futo.inputmethod.latin.uix.actions.keyCodeAlt
 import org.futo.inputmethod.latin.uix.resizing.KeyboardResizers
@@ -721,6 +723,7 @@ class UixManager(private val latinIME: LatinIME) {
         val actionBarShown = useDataStore(ActionBarDisplayedSetting)
         val expressiveHeader = useDataStoreValue(ExpressiveHeaderSetting)
         val swipeDownToHide = useDataStoreValue(SwipeDownToHideSetting)
+        val swipeUndoRedo = useDataStoreValue(SwipeUndoRedoSetting)
         val incognito = useDataStoreValue(IncognitoSetting)
         val compactMode = compactPasteOfferModeOf(useDataStoreValue(ClipboardCompactOfferSetting))
 
@@ -780,6 +783,15 @@ class UixManager(private val latinIME: LatinIME) {
                     compactQuickClipSide = compactMode,
                     onSwipeDown = if (swipeDownToHide) {
                         { latinIME.requestHideSelf(0) }
+                    } else null,
+                    onSwipeSideways = if (swipeUndoRedo) {
+                        { direction ->
+                            keyboardManagerForAction.performHapticAndAudioFeedback(
+                                Constants.CODE_TAB,
+                                view
+                            )
+                            onActionActivated(if (direction < 0) UndoAction else RedoAction)
+                        }
                     } else null,
                     onIncognitoClick = if (incognito) {
                         {

@@ -447,6 +447,9 @@ section in `theme.txt` (or `skin` in `config.json`), read by `theme/serializatio
   above the app's caret (position from `CursorAnchorInfo`, requested only during the gesture;
   `LatinIME.onUpdateCursorAnchorInfo` → `UixManager.setCursorCaret`, drawn in `uix/CursorLoupe.kt`). Falls back to
   the suggestion bar when the app doesn't report its caret or it's behind the keyboard; never in password fields.
+- 2026-12-11: two more ideas from ios-keyboard-android, tried by the user: swipe sideways on the suggestion bar
+  to undo/redo (`SwipeUndoRedoSetting`, off; only over suggestions or an empty bar); hold "." in URL and email
+  fields for .com/.org/.net/.edu/.io/.co (`PeriodKey` in `TemplateKeys.kt`).
 - 2026-12-05: settings cleanup (the three entries below were tried by the user): section labels on the Keyboard & Typing and
   Text prediction pages (`userSettingSection`), all backspace options together, transitions and power saving
   moved to Theme -> Animations, duplicate corner slider removed from Theme -> Shapes, search and keyboard

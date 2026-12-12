@@ -244,15 +244,27 @@ val SwipeDownToHideSetting = SettingsKey(
     true
 )
 
+val SwipeUndoRedoSetting = SettingsKey(
+    booleanPreferencesKey("swipe_undo_redo"),
+    false
+)
+
 // Ported from Expressive Keyboard (MIT), EK:KeyboardHeader.kt
 // Watches in the initial pass without consuming anything until the swipe is recognised, so tapping and
 // side-scrolling the suggestions keep working.
+// Sideways swipes (undo/redo) use the same watcher; they need a longer, flatter stroke than the
+// swipe down so a sloppy tap on a suggestion never undoes anything.
 @Composable
-private fun swipeDownModifier(onSwipeDown: () -> Unit): Modifier {
+private fun headerSwipeModifier(
+    onSwipeDown: (() -> Unit)?,
+    onSwipeSideways: ((direction: Int) -> Unit)?
+): Modifier {
     val currentOnSwipeDown by rememberUpdatedState(onSwipeDown)
+    val currentOnSwipeSideways by rememberUpdatedState(onSwipeSideways)
 
     return Modifier.pointerInput(Unit) {
         val threshold = 28.dp.toPx()
+        val sideThreshold = 64.dp.toPx()
 
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -263,10 +275,19 @@ private fun swipeDownModifier(onSwipeDown: () -> Unit): Modifier {
                 if (!change.pressed) break
 
                 val dy = change.position.y - down.position.y
-                val dx = abs(change.position.x - down.position.x)
+                val rawDx = change.position.x - down.position.x
+                val dx = abs(rawDx)
 
-                if (dy > threshold && dy > dx * 1.5f) {
-                    currentOnSwipeDown()
+                val action: (() -> Unit)? = when {
+                    dy > threshold && dy > dx * 1.5f ->
+                        currentOnSwipeDown?.let { { it() } }
+                    dx > sideThreshold && dx > abs(dy) * 2f ->
+                        currentOnSwipeSideways?.let { { it(if (rawDx < 0) -1 else 1) } }
+                    else -> null
+                }
+
+                if (action != null) {
+                    action()
 
                     // Swallow the rest of the gesture so the suggestion under the finger isn't picked
                     var event = currentEvent
@@ -276,7 +297,7 @@ private fun swipeDownModifier(onSwipeDown: () -> Unit): Modifier {
                         event = awaitPointerEvent(PointerEventPass.Initial)
                     } while (true)
                     break
-                } else if (dx > threshold * 1.5f) {
+                } else if (dx > threshold * 1.5f && currentOnSwipeSideways == null) {
                     break
                 }
             }
@@ -1465,6 +1486,7 @@ fun ActionBar(
     compactQuickClipState: QuickClipState? = null,
     compactQuickClipSide: CompactPasteOfferMode = CompactPasteOfferMode.Off,
     onSwipeDown: (() -> Unit)? = null,
+    onSwipeSideways: ((direction: Int) -> Unit)? = null,
     cursorLoupe: CursorLoupeText? = null,
     onIncognitoClick: (() -> Unit)? = null,
     calculatorResult: String? = null,
@@ -1614,9 +1636,13 @@ fun ActionBar(
                     }
                 }
 
-                val swipeDown = onSwipeDown?.let { swipeDownModifier(it) } ?: Modifier
+                // Undo/redo only over suggestions or an empty bar: the other contents can scroll sideways
+                val sideways = onSwipeSideways.takeIf {
+                    mode == HeaderCenterMode.SUGGESTIONS || mode == HeaderCenterMode.EMPTY
+                }
+                val swipe = headerSwipeModifier(onSwipeDown, sideways)
 
-                Box(Modifier.weight(1.0f).fillMaxHeight().then(swipeDown), contentAlignment = Center) {
+                Box(Modifier.weight(1.0f).fillMaxHeight().then(swipe), contentAlignment = Center) {
                     if (expressive && mode != HeaderCenterMode.INLINE) {
                         AnimatedContent(
                             targetState = mode,
