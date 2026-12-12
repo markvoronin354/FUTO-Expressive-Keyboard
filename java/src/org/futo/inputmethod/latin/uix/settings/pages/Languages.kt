@@ -1,38 +1,30 @@
 package org.futo.inputmethod.latin.uix.settings.pages
 
 import android.view.inputmethod.InputMethodSubtype
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonColors
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,7 +51,11 @@ import org.futo.inputmethod.latin.uix.getSetting
 import org.futo.inputmethod.latin.uix.icon
 import org.futo.inputmethod.latin.uix.kindTitle
 import org.futo.inputmethod.latin.uix.namePreferenceKeyFor
+import org.futo.inputmethod.latin.uix.settings.NavigationItem
 import org.futo.inputmethod.latin.uix.settings.NavigationItemStyle
+import org.futo.inputmethod.latin.uix.settings.SettingItem
+import org.futo.inputmethod.latin.uix.settings.SettingToggleRaw
+import org.futo.inputmethod.latin.uix.settings.SettingsGroup
 import org.futo.inputmethod.latin.uix.settings.Route
 import org.futo.inputmethod.latin.uix.settings.ScreenTitle
 import org.futo.inputmethod.latin.uix.settings.Tip
@@ -89,126 +85,6 @@ data class LanguageItem(
 )
 
 @Composable
-fun LanguageConfigurable(
-    kind: FileKind,
-    selection: String,
-    onSelected: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-        .clickable(enabled = true) { onSelected() }
-        .padding(start = 16.dp, top = 8.dp, end = 6.dp, bottom = 8.dp)
-        .defaultMinSize(0.dp, 50.dp)) {
-        Column(
-            modifier = Modifier
-                .weight(1.0f)
-                .align(Alignment.CenterVertically)
-        ) {
-            Row {
-                Icon(
-                    painterResource(kind.icon()),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .align(Alignment.CenterVertically)
-                        .size(16.dp),
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
-                )
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                Text(
-                    kind.kindTitle(LocalResources.current),
-                    modifier = Modifier.align(Alignment.CenterVertically),
-                    style = Typography.Small,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Text(
-                selection,
-                style = Typography.Body.RegularMl
-            )
-
-        }
-        Icon(
-            Icons.Default.ArrowForward,
-            contentDescription = null,
-            modifier = Modifier
-                .align(Alignment.CenterVertically)
-                .size(44.dp)
-                .padding(10.dp)
-        )
-    }
-}
-
-@Composable
-fun LayoutConfigurable(
-    name: String,
-    active: Boolean,
-    onDelete: () -> Unit,
-    canDelete: Boolean
-) {
-    Row(
-        modifier = Modifier
-            .padding(start = 16.dp, end = 6.dp)
-            .height(44.dp)
-    ) {
-        Text(
-            name,
-            style = Typography.Body.RegularMl,
-            modifier = Modifier.align(Alignment.CenterVertically)
-        )
-
-        Spacer(modifier = Modifier.weight(1.0f))
-
-        //Switch(checked = active, onCheckedChange = {}, modifier = Modifier.align(Alignment.CenterVertically))
-        Spacer(modifier = Modifier.width(8.dp))
-
-        if (canDelete) {
-            IconButton(onClick = onDelete, modifier = Modifier.align(Alignment.CenterVertically)) {
-                Icon(painterResource(id = R.drawable.trash), contentDescription = null)
-            }
-        }
-    }
-}
-
-@Composable
-fun ActionableItem(
-    icon: Painter,
-    text: String,
-    color: Color,
-    onTrigger: () -> Unit
-) {
-    TextButton(
-        onClick = onTrigger, colors = ButtonColors(
-            containerColor = color,
-            contentColor = contentColorFor(color),
-            disabledContainerColor = color,
-            disabledContentColor = contentColorFor(color).copy(alpha = 0.75f)
-        ), modifier = Modifier
-            .fillMaxWidth()
-            .padding(8.dp, 0.dp)
-            .height(44.dp)
-    ) {
-        Row {
-            Icon(
-                icon,
-                contentDescription = null,
-                modifier = Modifier.align(Alignment.CenterVertically)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text,
-                modifier = Modifier.align(Alignment.CenterVertically),
-                style = Typography.Body.Medium
-            )
-        }
-    }
-}
-
-@Composable
 fun LanguageSurface(
     item: LanguageItem,
     modifier: Modifier = Modifier,
@@ -218,114 +94,76 @@ fun LanguageSurface(
     onLanguageRemoved: () -> Unit,
     onToggleMultilingualBucket: (Boolean) -> Unit
 ) {
-    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    val resources = LocalResources.current
+    val noneLabel = stringResource(R.string.language_settings_resource_none)
+
+    // One section per language, built from the same rows as the rest of the settings
+    Column(modifier.fillMaxWidth()) {
+        Text(
+            item.languageName,
+            style = Typography.Heading.MediumMl,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(start = 32.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)
+        )
+
+        if (item.options.dictionary == null) {
+            Tip(stringResource(R.string.language_settings_warning_language_has_no_dict))
+        }
+
+        SettingsGroup {
+            listOf(
+                FileKind.VoiceInput to item.options.voiceInputModel,
+                FileKind.Dictionary to item.options.dictionary,
+                FileKind.Transformer to item.options.transformerModel
+            ).forEach { (kind, selection) ->
+                NavigationItem(
+                    title = kind.kindTitle(resources),
+                    subtitle = selection ?: noneLabel,
+                    style = NavigationItemStyle.Misc,
+                    navigate = { onConfigurableSelected(kind) }
+                )
+            }
+        }
+
+        ScreenTitle(stringResource(R.string.language_settings_layouts_of_this_language))
+        SettingsGroup {
+            item.layouts.forEach { (subtype, name) ->
+                SettingItem(title = name, compact = true) {
+                    if (item.layouts.size > 1) {
+                        IconButton(onClick = { onLayoutRemoved(subtype) }) {
+                            Icon(painterResource(id = R.drawable.trash), contentDescription = null)
+                        }
+                    }
+                }
+            }
+        }
+
+        SettingsGroup {
+            SettingToggleRaw(
+                title = stringResource(R.string.language_settings_enable_multilingual_typing_for_this_language),
+                enabled = item.inMultilingualBucket,
+                setValue = onToggleMultilingualBucket
+            )
+        }
+
+        // The constructive action is filled; the destructive one is a quiet text button, not a twin of it
         Column(
-            modifier
-                .padding(start = 32.dp, end = 32.dp)
-                .widthIn(296.dp, 400.dp)
-                .background(
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    shape = RoundedCornerShape(16.dp)
-                )
-                .border(
-                    1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                    shape = RoundedCornerShape(16.dp)
-                )
-                .padding(top = 14.dp, bottom = 12.dp)
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSecondaryContainer) {
-                Text(
-                    item.languageName,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp),
-                    style = Typography.Heading.MediumMl
-                )
-
-                if (item.options.dictionary == null) {
-                    Tip(stringResource(R.string.language_settings_warning_language_has_no_dict))
-                } else {
-                    Spacer(modifier = Modifier.height(32.dp))
-                }
-
-                LanguageConfigurable(
-                    kind = FileKind.VoiceInput,
-                    selection = item.options.voiceInputModel
-                        ?: stringResource(R.string.language_settings_resource_none)
-                ) { onConfigurableSelected(FileKind.VoiceInput) }
-                LanguageConfigurable(
-                    kind = FileKind.Dictionary,
-                    selection = item.options.dictionary
-                        ?: stringResource(R.string.language_settings_resource_none)
-                ) { onConfigurableSelected(FileKind.Dictionary) }
-                LanguageConfigurable(
-                    kind = FileKind.Transformer,
-                    selection = item.options.transformerModel
-                        ?: stringResource(R.string.language_settings_resource_none)
-                ) { onConfigurableSelected(FileKind.Transformer) }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Text(
-                    stringResource(R.string.language_settings_layouts_of_this_language),
-                    modifier = Modifier
-                        .padding(start = 16.dp, end = 16.dp),
-                    style = Typography.SmallMl,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
-                )
-
-                Spacer(modifier = Modifier.height(9.dp))
-
-                item.layouts.forEach {
-                    LayoutConfigurable(
-                        name = it.second,
-                        active = true,
-                        onDelete = { onLayoutRemoved(it.first) },
-                        canDelete = (item.layouts.size > 1)
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                }
-
-                Spacer(modifier = Modifier.height(21.dp))
-
-                Row(Modifier.padding(start = 16.dp, end = 6.dp)) {
-                    Text(
-                        stringResource(R.string.language_settings_enable_multilingual_typing_for_this_language),
-                        modifier = Modifier
-                            .weight(1.0f)
-                            .align(Alignment.CenterVertically),
-                        style = Typography.SmallMl,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
-                    )
-                    Checkbox(
-                        checked = item.inMultilingualBucket,
-                        onCheckedChange = { onToggleMultilingualBucket(it) },
-                        modifier = Modifier.align(Alignment.CenterVertically),
-                        colors = CheckboxDefaults.colors(
-                            checkedColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            uncheckedColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            checkmarkColor = MaterialTheme.colorScheme.secondaryContainer
-                        )
-                    )
-                }
-
-
-                Spacer(modifier = Modifier.height(21.dp))
-
-                ActionableItem(
-                    icon = painterResource(id = R.drawable.plus_circle),
-                    text = stringResource(R.string.language_settings_add_layout_for_this_language),
-                    color = MaterialTheme.colorScheme.primary,
-                    onTrigger = onLayoutAdditionRequested
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                ActionableItem(
-                    icon = painterResource(id = R.drawable.trash),
-                    text = stringResource(R.string.language_settings_remove_this_language),
-                    color = MaterialTheme.colorScheme.error,
-                    onTrigger = onLanguageRemoved
-                )
+            FilledTonalButton(onClick = onLayoutAdditionRequested, modifier = Modifier.fillMaxWidth()) {
+                Icon(painterResource(id = R.drawable.plus_circle), contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.language_settings_add_layout_for_this_language))
+            }
+            TextButton(
+                onClick = onLanguageRemoved,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+            ) {
+                Icon(painterResource(id = R.drawable.trash), contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.language_settings_remove_this_language))
             }
         }
     }

@@ -45,6 +45,7 @@ import org.futo.inputmethod.latin.uix.getSettingBlocking
 import org.futo.inputmethod.latin.uix.isDirectBootUnlocked
 import org.futo.inputmethod.latin.uix.setSettingBlocking
 import org.futo.inputmethod.latin.uix.settings.NavigationItem
+import org.futo.inputmethod.latin.uix.settings.SettingsRadius
 import org.futo.inputmethod.latin.uix.settings.NavigationItemStyle
 import org.futo.inputmethod.latin.uix.settings.SettingsActivity
 import org.futo.inputmethod.latin.uix.settings.useDataStoreValue
@@ -443,7 +444,7 @@ fun LanguageSwitcherDialog(
         }
     }
 
-    Surface(shape = RoundedCornerShape(48.dp), color = MaterialTheme.colorScheme.background) {
+    Surface(shape = RoundedCornerShape(SettingsRadius.Sheet), color = MaterialTheme.colorScheme.background) {
         Column {
             Spacer(modifier = Modifier.height(16.dp))
             Text(
@@ -479,7 +480,13 @@ fun LanguageSwitcherDialog(
                         }
 
                         if (selected) {
-                            Surface(color = MaterialTheme.colorScheme.primary) {
+                            // Same inset and corners as the unselected rows' cards, so the accent color
+                            // stays inside a card instead of filling the dialog's full width.
+                            Surface(
+                                color = MaterialTheme.colorScheme.primary,
+                                shape = RoundedCornerShape(SettingsRadius.Card),
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 1.dp)
+                            ) {
                                 CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onPrimary) {
                                     item()
                                 }
@@ -492,9 +499,13 @@ fun LanguageSwitcherDialog(
 
                 item {
                     if(activeIMEs.isNotEmpty() && keys.isNotEmpty()) {
-                        Spacer(Modifier.height(16.dp))
-                        HorizontalDivider()
-                        Spacer(Modifier.height(16.dp))
+                        Spacer(Modifier.height(12.dp))
+                        // Inset to line up with the rounded rows above and below, not flush with the dialog edge
+                        HorizontalDivider(
+                            Modifier.padding(horizontal = 32.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant
+                        )
+                        Spacer(Modifier.height(12.dp))
                     }
                 }
 
