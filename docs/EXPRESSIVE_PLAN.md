@@ -70,6 +70,38 @@ Source of the features: [Expressive Keyboard](https://github.com/kotlalipopus/Ex
   fine.
 - After each phase: build, install, check logcat for crashes, ask the user to try it, commit.
 
+## Branches and staying in step with FUTO
+
+- Remotes: `origin` is our fork (`github.com/markvoronin354/FUTO-Expressive-Keyboard`), `upstream` is
+  FUTO's repo (`https://gitlab.futo.org/keyboard/latinime.git`).
+- `master` is a clean mirror of FUTO's `master`. **Never commit to it.** It only ever moves by
+  fast-forwarding to `upstream/master`, so it can't conflict.
+- `expressive-merge` is the product branch. All Expressive work happens here (or on branches cut from
+  it and merged back).
+- Receiving new FUTO commits, whenever FUTO has released something:
+
+  ```bash
+  git fetch upstream
+  git checkout master
+  git merge --ff-only upstream/master      # mirror moves forward
+  git push origin master
+  git checkout expressive-merge
+  git merge master                         # FUTO's commits come into our branch
+  # resolve conflicts, then build: compileUnstableDebugKotlin compileUnstableDebugJavaWithJavac
+  git push origin expressive-merge
+  ```
+
+- Use `merge`, not `rebase`, on `expressive-merge`: it is pushed, and rebasing would need a force-push.
+- Merge often. Small, frequent merges keep conflicts small. The likeliest conflict spots are the files
+  we changed most: `uix/settings/pages/Typing.kt`, `uix/settings/Components.kt`,
+  `java/res/values/strings-uix.xml`, `SettingsNavigator.kt`.
+- A clean merge can still break the build (for example, FUTO renames something we call), so always
+  compile before pushing.
+- Don't open pull requests from `expressive-merge` into `master`: that would put our commits on the
+  mirror. To offer something back to FUTO, cut a small branch from `master`, port only that change,
+  and open a merge request against FUTO's repo.
+- Pushing and merging into `master` need the user's go-ahead.
+
 ---
 
 ## Phase 0: clean up the branch
