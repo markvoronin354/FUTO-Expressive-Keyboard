@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -59,6 +58,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
 import org.futo.inputmethod.latin.R
 import org.futo.inputmethod.latin.uix.settings.ScreenTitle
+import org.futo.inputmethod.latin.uix.settings.SettingsRadius
+import org.futo.inputmethod.latin.uix.settings.settingsCardColor
 import org.futo.inputmethod.latin.uix.settings.useDataStore
 import org.futo.inputmethod.latin.uix.theme.ThemeColorSwatches
 import org.futo.inputmethod.latin.uix.theme.ThemeSeedColorSetting
@@ -88,8 +89,8 @@ fun ThemeColorSection(currentTheme: String, onColorPicked: () -> Unit) {
     Column {
         ScreenTitle(stringResource(R.string.theme_color_title))
         Surface(
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = RoundedCornerShape(24.dp),
+            color = settingsCardColor(),
+            shape = RoundedCornerShape(SettingsRadius.Card),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
         ) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -110,14 +111,19 @@ fun ThemeColorSection(currentTheme: String, onColorPicked: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    // Two chips of the same shape: one is selected whenever its option is in effect
                     FilterChip(
                         selected = seed.value == 0,
                         onClick = { seed.setValue(0) },
                         label = { Text(stringResource(R.string.theme_color_automatic)) },
+                        shape = CircleShape,
                     )
-                    FilledTonalButton(onClick = { picking = true }) {
-                        Text(stringResource(R.string.theme_color_any))
-                    }
+                    FilterChip(
+                        selected = active && seed.value != 0 && seed.value !in ThemeColorSwatches,
+                        onClick = { picking = true },
+                        label = { Text(stringResource(R.string.theme_color_any)) },
+                        shape = CircleShape,
+                    )
                 }
                 Text(
                     stringResource(R.string.theme_color_hint),
@@ -224,9 +230,9 @@ private fun ColorPickerDialog(initial: Int, onDismiss: () -> Unit, onPick: (Int)
                         Box(
                             Modifier
                                 .size(48.dp)
-                                .clip(RoundedCornerShape(16.dp))
+                                .clip(RoundedCornerShape(SettingsRadius.Medium))
                                 .background(it)
-                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(SettingsRadius.Medium))
                         )
                     }
                 }

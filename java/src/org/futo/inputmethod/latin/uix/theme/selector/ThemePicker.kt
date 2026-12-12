@@ -8,6 +8,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,6 +32,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.sp
+import org.futo.inputmethod.latin.uix.settings.RotatingChevronIcon
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,6 +78,9 @@ import org.futo.inputmethod.latin.uix.settings.NavigationItemStyle
 import org.futo.inputmethod.latin.uix.settings.ScreenTitle
 import org.futo.inputmethod.latin.uix.settings.ScrollableList
 import org.futo.inputmethod.latin.uix.settings.SettingsGroup
+import org.futo.inputmethod.latin.uix.settings.SettingsRadius
+import org.futo.inputmethod.latin.uix.settings.ShapeBadge
+import androidx.compose.material.icons.filled.Check
 import org.futo.inputmethod.latin.uix.settings.UserSettingsMenu
 import org.futo.inputmethod.latin.uix.settings.userSettingNavigationItem
 import org.futo.inputmethod.latin.uix.settings.userSettingToggleDataStore
@@ -114,8 +129,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.Job
 import org.futo.inputmethod.latin.uix.settings.SettingSliderForDataStoreItem
 import org.futo.inputmethod.latin.uix.theme.AnimationSpeedSetting
-import org.futo.inputmethod.latin.uix.theme.PopupAnimation
-import org.futo.inputmethod.latin.uix.theme.PopupAnimationSetting
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.FlowRow
 import org.futo.inputmethod.latin.uix.theme.ZipThemes
@@ -136,7 +149,7 @@ import org.futo.inputmethod.latin.uix.theme.presets.VoiceInputTheme
 import org.futo.inputmethod.updates.openURI
 
 @Composable
-fun ThemePreview(theme: ThemeOption, isSelected: Boolean = false, overrideName: String? = null, modifier: Modifier = Modifier, onClick: () -> Unit = { }) {
+fun ThemePreview(theme: ThemeOption, isSelected: Boolean = false, overrideName: String? = null, modifier: Modifier = Modifier, showName: Boolean = true, onClick: () -> Unit = { }) {
     if(theme == DynamicSystemTheme) return DynamicThemePreview(isSelected, onClick)
 
     val context = LocalContext.current
@@ -150,33 +163,35 @@ fun ThemePreview(theme: ThemeOption, isSelected: Boolean = false, overrideName: 
         loading = false,
         isSelected = isSelected,
         modifier = modifier,
+        showName = showName,
         onClick = onClick
     )
 }
 
+/** Corner radius of the theme tiles and the add / store tiles next to them. */
+private val ThemeTileShape = RoundedCornerShape(SettingsRadius.Card)
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ThemePreview(colors: KeyboardColorScheme, name: String, loading: Boolean, isSelected: Boolean = false, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null, onClick: () -> Unit = { }) {
+fun ThemePreview(colors: KeyboardColorScheme, name: String, loading: Boolean, isSelected: Boolean = false, modifier: Modifier = Modifier, showName: Boolean = true, onLongClick: (() -> Unit)? = null, onClick: () -> Unit = { }) {
     val currColors = MaterialTheme.colorScheme
 
     val borderWidth = if (isSelected) {
-        4.dp
+        3.dp
     } else {
         Dp.Hairline
     }
 
     val borderColor = if (isSelected) {
-        currColors.inversePrimary
+        currColors.primary
     } else {
-        currColors.outline
+        currColors.outlineVariant
     }
-
-    val textColor = colors.onBackground
 
     val spacebarColor = colors.keyboardContainer
     val actionColor = colors.primary
 
-    val keyboardShape = RoundedCornerShape(8.dp)
+    val keyboardShape = ThemeTileShape
 
     val previewModifier = if(LocalInspectionMode.current) {
         modifier.width(172.dp)
@@ -184,9 +199,11 @@ fun ThemePreview(colors: KeyboardColorScheme, name: String, loading: Boolean, is
         modifier
     }
 
+    // The name sits under the tile, where it has room, instead of fighting the selection badge inside it
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
     Box(
         modifier = previewModifier
-            .padding(12.dp)
+            .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 6.dp)
             .height(128.dp)
             .border(borderWidth, borderColor, keyboardShape)
             .combinedClickable(
@@ -197,10 +214,8 @@ fun ThemePreview(colors: KeyboardColorScheme, name: String, loading: Boolean, is
     ) {
         KeyboardBackground(colors, useThumbnail = true)
         Box(modifier = Modifier.fillMaxSize()) {
-            // Theme name and action bar
-            Text(
-                text = name,
-                textAlign = TextAlign.Center,
+            // Stands in for the action bar
+            Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .background(colors.keyboardSurfaceDim.copy(
@@ -211,9 +226,7 @@ fun ThemePreview(colors: KeyboardColorScheme, name: String, loading: Boolean, is
                         }
                     ))
                     .fillMaxWidth()
-                    .padding(4.dp),
-                color = textColor,
-                style = Typography.SmallMl
+                    .height(24.dp)
             )
 
             // Keyboard contents
@@ -229,7 +242,7 @@ fun ThemePreview(colors: KeyboardColorScheme, name: String, loading: Boolean, is
                         .height(18.dp)
                         .align(Alignment.BottomCenter),
                     color = spacebarColor,
-                    shape = RoundedCornerShape(4.dp)
+                    shape = RoundedCornerShape(SettingsRadius.Inner)
                 ) { }
 
                 // Enter key
@@ -240,10 +253,38 @@ fun ThemePreview(colors: KeyboardColorScheme, name: String, loading: Boolean, is
                         .align(Alignment.BottomEnd)
                         .padding(0.dp, 1.dp),
                     color = actionColor,
-                    shape = RoundedCornerShape(4.dp)
+                    shape = RoundedCornerShape(SettingsRadius.Inner)
                 ) { }
             }
         }
+
+        // The border alone is easy to miss on the busier themes
+        if(isSelected) {
+            Box(Modifier.align(Alignment.TopEnd).padding(14.dp)) {
+                ShapeBadge(currColors.primary, size = 22.dp) {
+                    Icon(
+                        Icons.Default.Check,
+                        contentDescription = null,
+                        tint = currColors.onPrimary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+            }
+        }
+    }
+
+    if(showName) {
+        Text(
+            text = name,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            color = if(isSelected) currColors.primary else currColors.onSurface,
+            style = Typography.SmallMl,
+            fontWeight = if(isSelected) FontWeight.Bold else FontWeight.Medium,
+            modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
+        )
+    }
     }
 }
 
@@ -307,6 +348,7 @@ fun DynamicThemePreview(isSelected: Boolean = false, onClick: () -> Unit = { }) 
             DynamicDarkTheme,
             isSelected = isSelected,
             onClick = onClick,
+            showName = false,
             overrideName = stringResource(DynamicSystemTheme.name),
             modifier = Modifier.clip(GenericShape { size, _ ->
                 val path = Path().apply {
@@ -326,7 +368,7 @@ fun DynamicThemePreview(isSelected: Boolean = false, onClick: () -> Unit = { }) 
 fun AddCustomThemeButton(short: Boolean = false, onClick: () -> Unit = { }) {
     val currColors = MaterialTheme.colorScheme
 
-    val keyboardShape = RoundedCornerShape(8.dp)
+    val keyboardShape = ThemeTileShape
 
     Surface(
         modifier = Modifier
@@ -354,7 +396,7 @@ fun VisitThemeStoreButton(short: Boolean = false) {
     val context = LocalContext.current
     val currColors = MaterialTheme.colorScheme
 
-    val keyboardShape = RoundedCornerShape(8.dp)
+    val keyboardShape = ThemeTileShape
 
     Surface(
         modifier = Modifier
@@ -376,6 +418,34 @@ fun VisitThemeStoreButton(short: Boolean = false) {
                     .align(Alignment.Center)
             )
         }
+    }
+}
+
+/** A section heading that folds the tiles below it away. */
+@Composable
+private fun CollapsibleThemeHeading(title: String, expanded: Boolean, onToggle: () -> Unit) {
+    val state = stringResource(
+        if(expanded) R.string.setting_section_expanded else R.string.setting_section_collapsed
+    )
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onToggle)
+            .semantics {
+                role = Role.Button
+                stateDescription = state
+            }
+            .padding(start = 32.dp, end = 24.dp, top = 12.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleSmall.copy(letterSpacing = 0.15.sp),
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.weight(1.0f).padding(vertical = 8.dp)
+        )
+        RotatingChevronIcon(expanded, tint = MaterialTheme.colorScheme.primary)
     }
 }
 
@@ -418,6 +488,8 @@ fun ThemePicker(
     val assetThemes = remember { ZipThemes.listAssets(context) }
 
     val lifecycle = LocalLifecycleOwner.current
+    var customExpanded by rememberSaveable { mutableStateOf(false) }
+    var builtInExpanded by rememberSaveable { mutableStateOf(false) }
     Column {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             LazyVerticalGrid(
@@ -462,48 +534,59 @@ fun ThemePicker(
                 item(span = { GridItemSpan(maxCurrentLineSpan) }) { }
 
                 item(span = { GridItemSpan(maxCurrentLineSpan) }) {
-                    ScreenTitle(stringResource(R.string.theme_settings_custom_themes))
+                    CollapsibleThemeHeading(
+                        stringResource(R.string.theme_settings_custom_themes),
+                        customExpanded
+                    ) { customExpanded = !customExpanded }
                 }
 
-                items(customThemes.size) {
-                    val name = customThemes[it]
-                    ZipThemePreview(name, isSelected = currentTheme == name.toSetting(), modifier = Modifier, onLongClick = {
-                        onDeleteCustomTheme(name.name)
-                    }) {
-                        lifecycle.lifecycleScope.launch {
-                            context.setSetting(THEME_KEY, name.toSetting())
+                if(customExpanded) {
+                    items(customThemes.size) {
+                        val name = customThemes[it]
+                        ZipThemePreview(name, isSelected = currentTheme == name.toSetting(), modifier = Modifier, onLongClick = {
+                            onDeleteCustomTheme(name.name)
+                        }) {
+                            lifecycle.lifecycleScope.launch {
+                                context.setSetting(THEME_KEY, name.toSetting())
+                            }
                         }
                     }
-                }
 
-                item {
-                    AddCustomThemeButton(customThemes.isEmpty()) {
-                        onCustomTheme()
+                    item {
+                        AddCustomThemeButton(customThemes.isEmpty()) {
+                            onCustomTheme()
+                        }
                     }
-                }
 
-                item {
-                    VisitThemeStoreButton(customThemes.isEmpty())
+                    item {
+                        VisitThemeStoreButton(customThemes.isEmpty())
+                    }
                 }
 
                 item(span = { GridItemSpan(maxCurrentLineSpan) }) { }
                 item(span = { GridItemSpan(maxCurrentLineSpan) }) {
-                    ScreenTitle(stringResource(R.string.theme_settings_default_themes))
+                    CollapsibleThemeHeading(
+                        stringResource(R.string.theme_settings_default_themes),
+                        builtInExpanded
+                    ) { builtInExpanded = !builtInExpanded }
                 }
-                items(assetThemes) { name ->
-                    ZipThemePreview(name, isSelected = currentTheme == name.toSetting(), modifier = Modifier, onLongClick = {}) {
-                        lifecycle.lifecycleScope.launch {
-                            context.setSetting(THEME_KEY, name.toSetting())
+
+                if(builtInExpanded) {
+                    items(assetThemes) { name ->
+                        ZipThemePreview(name, isSelected = currentTheme == name.toSetting(), modifier = Modifier, onLongClick = {}) {
+                            lifecycle.lifecycleScope.launch {
+                                context.setSetting(THEME_KEY, name.toSetting())
+                            }
                         }
                     }
-                }
 
-                items(availableThemeOptions.size) {
-                    val themeOption = availableThemeOptions[it].second
+                    items(availableThemeOptions.size) {
+                        val themeOption = availableThemeOptions[it].second
 
-                    ThemePreview(themeOption, isSelected = themeOption.key == currentTheme) {
-                        lifecycle.lifecycleScope.launch {
-                            context.setSetting(THEME_KEY, themeOption.key)
+                        ThemePreview(themeOption, isSelected = themeOption.key == currentTheme) {
+                            lifecycle.lifecycleScope.launch {
+                                context.setSetting(THEME_KEY, themeOption.key)
+                            }
                         }
                     }
                 }
@@ -780,23 +863,10 @@ private fun FontSettings() {
     )
 }
 
-/** Key popup animation, animation speed, the transition between panels, and power saving. */
+/** Key press and popup speed, the transition between panels, and power saving. */
 @Composable
 private fun AnimationSettings() {
-    SettingRadio(
-        title = stringResource(R.string.theme_settings_popup_animation),
-        options = PopupAnimation.entries.map { it.name },
-        optionNames = PopupAnimation.entries.map { stringResource(it.title) },
-        setting = useDataStore(PopupAnimationSetting),
-    )
-    SettingSliderForDataStoreItem(
-        title = stringResource(R.string.theme_settings_animation_speed),
-        item = useDataStore(AnimationSpeedSetting),
-        default = AnimationSpeedSetting.default,
-        range = 0.5f..2.0f,
-        transform = { (it * 10f).roundToInt() / 10f },
-        indicator = { "${it}×" },
-    )
+    KeyAnimationSpeedSlider()
 
     ScreenTitle(stringResource(R.string.settings_section_transitions))
     SettingsGroup {
@@ -808,6 +878,19 @@ private fun AnimationSettings() {
     SettingsGroup {
         PowerSavingDropDown()
     }
+}
+
+/** Key press and popup speed. Shown on Theme > Animations and on the key popup page. */
+@Composable
+fun KeyAnimationSpeedSlider() {
+    SettingSliderForDataStoreItem(
+        title = stringResource(R.string.theme_settings_animation_speed),
+        item = useDataStore(AnimationSpeedSetting),
+        default = AnimationSpeedSetting.default,
+        range = 0.5f..2.0f,
+        transform = { (it * 10f).roundToInt() / 10f },
+        indicator = { "${it}×" },
+    )
 }
 
 /** Key corner roundness, on top of whatever the theme asks for. Shown on the Keyboard settings. */
@@ -849,7 +932,7 @@ private fun ShapeSettings() {
                 Box(
                     Modifier
                         .size(48.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(SettingsRadius.Small))
                         .clickable { accent.setValue(shape.name) }
                         .padding(4.dp)
                         .expressiveShapeBackground(

@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,18 +47,18 @@ fun DeleteCustomThemeDialog(name: String, navController: NavHostController) {
             navController.navigateUp()
         },
         confirmButton = {
-            OutlinedButton(onClick = {
+            FilledTonalButton(onClick = {
                 ZipThemes.delete(context, ZipThemes.custom(name))
                 navController.navigateUp()
             }) {
-                Text(stringResource(R.string.theme_settings_custom_theme_delete_confirm), color = MaterialTheme.colorScheme.primary, style = Typography.Body.Medium)
+                Text(stringResource(R.string.theme_settings_custom_theme_delete_confirm), style = Typography.Body.Medium)
             }
         },
         dismissButton = {
             TextButton(onClick = {
                 navController.navigateUp()
             }) {
-                Text(stringResource(R.string.theme_settings_custom_theme_delete_cancel), color = MaterialTheme.colorScheme.primary, style = Typography.Body.Medium)
+                Text(stringResource(R.string.theme_settings_custom_theme_delete_cancel), color = MaterialTheme.colorScheme.onPrimaryContainer, style = Typography.Body.Medium)
             }
         }
     )
@@ -90,15 +90,15 @@ fun CustomThemeDialog(navController: NavHostController = rememberNavController()
             navController.navigateUp()
         },
         confirmButton = {
-            OutlinedButton(onClick = {
+            FilledTonalButton(onClick = {
                 pickLauncher.launch("image/*")
                 //navController.navigateUp()
             }) {
-                Text(stringResource(R.string.theme_customizer_select_background_image_button), color = MaterialTheme.colorScheme.primary, style = Typography.Body.Medium)
+                Text(stringResource(R.string.theme_customizer_select_background_image_button), style = Typography.Body.Medium)
             }
         },
         dismissButton = {
-            OutlinedButton(onClick = {
+            TextButton(onClick = {
                 val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
                     type = "application/zip"
@@ -107,7 +107,7 @@ fun CustomThemeDialog(navController: NavHostController = rememberNavController()
 
                 navController.navigateUp()
             }) {
-                Text(stringResource(R.string.theme_customizer_load_custom_theme_file), color = MaterialTheme.colorScheme.primary, style = Typography.Body.Medium)
+                Text(stringResource(R.string.theme_customizer_load_custom_theme_file), color = MaterialTheme.colorScheme.onPrimaryContainer, style = Typography.Body.Medium)
             }
         }
     )
