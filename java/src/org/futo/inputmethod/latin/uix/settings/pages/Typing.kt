@@ -103,6 +103,7 @@ import org.futo.inputmethod.latin.uix.LocalKeyboardScheme
 import org.futo.inputmethod.latin.uix.SettingsKey
 import org.futo.inputmethod.latin.uix.SwipeDownToHideSetting
 import org.futo.inputmethod.latin.uix.SwipeUndoRedoSetting
+import org.futo.inputmethod.engine.general.DragSelectedTextSetting
 import org.futo.inputmethod.latin.uix.InlineCalculatorSetting
 import org.futo.inputmethod.latin.DashMergeSetting
 import org.futo.inputmethod.latin.HoldEnterToSendSetting
@@ -640,6 +641,12 @@ val LongPressMenu = UserSettingsMenu(
         UserSetting(name = R.string.space_line_speed_title) {
             SpaceLineSpeedSlider()
         },
+
+        userSettingToggleDataStore(
+            title = R.string.drag_selected_text_title,
+            subtitle = R.string.drag_selected_text_subtitle,
+            setting = DragSelectedTextSetting
+        ),
 
         userSettingSection(R.string.enter_and_language_keys_title),
 

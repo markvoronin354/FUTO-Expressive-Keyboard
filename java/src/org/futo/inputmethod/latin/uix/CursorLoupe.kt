@@ -38,18 +38,36 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import org.futo.inputmethod.latin.uix.theme.Typography
 
-/** The text just before and just after the cursor (line breaks shown as spaces). */
-data class CursorLoupeText(val before: String, val after: String) {
+/**
+ * The text just before and just after the cursor (line breaks shown as spaces), and the selected
+ * text being dragged there with the space bar, if any (shown highlighted right after the caret).
+ */
+data class CursorLoupeText(val before: String, val after: String, val moving: String? = null) {
     companion object {
         /** How many characters are read on each side; more than fit, so the bar is always full. */
         const val CONTEXT = 40
 
-        fun of(before: CharSequence?, after: CharSequence?) = CursorLoupeText(
+        fun of(before: CharSequence?, after: CharSequence?, moving: String? = null) = CursorLoupeText(
             before = before?.toString().orEmpty().takeLast(CONTEXT).replace('\n', ' '),
-            after = after?.toString().orEmpty().take(CONTEXT).replace('\n', ' ')
+            after = after?.toString().orEmpty().take(CONTEXT).replace('\n', ' '),
+            moving = moving?.replace('\n', ' ')
         )
+    }
+}
+
+/** The text after the caret, starting with the dragged text highlighted. */
+@Composable
+private fun CursorLoupeText.afterWithMoving(): AnnotatedString {
+    val highlight = LocalKeyboardScheme.current.primary.copy(alpha = 0.3f)
+    return buildAnnotatedString {
+        moving?.let { withStyle(SpanStyle(background = highlight)) { append(it) } }
+        append(after)
     }
 }
 
@@ -111,7 +129,7 @@ fun FloatingCursorLoupe(loupe: CursorLoupeText, caret: CursorCaret) {
                 )
                 Box(Modifier.weight(1.0f).clipToBounds(), contentAlignment = Alignment.CenterStart) {
                     Text(
-                        text = loupe.after,
+                        text = loupe.afterWithMoving(),
                         color = scheme.onSurface,
                         style = style,
                         maxLines = 1,
@@ -167,7 +185,7 @@ fun RowScope.CursorLoupeView(loupe: CursorLoupeText) {
             )
             Box(Modifier.weight(1.0f).clipToBounds(), contentAlignment = Alignment.CenterStart) {
                 Text(
-                    text = loupe.after,
+                    text = loupe.afterWithMoving(),
                     color = scheme.onSurface,
                     style = style,
                     maxLines = 1,

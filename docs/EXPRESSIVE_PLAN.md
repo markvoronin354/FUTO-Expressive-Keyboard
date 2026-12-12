@@ -447,6 +447,20 @@ section in `theme.txt` (or `skin` in `config.json`), read by `theme/serializatio
   above the app's caret (position from `CursorAnchorInfo`, requested only during the gesture;
   `LatinIME.onUpdateCursorAnchorInfo` → `UixManager.setCursorCaret`, drawn in `uix/CursorLoupe.kt`). Falls back to
   the suggestion bar when the app doesn't report its caret or it's behind the keyboard; never in password fields.
+- 2026-12-11: drag selected text with the space bar, from ios-keyboard-android, tried by the user
+  (`DragSelectedTextSetting`, off). While sliding only a caret moves (position tracked in GeneralIME, snapped to
+  word/space/punctuation edges by `DropPoints`; the magnifier shows the dragged text highlighted there); the
+  text moves once on release and spaces are tidied (`MoveTidy`, ported with its licence header; also spaces a
+  word landing after . , ! ? ; :). Spaces at the ends of the selection stay put; opening or closing a field
+  cancels the drag. Tests: `MoveTidyTest`, `DropPointsTest`.
+  Lessons for engine code that edits text itself (took four rounds on the phone):
+  - Don't edit on every gesture step: the app's late selection reports make InputLogic reset its expected
+    selection mid-gesture. Track positions yourself and edit once.
+  - Call `InputLogic.finishComposing()` first, or a word picked up for suggestions gets replaced.
+  - `commitText("")` over a selection deletes nothing through `InputConnectionInternalComposingWrapper` (it
+    types committed characters); delete with `deleteTextBeforeCursor`.
+  - `InputConnectionWithBufferingWrapper` queues and merges commits/deletes until `send()`, but `setSelection`
+    goes straight through: call `conn.send()` after each edit (`GeneralIME.replaceText`).
 - 2026-12-11: two more ideas from ios-keyboard-android, tried by the user: swipe sideways on the suggestion bar
   to undo/redo (`SwipeUndoRedoSetting`, off; only over suggestions or an empty bar); hold "." in URL and email
   fields for .com/.org/.net/.edu/.io/.co (`PeriodKey` in `TemplateKeys.kt`).

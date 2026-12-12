@@ -79,6 +79,17 @@ val UseExpandableSuggestionsForGeneralIME = SettingsKey(
     false
 )
 
+/** How far ahead a dragged selection can be moved in one step (the end of the text, usually). */
+private const val DRAG_LOOKAHEAD = 10_000
+/** How much text around dropped text is read to tidy its spaces. */
+private const val DRAG_TIDY_CONTEXT = 1_000
+
+/** With text selected, moving the cursor with the space bar moves the selected text. */
+val DragSelectedTextSetting = SettingsKey(
+    booleanPreferencesKey("drag_selected_text"),
+    false
+)
+
 /**
  * General IME implementation that works for Latin-based languages and some
  * more: Cyrillic, Hangul (with combiner), etc.
@@ -260,7 +271,7 @@ class GeneralIME(val helper: IMEHelper) : IMEInterface, WordLearner, SuggestionS
         )
 
         cancelSync()
-        endCursorGesture()
+        endCursorGesture(drop = false)
     }
 
     var dictSyncJob: Job? = null
@@ -288,7 +299,7 @@ class GeneralIME(val helper: IMEHelper) : IMEInterface, WordLearner, SuggestionS
     }
 
     override fun onFinishInput() {
-        endCursorGesture()
+        endCursorGesture(drop = false)
         inputLogic.finishInput()
         dictionaryFacilitator.onFinishInput(context)
         updateSuggestionJob?.cancel()
@@ -647,6 +658,10 @@ class GeneralIME(val helper: IMEHelper) : IMEInterface, WordLearner, SuggestionS
     override fun onMovePointer(steps: Int, stepOverWords: Boolean, select: Boolean?) {
         // select == null: a finger on the space bar or a swiping letter, not a toolbar button
         val fromGesture = select == null
+        if (fromGesture && dragSelection(steps)) {
+            updateCursorLoupe()
+            return
+        }
 
         setNeutralSuggestionStrip()
 
@@ -668,6 +683,9 @@ class GeneralIME(val helper: IMEHelper) : IMEInterface, WordLearner, SuggestionS
     }
 
     override fun onMovePointerVertical(steps: Int) {
+        // Moving by lines would drop the selection being dragged
+        if (dragText != null) return
+
         setNeutralSuggestionStrip()
 
         val shiftMode: Int = helper.keyboardShiftMode
@@ -681,6 +699,169 @@ class GeneralIME(val helper: IMEHelper) : IMEInterface, WordLearner, SuggestionS
         updateCursorLoupe()
     }
 
+    /** The text being dragged with the space bar, and where it started, or null. */
+    private var dragText: String? = null
+    private var dragFrom = -1
+    /** Where the dragged text will be dropped (in the text as it was), snapped to a [DropPoints]. */
+    private var dragCaret = -1
+    /** Where the finger has moved the drop point to, before snapping. */
+    private var dragRaw = -1
+    /** The text around the selection, read once when the drag starts, and where it starts. */
+    private var dragDoc = ""
+    private var dragDocOffset = 0
+    /** Whether this gesture already decided between dragging text and moving the cursor. */
+    private var dragDecided = false
+
+    private fun selectionStart(): Int = minOf(
+        inputLogic.mConnection.expectedSelectionStart,
+        inputLogic.mConnection.expectedSelectionEnd
+    )
+
+    /**
+     * Drag Selected Text (idea from ios-keyboard-android, Apache 2.0). While the finger moves, only
+     * a plain cursor moves, to show where the text will land (the magnifier shows the text there);
+     * the text itself is moved once, when the finger is lifted ([finishTextDrag]). Moving it on
+     * every step took five edits each time, and the app's late reports of those edits made the
+     * keyboard lose track of where the selection was. Returns false to move the cursor instead.
+     */
+    private fun dragSelection(steps: Int): Boolean {
+        val conn = inputLogic.mConnection
+        if (dragText == null) {
+            if (dragDecided) return false
+            dragDecided = true
+
+            val shiftMode = helper.keyboardShiftMode
+            if (!conn.hasSelection() || !conn.hasCursorPosition()
+                || shiftMode == WordComposer.CAPS_MODE_MANUAL_SHIFTED
+                || shiftMode == WordComposer.CAPS_MODE_MANUAL_SHIFT_LOCKED
+                || settings.current.mInputAttributes.mIsPasswordField
+                || !context.getSetting(DragSelectedTextSetting)
+            ) return false
+
+            val selected = conn.getSelectedText(0)?.toString()
+            if (selected.isNullOrBlank()) return false
+            // Spaces at either end of the selection stay where they are
+            val text = selected.trim()
+            val start = selectionStart() + (selected.length - selected.trimStart().length)
+            val before = conn.getTextBeforeCursor(DRAG_LOOKAHEAD, 0)?.toString().orEmpty() +
+                    selected.substring(0, selected.length - selected.trimStart().length)
+            val after = selected.substring(selected.trimEnd().length) +
+                    conn.getTextAfterCursor(DRAG_LOOKAHEAD, 0)?.toString().orEmpty()
+            dragText = text
+            dragFrom = start
+            dragDoc = before + text + after
+            dragDocOffset = start - before.length
+            // Start from the edge of the selection in the direction of travel
+            val firstDelta = if (settings.current.mIsRTL) -steps else steps
+            dragCaret = if (firstDelta < 0) start else start + text.length
+            dragRaw = dragCaret
+        }
+
+        val delta = if (settings.current.mIsRTL) -steps else steps
+        dragRaw = (dragRaw + delta).coerceIn(dragDocOffset, dragDocOffset + dragDoc.length)
+        val next = dragDocOffset + DropPoints.nearest(dragDoc, dragRaw - dragDocOffset, delta > 0)
+        if (next != dragCaret) {
+            dragCaret = next
+            // The word under the previous position may have been picked up for suggestions
+            inputLogic.finishComposing()
+            conn.send()
+            conn.setSelection(next, next)
+        }
+        return true
+    }
+
+    /**
+     * Moves the dragged text to where the cursor ended up ([drop]), or just forgets it. Dropped
+     * text stays selected, with one space left where it was and a space on each side where it landed.
+     */
+    private fun finishTextDrag(drop: Boolean) {
+        val text = dragText
+        val from = dragFrom
+        val caret = dragCaret
+        dragText = null
+        dragFrom = -1
+        dragCaret = -1
+        dragRaw = -1
+        dragDoc = ""
+        if (text == null || from < 0 || !drop) return
+
+        val conn = inputLogic.mConnection
+        val end = from + text.length
+        // A word picked up for suggestions would be replaced by the edits below
+        inputLogic.finishComposing()
+        conn.send()
+        // Dropped where it already was: select it again
+        if (caret < 0 || caret in from..end) {
+            conn.setSelection(from, end)
+            return
+        }
+        // The text must still be where the drag started
+        conn.setSelection(from, end)
+        if (conn.getSelectedText(0)?.toString() != text) {
+            conn.setSelection(caret, caret)
+            return
+        }
+        replaceText(from, text.length, "")
+        val at = if (caret > end) caret - text.length else caret
+        replaceText(at, 0, text)
+        conn.setSelection(at, at + text.length)
+
+        tidyDroppedText(text, from, at)
+    }
+
+    /**
+     * Replaces [delete] characters at [pos] with [insert]. Deleting is done explicitly: committing
+     * empty text over a selection does nothing here (the connection wrapper types the committed
+     * characters one by one). Each edit is sent right away: the buffering connection queues
+     * deletes and commits (merging them) but moves the cursor immediately, so otherwise they all
+     * landed wherever the cursor was last put, overwriting text instead of moving it.
+     */
+    private fun replaceText(pos: Int, delete: Int, insert: String) {
+        val conn = inputLogic.mConnection
+        conn.send()
+        if (delete > 0) {
+            conn.setSelection(pos + delete, pos + delete)
+            conn.deleteTextBeforeCursor(delete)
+            conn.send()
+        }
+        if (insert.isNotEmpty()) {
+            conn.setSelection(pos, pos)
+            conn.commitText(insert, 1)
+            conn.send()
+        }
+    }
+
+    /** One space where [text] was (at [from]), a space on each side where it landed (at [at]). */
+    private fun tidyDroppedText(text: String, from: Int, at: Int) {
+        val conn = inputLogic.mConnection
+        val before = conn.getTextBeforeCursor(DRAG_TIDY_CONTEXT, 0)?.toString() ?: return
+        val after = conn.getTextAfterCursor(DRAG_TIDY_CONTEXT, 0)?.toString() ?: return
+
+        val local = before + text + after
+        val offset = at - before.length
+        val localFrom = from - offset
+        val gap = if (localFrom < before.length) localFrom else localFrom + text.length
+        // Don't tidy at the edges of what was read: that isn't the start or end of the text
+        val beforeCut = before.length >= DRAG_TIDY_CONTEXT
+        val afterCut = after.length >= DRAG_TIDY_CONTEXT
+        if (gap < 0 || gap > local.length) return
+        if ((beforeCut && gap <= 0) || (afterCut && gap >= local.length)) return
+
+        val edits = MoveTidy.edits(local, before.length, text.length, localFrom)
+        if (edits.isEmpty()) return
+
+        var start = before.length
+        conn.beginBatchEdit()
+        for (e in edits) {
+            replaceText(offset + e.pos, e.delete, e.insert)
+            if (e.pos < start || (e.pos == start && e.insert.isNotEmpty())) {
+                start += e.insert.length - e.delete
+            }
+        }
+        conn.setSelection(offset + start, offset + start + text.length)
+        conn.endBatchEdit()
+    }
+
     /** Shows the text around the cursor in the suggestion bar while it's being moved. */
     private fun updateCursorLoupe() {
         if (settings.current.mInputAttributes.mIsPasswordField) return
@@ -690,13 +871,19 @@ class GeneralIME(val helper: IMEHelper) : IMEInterface, WordLearner, SuggestionS
         helper.setCursorLoupe(
             CursorLoupeText.of(
                 conn.getTextBeforeCursor(CursorLoupeText.CONTEXT, 0),
-                conn.getTextAfterCursor(CursorLoupeText.CONTEXT, 0)
+                conn.getTextAfterCursor(CursorLoupeText.CONTEXT, 0),
+                moving = dragText
             )
         )
     }
 
-    /** The finger is up (or the field closed): hide the magnifier. */
-    private fun endCursorGesture() {
+    /**
+     * The finger is up: drop the text being dragged ([drop]) and hide the magnifier. When the
+     * field is closing or a new one opens, the drag is dropped without moving anything.
+     */
+    private fun endCursorGesture(drop: Boolean = true) {
+        finishTextDrag(drop)
+        dragDecided = false
         if (watchingCaret) {
             inputLogic.mConnection.requestCursorUpdates(false, false)
             watchingCaret = false

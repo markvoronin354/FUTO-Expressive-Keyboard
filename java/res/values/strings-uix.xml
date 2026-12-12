@@ -921,6 +921,8 @@ Default is %1$s</string>
     <string name="swipe_down_hide_subtitle">Swipe down on the suggestion bar to hide the keyboard</string>
     <string name="swipe_undo_redo_title">Swipe sideways to undo</string>
     <string name="swipe_undo_redo_subtitle">Swipe left on the suggestion bar to undo, right to redo</string>
+    <string name="drag_selected_text_title">Drag selected text</string>
+    <string name="drag_selected_text_subtitle">With text selected, sliding on the space bar moves the text instead of the cursor</string>
     <string name="quick_clip_paste_password">Paste password</string>
     <string name="quick_clip_dismiss">Dismiss</string>
     <string name="action_clipboard_manager_settings_compact_paste">Compact paste button while typing</string>

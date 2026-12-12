@@ -334,6 +334,11 @@ public final class InputLogic {
         clearRememberedSuggestedWords();
     }
 
+    /** Ends any word being composed (as moving the cursor does) before the engine edits the text itself. */
+    public void finishComposing() {
+        resetInput();
+    }
+
     private void resetInput() {
         if (mWordComposer.isComposingWord()) {
             mConnection.finishComposingText();
