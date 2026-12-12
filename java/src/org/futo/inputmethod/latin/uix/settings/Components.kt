@@ -27,6 +27,15 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.text.style.LineHeightStyle
+import android.os.Build
+import android.view.HapticFeedbackConstants
+import android.view.View
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
@@ -208,7 +217,7 @@ private fun TipCard(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(SettingsRadius.Card))
             .background(container)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -279,7 +288,7 @@ fun SettingItem(
     val subTextColor = when(textColor) {
         MaterialTheme.colorScheme.onPrimary,
         MaterialTheme.colorScheme.onSecondary,
-        MaterialTheme.colorScheme.onTertiary -> textColor.copy(alpha = 0.6f)
+        MaterialTheme.colorScheme.onTertiary -> textColor.copy(alpha = 0.78f)
 
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
@@ -303,7 +312,7 @@ fun SettingItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(0.dp, if(compact) { 52.dp } else { 72.dp })
+                .defaultMinSize(0.dp, if(compact) { 52.dp } else { 64.dp })
                 .height(intrinsicSize = IntrinsicSize.Min),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -337,7 +346,13 @@ fun SettingItem(
                     SpacedColumn(2.dp) {
                         Text(
                             title,
-                            style = Typography.Heading.RegularMl,
+                            // Center the glyphs in their 24 sp line box, so a single-line title doesn't ride high
+                            style = Typography.Body.MediumMl.copy(
+                                lineHeightStyle = LineHeightStyle(
+                                    LineHeightStyle.Alignment.Center,
+                                    LineHeightStyle.Trim.None
+                                )
+                            ),
                             color = textColor,
                             modifier = Modifier.heightIn(min = 24.dp)
                         )
@@ -357,7 +372,7 @@ fun SettingItem(
 
             if(onSubmenuNavigate != null) {
                 VerticalDivider(
-                    Modifier.height(40.dp),
+                    Modifier.padding(vertical = 14.dp),
                     color = MaterialTheme.colorScheme.outlineVariant
                 )
             }
@@ -393,6 +408,25 @@ fun SettingItem(
     }
 }
 
+/** A confirm / reject click where the OS has them, otherwise an ordinary keyboard tap. */
+private fun View.toggleHaptic(turnedOn: Boolean) {
+    performHapticFeedback(
+        if (Build.VERSION.SDK_INT >= 30) {
+            if (turnedOn) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.REJECT
+        } else {
+            HapticFeedbackConstants.KEYBOARD_TAP
+        }
+    )
+}
+
+/** The light tick used when a slider crosses to a new value. */
+private fun View.sliderHaptic() {
+    performHapticFeedback(
+        if (Build.VERSION.SDK_INT >= 34) HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
+        else HapticFeedbackConstants.CLOCK_TICK
+    )
+}
+
 @Composable
 fun SettingToggleRaw(
     title: String,
@@ -404,11 +438,13 @@ fun SettingToggleRaw(
     onSubmenuNavigate: (() -> Unit)? = null,
     compact: Boolean = false,
 ) {
+    val view = LocalView.current
     SettingItem(
         title = title,
         subtitle = subtitle,
         onClick = {
             if (!disabled) {
+                view.toggleHaptic(!enabled)
                 setValue(!enabled)
             }
         },
@@ -431,6 +467,7 @@ fun SettingToggleRaw(
             checked = enabled,
             onCheckedChange = {
                 if (!disabled) {
+                    view.toggleHaptic(!enabled)
                     setValue(!enabled)
                 }
             },
@@ -544,6 +581,7 @@ fun<T: Number> SettingSliderForDataStoreItem(
     steps: Int = 0,
 ) {
     val context = LocalContext.current
+    val view = LocalView.current
 
     val (value, setValue) = item
     var virtualValue by remember { mutableFloatStateOf(value.toFloat().let {
@@ -574,7 +612,7 @@ fun<T: Number> SettingSliderForDataStoreItem(
             Row(verticalAlignment = CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     title,
-                    style = Typography.Heading.RegularMl,
+                    style = Typography.Body.MediumMl,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1.0f).heightIn(min = 24.dp)
                 )
@@ -646,8 +684,12 @@ fun<T: Number> SettingSliderForDataStoreItem(
             Slider(
                 value = virtualValue,
                 onValueChange = {
+                    val newValue = transform(it.pow(power))
+                    // Tick only when the stored value actually changes, not on every pixel of drag
+                    if (newValue != value) view.sliderHaptic()
                     virtualValue = it
-                    setValue(transform(it.pow(power))) },
+                    setValue(newValue)
+                },
                 valueRange = range.start.pow(1.0f / power) .. range.endInclusive.pow(1.0f / power),
                 enabled = !isTextFieldVisible,
                 modifier = Modifier.fillMaxWidth(),
@@ -750,13 +792,10 @@ enum class NavigationItemStyle {
 
 @Composable
 fun NavigationItem(title: String, style: NavigationItemStyle, navigate: () -> Unit, icon: Painter? = null, subtitle: String? = null, compact: Boolean = false) {
-    SettingItem(
-        title = title,
-        subtitle = subtitle,
-        onClick = navigate,
-        compact = compact,
-        icon = {
-            icon?.let {
+    // No icon: pass no slot at all, so SettingItem doesn't reserve blank space for it
+    val iconSlot: (@Composable () -> Unit)? = icon?.let { painter ->
+        {
+            run {
                 val circleColor = when(style) {
                     NavigationItemStyle.HomePrimary -> MaterialTheme.colorScheme.primaryContainer
                     NavigationItemStyle.HomeSecondary -> MaterialTheme.colorScheme.secondaryContainer
@@ -781,14 +820,22 @@ fun NavigationItem(title: String, style: NavigationItemStyle, navigate: () -> Un
 
                 // Home tiles: the icon sits on the user's accent shape (a circle when shapes are off)
                 if(circleColor == Color.Transparent) {
-                    Icon(icon, contentDescription = null, tint = iconColor, modifier = Modifier.size(24.dp))
+                    Icon(painter, contentDescription = null, tint = iconColor, modifier = Modifier.size(24.dp))
                 } else {
                     ShapeBadge(circleColor, size = 46.dp) {
-                        Icon(icon, contentDescription = null, tint = iconColor, modifier = Modifier.size(24.dp))
+                        Icon(painter, contentDescription = null, tint = iconColor, modifier = Modifier.size(24.dp))
                     }
                 }
             }
         }
+    }
+
+    SettingItem(
+        title = title,
+        subtitle = subtitle,
+        onClick = navigate,
+        compact = compact,
+        icon = iconSlot
     ) {
         when(style) {
             NavigationItemStyle.Misc -> Icon(Icons.Default.ArrowForward, contentDescription = null)
@@ -819,7 +866,7 @@ fun SettingTextField(title: String, placeholder: String, field: SettingsKey<Stri
             textFieldValue.value = it
         },
         placeholder = { Text(placeholder) },
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(SettingsRadius.Large),
         colors = TextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -916,7 +963,7 @@ fun CollapsibleSection(title: String, modifier: Modifier = Modifier, section: @C
             ) {
                 Text(
                     text = title,
-                    style = Typography.Heading.RegularMl,
+                    style = Typography.Body.MediumMl,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1.0f)
                 )
@@ -936,7 +983,7 @@ fun CollapsibleSection(title: String, modifier: Modifier = Modifier, section: @C
 }
 
 
-private val DropDownShape = RoundedCornerShape(20.dp)
+private val DropDownShape = RoundedCornerShape(SettingsRadius.Medium)
 @Composable
 fun<T> DropDownPicker(
     options: List<T>,
@@ -1048,15 +1095,103 @@ fun<T> DropDownPickerSettingItem(
     modifier: Modifier = Modifier,
     icon: @Composable (() -> Unit)? = null,
 ) {
-    SettingItem(
-        title = label,
-        icon = icon,
-        subcontent = {
-            DropDownPicker(options, selection, onSet, getDisplayName)
-        },
-        modifier = modifier
-    ) {
+    val resources = LocalResources.current
+    var expanded by remember { mutableStateOf(false) }
+    val expandedDesc = resources.getString(
+        if(expanded) R.string.setting_section_expanded else R.string.setting_section_collapsed
+    )
 
+    // Same row layout as the other settings: the label on the left, the current value and a chevron on
+    // the right, and the choices unfolding underneath inside the same card.
+    SettingsCard(
+        modifier = modifier.semantics {
+            role = Role.DropdownList
+            stateDescription = expandedDesc
+        },
+        onClick = { expanded = !expanded }
+    ) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 64.dp)
+                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+                verticalAlignment = CenterVertically
+            ) {
+                if(icon != null) {
+                    Box(Modifier.width(48.dp), contentAlignment = Alignment.Center) { icon() }
+                    Spacer(Modifier.width(16.dp))
+                }
+
+                Text(
+                    label,
+                    style = Typography.Body.MediumMl,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1.0f)
+                )
+
+                Spacer(Modifier.width(12.dp))
+
+                if(selection != null) {
+                    Text(
+                        getDisplayName(selection),
+                        style = Typography.SmallMl,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.End,
+                        maxLines = 2,
+                        modifier = Modifier.widthIn(max = 160.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
+
+                RotatingChevronIcon(expanded, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+
+            // A touch bouncier than the default spring, like the card press
+            val unfold = spring<IntSize>(dampingRatio = 0.75f, stiffness = 450f)
+            AnimatedVisibility(
+                expanded,
+                enter = expandVertically(unfold) + fadeIn(),
+                exit = shrinkVertically(unfold) + fadeOut()
+            ) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
+                ) {
+                    options.forEach { option ->
+                        val isSelected = selection == option
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(SettingsRadius.Medium))
+                                .background(if(isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                                .clickable {
+                                    onSet(option)
+                                    expanded = false
+                                }
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
+                                .semantics {
+                                    selected = isSelected
+                                    role = Role.DropdownList
+                                },
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            Text(
+                                getDisplayName(option),
+                                style = Typography.Body.RegularMl,
+                                color = if(isSelected) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -1083,7 +1218,7 @@ fun PrimarySettingToggleDataStoreItem(
 
     Box(Modifier.padding(24.dp)) {
         Surface(
-            shape = RoundedCornerShape(48.dp),
+            shape = RoundedCornerShape(SettingsRadius.Sheet),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier = Modifier.clearAndSetSemantics {
                 this.text = AnnotatedString(title)

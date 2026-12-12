@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import org.futo.inputmethod.latin.R
+import org.futo.inputmethod.latin.uix.settings.SettingsRadius
 import org.futo.inputmethod.latin.settings.LongPressKeySettings
 import org.futo.inputmethod.latin.uix.PreferenceUtils
 import org.futo.inputmethod.latin.uix.settings.BottomSpacer
@@ -75,7 +76,7 @@ fun CustomLongPressScreen(navController: NavHostController = rememberNavControll
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     stringResource(R.string.custom_long_press_add),
-                    style = Typography.Heading.RegularMl,
+                    style = Typography.Body.MediumMl,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -84,7 +85,7 @@ fun CustomLongPressScreen(navController: NavHostController = rememberNavControll
                         onValueChange = { keyText = it.take(3) },
                         singleLine = true,
                         label = { Text(stringResource(R.string.custom_long_press_key)) },
-                        shape = RoundedCornerShape(24.dp),
+                        shape = RoundedCornerShape(SettingsRadius.Large),
                         colors = fieldColors,
                         modifier = Modifier.width(96.dp)
                     )
@@ -94,14 +95,14 @@ fun CustomLongPressScreen(navController: NavHostController = rememberNavControll
                         singleLine = true,
                         label = { Text(stringResource(R.string.custom_long_press_symbols)) },
                         placeholder = { Text("$ ₽ €") },
-                        shape = RoundedCornerShape(24.dp),
+                        shape = RoundedCornerShape(SettingsRadius.Large),
                         colors = fieldColors,
                         modifier = Modifier.weight(1.0f)
                     )
                 }
                 Button(
                     enabled = keyText.isNotBlank() && symbolsText.isNotBlank(),
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(SettingsRadius.Large),
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
                         val symbols = LongPressKeySettings.splitSymbols(symbolsText)

@@ -25,7 +25,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -67,6 +67,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.futo.inputmethod.latin.BuildConfig
 import org.futo.inputmethod.latin.R
+import org.futo.inputmethod.latin.uix.settings.SettingsRadius
 import org.futo.inputmethod.latin.uix.SettingsKey
 import org.futo.inputmethod.latin.uix.getSetting
 import org.futo.inputmethod.latin.uix.setSetting
@@ -253,12 +254,12 @@ fun UnpaidNotice(openMenu: () -> Unit = { }) {
         ) {
             TextButton(
                 onClick = openMenu,
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = MaterialTheme.colorScheme.outlineVariant
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(stringResource(R.string.payment_screen_more_options), color = MaterialTheme.colorScheme.primary)
+                Text(stringResource(R.string.payment_screen_more_options))
             }
 
             Button(onClick = openMenu, modifier = Modifier.fillMaxWidth()) {
@@ -388,11 +389,10 @@ fun PaymentSurface(isPrimary: Boolean, onClick: (() -> Unit)? = null, content: @
 
     Box(modifier = Modifier
         .fillMaxWidth()
-        .padding(horizontal = 32.dp), contentAlignment = Center) {
+        .padding(horizontal = 16.dp), contentAlignment = Center) {
         Surface(
             color = containerColor,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(SettingsRadius.Card),
             modifier = Modifier
                 .let {
                     if (onClick != null) {
@@ -527,19 +527,16 @@ fun PaymentScreen(
                     ParagraphText(it = stringResource(R.string.payment_screen_already_paid_body))
                 }
 
-                OutlinedButton(
+                Button(
                     onClick = {
                         navController.navigate("alreadyPaid")
-                    }, colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = MaterialTheme.colorScheme.outlineVariant
-                    ), modifier = Modifier
-                        .fillMaxWidth()
+                    },
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         stringResource(
                             R.string.payment_screen_already_paid_button
                         ),
-                        color = MaterialTheme.colorScheme.primary,
                         style = Typography.Body.Medium
                     )
                 }
@@ -576,7 +573,7 @@ fun PaymentScreen(
 
                         val coroutineScope = rememberCoroutineScope()
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                            OutlinedButton(
+                            Button(
                                 onClick = {
                                     coroutineScope.launch {
                                         pushNoticeReminderTime(
@@ -586,15 +583,11 @@ fun PaymentScreen(
                                     }
                                     onExit()
                                 },
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = MaterialTheme.colorScheme.outlineVariant
-                                ),
                                 modifier = Modifier
                                     .fillMaxWidth()
                             ) {
                                 Text(
                                     stringResource(R.string.payment_screen_set_reminder_setter_confirm),
-                                    color = MaterialTheme.colorScheme.primary,
                                     style = Typography.Body.Medium
                                 )
                             }
@@ -689,20 +682,20 @@ fun AlreadyPaidDialog(navController: NavHostController) {
             navController.navigateUp()
         },
         confirmButton = {
-            OutlinedButton(onClick = {
+            FilledTonalButton(onClick = {
                 context.setSettingBlocking(IS_ALREADY_PAID.key, true)
                 navController.navigateUp()
                 navController.navigateUp()
                 navController.navigate("paid", NavOptions.Builder().setLaunchSingleTop(true).build())
             }) {
-                Text(stringResource(R.string.payment_screen_already_paid_confirmation_confirm), color = MaterialTheme.colorScheme.primary, style = Typography.Body.Medium)
+                Text(stringResource(R.string.payment_screen_already_paid_confirmation_confirm), style = Typography.Body.Medium)
             }
         },
         dismissButton = {
             TextButton(onClick = {
                 navController.navigateUp()
             }) {
-                Text(stringResource(R.string.payment_screen_already_paid_confirmation_cancel), color = MaterialTheme.colorScheme.primary, style = Typography.Body.Medium)
+                Text(stringResource(R.string.payment_screen_already_paid_confirmation_cancel), color = MaterialTheme.colorScheme.onPrimaryContainer, style = Typography.Body.Medium)
             }
         }
     )

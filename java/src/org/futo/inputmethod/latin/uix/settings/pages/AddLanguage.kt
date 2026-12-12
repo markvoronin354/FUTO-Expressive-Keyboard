@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import org.futo.inputmethod.latin.R
+import org.futo.inputmethod.latin.uix.settings.SettingsRadius
 import org.futo.inputmethod.latin.Subtypes
 import org.futo.inputmethod.latin.uix.KeyboardLayoutPreview
 import org.futo.inputmethod.latin.uix.SettingsTextEdit
@@ -118,7 +119,7 @@ fun LayoutPreview(name: String, locale: Locale, onClick: () -> Unit) {
             .border(
                 1.dp,
                 MaterialTheme.colorScheme.outlineVariant,
-                RoundedCornerShape(8.dp)
+                RoundedCornerShape(SettingsRadius.Small)
             )
             .clickable { onClick() }) {
         Column(

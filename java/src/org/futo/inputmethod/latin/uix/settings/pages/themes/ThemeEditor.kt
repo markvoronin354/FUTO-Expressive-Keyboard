@@ -74,6 +74,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.futo.inputmethod.latin.R
+import org.futo.inputmethod.latin.uix.settings.SettingsRadius
 import org.futo.inputmethod.latin.RichInputMethodManager
 import org.futo.inputmethod.latin.SuggestedWords
 import org.futo.inputmethod.latin.uix.ActionBar
@@ -608,7 +609,7 @@ internal fun ThemeEditor(
 
                     activeTool?.tool?.invoke()
 
-                    FlowRow(Modifier.background(Color.Black, RoundedCornerShape(16.dp)).padding(8.dp).height(48.dp)) {
+                    FlowRow(Modifier.background(Color.Black, RoundedCornerShape(SettingsRadius.Medium)).padding(8.dp).height(48.dp)) {
                         var toolEndReached = false
                         tools.forEach {
                             if(it.tool == null && !toolEndReached) {

@@ -44,6 +44,22 @@ import androidx.compose.ui.unit.dp
 import org.futo.inputmethod.latin.uix.theme.accentShapeOrNull
 import org.futo.inputmethod.latin.uix.theme.expressiveShapeBackground
 
+/** The corner radii used across the settings app. Use one of these rather than a new number. */
+object SettingsRadius {
+    /** Rows inside a group, and the small keys in previews. */
+    val Inner = 4.dp
+    /** Swatches and other small selectable things. */
+    val Small = 12.dp
+    /** Buttons and options sitting inside a card. */
+    val Medium = 16.dp
+    /** Cards, groups of rows, tiles. */
+    val Card = 24.dp
+    /** Text fields, large buttons, dialogs, and the corner of a pressed card. */
+    val Large = 28.dp
+    /** Big pill surfaces. */
+    val Sheet = 48.dp
+}
+
 /** True while composing inside a [SettingsGroup]; rows then use the small inner corner radius. */
 val LocalSettingsInGroup = compositionLocalOf { false }
 
@@ -68,7 +84,7 @@ fun SettingsGroup(modifier: Modifier = Modifier, content: @Composable ColumnScop
             modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 4.dp)
-                .clip(RoundedCornerShape(24.dp)),
+                .clip(RoundedCornerShape(SettingsRadius.Card)),
             verticalArrangement = Arrangement.spacedBy(2.dp),
             content = content
         )
@@ -100,9 +116,10 @@ fun SettingsCard(
     val inGroup = LocalSettingsInGroup.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val rest = if (inGroup) 4.dp else 18.dp
+    // A lone card matches the outer corners of a group; rows inside a group are nearly square
+    val rest = if (inGroup) SettingsRadius.Inner else SettingsRadius.Card
     val corner = animateDpAsState(
-        if (pressed && onClick != null) 26.dp else rest,
+        if (pressed && onClick != null) SettingsRadius.Large else rest,
         spring(dampingRatio = 0.6f, stiffness = 700f),
         label = "settingsCorner"
     )

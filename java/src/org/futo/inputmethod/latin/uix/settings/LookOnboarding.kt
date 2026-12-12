@@ -98,7 +98,7 @@ fun LookOnboarding(onDone: () -> Unit) {
         ) {
             Button(
                 onClick = onDone,
-                shape = RoundedCornerShape(28.dp),
+                shape = RoundedCornerShape(SettingsRadius.Large),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
             ) {
                 Text(stringResource(R.string.look_onboarding_continue), fontWeight = FontWeight.Bold)

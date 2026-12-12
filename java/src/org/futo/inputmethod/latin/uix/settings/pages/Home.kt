@@ -35,6 +35,7 @@ import androidx.navigation.compose.rememberNavController
 import org.futo.inputmethod.latin.ATLCompat
 import org.futo.inputmethod.latin.BuildConfig
 import org.futo.inputmethod.latin.R
+import org.futo.inputmethod.latin.uix.settings.SettingsRadius
 import org.futo.inputmethod.latin.uix.LocalNavController
 import org.futo.inputmethod.latin.uix.SYSTEM_VOICE_INPUT_PACKAGE
 import org.futo.inputmethod.latin.uix.TextEditPopupActivity
@@ -247,7 +248,7 @@ fun HomeScreen(navController: NavHostController = rememberNavController()) {
                 )
                 context.startActivity(intent)
             },
-            shape = RoundedCornerShape(28.dp),
+            shape = RoundedCornerShape(SettingsRadius.Large),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).heightIn(min = 56.dp)
         ) {
             Text(stringResource(R.string.settings_try_typing_here), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)

@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import org.futo.inputmethod.latin.R
+import org.futo.inputmethod.latin.uix.settings.SettingsRadius
 import org.futo.inputmethod.latin.uix.settings.BottomSpacer
 import org.futo.inputmethod.latin.uix.settings.NavigationItem
 import org.futo.inputmethod.latin.uix.settings.NavigationItemStyle
@@ -143,7 +144,7 @@ fun CreditCategorySection(
     Surface(
         color = color,
         modifier = Modifier.widthIn(200.dp, 360.dp),
-        shape = RoundedCornerShape(24.dp)
+        shape = RoundedCornerShape(SettingsRadius.Card)
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.height(55.dp), contentAlignment = Alignment.Center) {

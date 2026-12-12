@@ -45,7 +45,7 @@ class VoiceInputSwitchActivity : ComponentActivity() {
             DataStoreCacheProvider {
                 UixThemeAuto {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Surface(Modifier.width(380.dp).height(240.dp).padding(8.dp), shape = RoundedCornerShape(16.dp)) {
+                        Surface(Modifier.width(380.dp).height(240.dp).padding(8.dp), shape = RoundedCornerShape(SettingsRadius.Medium)) {
                             Column(Modifier.padding(8.dp)) {
                                 Text(stringResource(R.string.voice_input_settings_backend_system_confirm, label.value))
 
