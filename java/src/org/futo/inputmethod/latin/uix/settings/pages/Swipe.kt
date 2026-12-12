@@ -36,6 +36,7 @@ import org.futo.inputmethod.latin.uix.settings.DropDownPickerSettingItem
 import org.futo.inputmethod.latin.uix.settings.useSharedPrefsBool
 import org.futo.inputmethod.latin.DisplayTop4Setting
 import org.futo.inputmethod.latin.R
+import org.futo.inputmethod.latin.uix.settings.SettingsRadius
 import org.futo.inputmethod.latin.RichInputMethodSubtype
 import org.futo.inputmethod.latin.Subtypes
 import org.futo.inputmethod.latin.SubtypesSetting
@@ -96,10 +97,12 @@ private fun RowScope.PreviewSuggestionItem(word: String, isAutocorrect: Boolean)
 
 @Composable
 private fun PreviewSuggestions(word1: String, word2: String, word3: String, isAlt: Boolean) {
-    Row(Modifier.fillMaxWidth().background(
-        LocalKeyboardScheme.current.keyboardSurfaceDim, RoundedCornerShape(4.dp)
+    // Fixed height: AutoFitText is a Canvas with no intrinsic height, so inside the settings row
+    // (measured with IntrinsicSize.Min) the bar would collapse and the words would spill below it.
+    Row(Modifier.fillMaxWidth().height(44.dp).background(
+        LocalKeyboardScheme.current.keyboardSurfaceDim, RoundedCornerShape(SettingsRadius.Inner)
     ).border(
-        Dp.Hairline, LocalKeyboardScheme.current.outline.copy(alpha=0.3f), RoundedCornerShape(4.dp)
+        Dp.Hairline, LocalKeyboardScheme.current.outline.copy(alpha=0.3f), RoundedCornerShape(SettingsRadius.Inner)
     ).padding(4.dp))  {
         PreviewSuggestionItem(word1, false)
         SuggestionSeparator()

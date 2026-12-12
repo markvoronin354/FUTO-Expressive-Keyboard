@@ -3,7 +3,6 @@ package org.futo.inputmethod.latin.uix.settings.pages
 import android.content.Context
 import android.media.AudioManager
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,7 +40,6 @@ import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -137,6 +135,8 @@ import org.futo.inputmethod.latin.uix.settings.UserSetting
 import org.futo.inputmethod.latin.uix.settings.UserSettingsMenu
 import org.futo.inputmethod.latin.uix.settings.render
 import org.futo.inputmethod.latin.uix.settings.useDataStore
+import org.futo.inputmethod.latin.uix.theme.PopupAnimation
+import org.futo.inputmethod.latin.uix.theme.PopupAnimationSetting
 import org.futo.inputmethod.latin.uix.settings.useDataStoreValue
 import org.futo.inputmethod.latin.uix.settings.useSharedPrefsBool
 import org.futo.inputmethod.latin.uix.settings.useSharedPrefsInt
@@ -146,6 +146,7 @@ import org.futo.inputmethod.latin.uix.settings.userSettingNavigationItem
 import org.futo.inputmethod.latin.uix.settings.userSettingToggleDataStore
 import org.futo.inputmethod.latin.uix.settings.userSettingToggleSharedPrefs
 import org.futo.inputmethod.latin.uix.theme.Typography
+import org.futo.inputmethod.latin.uix.theme.selector.KeyAnimationSpeedSlider
 import org.futo.inputmethod.latin.uix.theme.selector.KeyCornersSlider
 import org.futo.inputmethod.v2keyboard.KeyboardSettings
 import kotlin.math.absoluteValue
@@ -178,8 +179,7 @@ val ResizeMenuLite = UserSettingsMenu(
     settings = listOf(
         userSettingNavigationItem(
             title = R.string.size_settings_reset,
-            subtitle = R.string.size_settings_reset_subtitle,
-            style = NavigationItemStyle.Misc,
+            style = NavigationItemStyle.MiscNoArrow,
             icon = R.drawable.close,
             navigate = { nav ->
                 KeyboardSettings.values.forEach {
@@ -225,13 +225,13 @@ fun ResizeScreen(navController: NavHostController = rememberNavController()) {
 
                 Text(
                     buildAnnotatedString {
-                        append(stringResource(R.string.size_settings_keyboard_modes_tip))
-                        append(" ")
-                        appendInlineContent("icon")
+                        append(stringResource(R.string.size_settings_resize_tip))
                         appendLine()
                         append(stringResource(R.string.size_settings_keyboard_modes_portrait_landscape_tip))
                         appendLine()
-                        append(stringResource(R.string.size_settings_resize_tip))
+                        append(stringResource(R.string.size_settings_keyboard_modes_tip))
+                        append(" ")
+                        appendInlineContent("icon")
                     },
                     style = Typography.Body.MediumMl,
                     color = LocalContentColor.current,
@@ -400,9 +400,10 @@ private fun DraggableSettingItem(idx: Int, item: LongPressKey, moveItem: (LongPr
         modifier = semantics
             .onSizeChanged { size -> height.intValue = size.height }
             .let { modifier ->
+                // The row draws its own rounded card, so no background here: one would fill the
+                // full width, outside the card's rounded corners.
                 if (!dragging.value) {
                     modifier
-                        .background(LocalKeyboardScheme.current.surfaceTint.copy(alpha = if(idx % 2 == 0) 0.02f else 0.06f))
                 } else {
                     modifier
                         .zIndex(10.0f)
@@ -414,11 +415,9 @@ private fun DraggableSettingItem(idx: Int, item: LongPressKey, moveItem: (LongPr
                                 else if (shouldClampUpper && it > 0.0f) 0.0f
                                 else it
                             }
+                            scaleX = 1.03f
+                            scaleY = 1.03f
                         }
-                        .background(
-                            LocalKeyboardScheme.current.surfaceTint.copy(alpha = 0.2f)
-                                .compositeOver(LocalKeyboardScheme.current.background)
-                        )
                 }
             }
     ) {
@@ -433,7 +432,7 @@ private fun DraggableSettingItem(idx: Int, item: LongPressKey, moveItem: (LongPr
 private fun LongPressKeyLayoutEditor(context: Context, setting: DataStoreItem<String>) {
     val resources = LocalResources.current
     Row(Modifier.padding(16.dp)) {
-        Text(stringResource(R.string.morekey_settings_layout), style = Typography.Heading.Medium, modifier = Modifier
+        Text(stringResource(R.string.morekey_settings_layout), style = Typography.Body.MediumMl, modifier = Modifier
             .align(CenterVertically)
             .weight(1.0f))
 
@@ -562,8 +561,7 @@ val LongPressMenu = UserSettingsMenu(
             title = R.string.custom_long_press_title,
             subtitle = R.string.custom_long_press_subtitle,
             style = NavigationItemStyle.Misc,
-            navigateTo = "customLongPress",
-            icon = R.drawable.arrow_up
+            navigateTo = "customLongPress"
         ),
         userSettingToggleDataStore(
             title = R.string.morekey_settings_show_hints,
@@ -582,7 +580,6 @@ val LongPressMenu = UserSettingsMenu(
             val resources = LocalResources.current
             SettingSliderSharedPrefsInt(
                 title = stringResource(R.string.morekey_settings_duration),
-                subtitle = stringResource(R.string.morekey_settings_duration_subtitle),
                 key = Settings.PREF_KEY_LONGPRESS_TIMEOUT,
                 default = 300,
                 range = 100.0f..700.0f,
@@ -680,12 +677,42 @@ private fun AutoSpacesSetting() {
         },
         getDisplayName = {
             autoSpaceModes[it] ?: "?"
-        },
-        icon = {
-            Icon(painterResource(R.drawable.space), contentDescription = null)
         }
     )
 }
+
+val KeyPopupSettingMenu = UserSettingsMenu(
+    title = R.string.popup_on_keypress,
+    navPath = "keyPopup", registerNavPath = true,
+    settings = listOf(
+        userSettingDecorationOnly {
+            PrimarySettingToggleDataStoreItem(
+                stringResource(R.string.popup_on_keypress),
+                useSharedPrefsBool(Settings.PREF_POPUP_ON, booleanResource(R.bool.config_default_key_preview_popup))
+            )
+        },
+
+        UserSetting(
+            name = R.string.theme_settings_popup_animation,
+            ownSection = true,
+            visibilityCheck = {
+                useSharedPrefsBool(Settings.PREF_POPUP_ON, booleanResource(R.bool.config_default_key_preview_popup)).value
+            }
+        ) {
+            SettingRadio(
+                title = stringResource(R.string.theme_settings_popup_animation),
+                options = PopupAnimation.entries.map { it.name },
+                optionNames = PopupAnimation.entries.map { stringResource(it.title) },
+                setting = useDataStore(PopupAnimationSetting),
+            )
+        },
+
+        // Also drives the key press animation, so it stays available with popups off
+        UserSetting(name = R.string.theme_settings_animation_speed, ownSection = true) {
+            KeyAnimationSpeedSlider()
+        },
+    )
+)
 
 val NumberRowSettingMenu = UserSettingsMenu(
     title = R.string.keyboard_settings_number_row_title,
@@ -800,44 +827,11 @@ val NumberRowSettingMenu = UserSettingsMenu(
     )
 )
 
-val KeyboardSettingsMenu = UserSettingsMenu(
-    title = R.string.keyboard_settings_title,
-    navPath = "keyboard", registerNavPath = true,
+/** Sub-page of [KeyboardSettingsMenu]: the sliders for key and row sizes. */
+val SizeSpacingMenu = UserSettingsMenu(
+    title = R.string.settings_section_size_spacing,
+    navPath = "sizeSpacing", registerNavPath = true,
     settings = listOf(
-        userSettingSection(R.string.settings_section_layout),
-        userSettingNavigationItem(
-            title = R.string.size_settings_title,
-            subtitle = R.string.size_settings_subtitle2,
-            style = NavigationItemStyle.Misc,
-            navigateTo = "resize",
-            icon = R.drawable.maximize
-        ),
-        userSettingToggleSharedPrefs(
-            title = R.string.keyboard_settings_show_number_row,
-            subtitle = R.string.keyboard_settings_show_number_row_subtitle,
-            key = Settings.PREF_ENABLE_NUMBER_ROW,
-            default = {false},
-            icon = { Text("123", style = Typography.Body.MediumMl, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f),
-                modifier = Modifier.clearAndSetSemantics{}) },
-            submenu = NumberRowSettingMenu.navPath
-        ),
-        userSettingToggleSharedPrefs(
-            title = R.string.keyboard_settings_show_arrow_row,
-            subtitle = R.string.keyboard_settings_show_arrow_row_subtitle,
-            key = Settings.PREF_ENABLE_ARROW_ROW,
-            default = {false},
-            icon = {
-                Icon(painterResource(id = R.drawable.direction_arrows), contentDescription = null)
-            }
-        ),
-        userSettingToggleSharedPrefs(
-            title = R.string.keyboard_settings_period_key,
-            subtitle = R.string.keyboard_settings_period_key_subtitle2,
-            key = Settings.PREF_ENABLE_ALT_PERIOD_KEY,
-            default = {false},
-        ),
-
-        userSettingSection(R.string.settings_section_size_spacing),
         UserSetting(
             name = R.string.space_bar_width_setting,
             subtitle = R.string.space_bar_width_setting_subtitle,
@@ -880,7 +874,6 @@ val KeyboardSettingsMenu = UserSettingsMenu(
                     hardRange = 0.0f..300.0f,
                     transform = { (it / 10.0f).roundToInt() * 10 },
                     indicator = { "$it%" },
-                    subtitle = stringResource(R.string.row_spacing_setting_subtitle),
                 )
             }
         ),
@@ -895,7 +888,6 @@ val KeyboardSettingsMenu = UserSettingsMenu(
                     hardRange = 0.0f..200.0f,
                     transform = { (it / 10.0f).roundToInt() * 10 },
                     indicator = { "$it%" },
-                    subtitle = stringResource(R.string.key_gap_setting_subtitle),
                 )
             }
         ),
@@ -904,20 +896,51 @@ val KeyboardSettingsMenu = UserSettingsMenu(
             name = R.string.theme_settings_key_corners,
             subtitle = R.string.theme_settings_key_corners_subtitle,
             component = { KeyCornersSlider() }
+        )
+    )
+)
+
+val KeyboardSettingsMenu = UserSettingsMenu(
+    title = R.string.keyboard_settings_title,
+    navPath = "keyboard", registerNavPath = true,
+    settings = listOf(
+        userSettingSection(R.string.settings_section_layout),
+        userSettingNavigationItem(
+            title = R.string.size_settings_title,
+            style = NavigationItemStyle.Misc,
+            navigateTo = "resize"
+        ),
+        userSettingNavigationItem(
+            title = R.string.settings_section_size_spacing,
+            style = NavigationItemStyle.Misc,
+            navigateTo = SizeSpacingMenu.navPath
+        ),
+        userSettingToggleSharedPrefs(
+            title = R.string.keyboard_settings_show_number_row,
+            key = Settings.PREF_ENABLE_NUMBER_ROW,
+            default = {false},
+            submenu = NumberRowSettingMenu.navPath
+        ),
+        userSettingToggleSharedPrefs(
+            title = R.string.keyboard_settings_show_arrow_row,
+            subtitle = R.string.keyboard_settings_show_arrow_row_subtitle,
+            key = Settings.PREF_ENABLE_ARROW_ROW,
+            default = {false}
+        ),
+        userSettingToggleSharedPrefs(
+            title = R.string.keyboard_settings_period_key,
+            subtitle = R.string.keyboard_settings_period_key_subtitle2,
+            key = Settings.PREF_ENABLE_ALT_PERIOD_KEY,
+            default = {false},
         ),
 
         userSettingSection(R.string.settings_section_suggestion_bar),
         userSettingToggleDataStore(
             title = R.string.keyboard_settings_show_suggestion_row,
-            subtitle = R.string.keyboard_settings_show_suggestion_row_subtitle,
-            setting = ActionBarDisplayedSetting,
-            icon = {
-                Icon(painterResource(id = R.drawable.more_horizontal), contentDescription = null)
-            }
+            setting = ActionBarDisplayedSetting
         ),
         userSettingToggleDataStore(
             title = R.string.expressive_header_title,
-            subtitle = R.string.expressive_header_subtitle,
             setting = ExpressiveHeaderSetting,
         ).copy(visibilityCheck = { useDataStoreValue(ActionBarDisplayedSetting) }),
         userSettingToggleDataStore(
@@ -938,10 +961,8 @@ val KeyboardSettingsMenu = UserSettingsMenu(
         userSettingSection(R.string.settings_section_more),
         userSettingNavigationItem(
             title = R.string.morekey_settings_title,
-            subtitle = R.string.keys_and_gestures_subtitle,
             style = NavigationItemStyle.Misc,
-            navigateTo = "longPress",
-            icon = R.drawable.arrow_up
+            navigateTo = "longPress"
         ),
         userSettingToggleDataStore(
             title = R.string.keyboard_settings_hide_when_hardware_keyboard_is_connected,
@@ -965,35 +986,23 @@ val TypingSettingsMenu = UserSettingsMenu(
             title = R.string.auto_cap,
             subtitle = R.string.auto_cap_summary,
             key = Settings.PREF_AUTO_CAP,
-            default = {true},
-            icon = {
-                Text("Aa", style = Typography.Body.MediumMl, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f))
-            }
+            default = {true}
         ),
         userSettingToggleSharedPrefs(
             title = R.string.use_double_space_period,
             subtitle = R.string.use_double_space_period_summary,
             key = Settings.PREF_KEY_USE_DOUBLE_SPACE_PERIOD,
-            default = {true},
-            icon = {
-                Text(".", style = Typography.Body.MediumMl, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f))
-            }
+            default = {true}
         ),
         userSettingToggleDataStore(
             title = R.string.dash_merge_title,
             subtitle = R.string.dash_merge_subtitle,
-            setting = DashMergeSetting,
-            icon = {
-                Text("—", style = Typography.Body.MediumMl, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f))
-            }
+            setting = DashMergeSetting
         ),
         userSettingToggleDataStore(
             title = R.string.inline_calculator_title,
             subtitle = R.string.inline_calculator_subtitle,
-            setting = InlineCalculatorSetting,
-            icon = {
-                Text("=", style = Typography.Body.MediumMl, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f))
-            }
+            setting = InlineCalculatorSetting
         ),
         userSettingSection(R.string.morekey_settings_backspace_title),
         UserSetting(name = R.string.morekey_settings_backspace_hold_delete_words) {
@@ -1049,7 +1058,8 @@ val TypingSettingsMenu = UserSettingsMenu(
         userSettingToggleSharedPrefs(
             title = R.string.popup_on_keypress,
             key = Settings.PREF_POPUP_ON,
-            default = {booleanResource(R.bool.config_default_key_preview_popup)}
+            default = {booleanResource(R.bool.config_default_key_preview_popup)},
+            submenu = KeyPopupSettingMenu.navPath
         ),
         userSettingToggleSharedPrefs(
             title = R.string.vibrate_on_keypress,

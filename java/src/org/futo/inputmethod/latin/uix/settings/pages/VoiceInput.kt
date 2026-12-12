@@ -151,6 +151,7 @@ val VoiceInputMenu = UserSettingsMenu(
 
         userSettingToggleDataStore(
             title = R.string.voice_input_settings_suppress_symbols,
+            subtitle = R.string.voice_input_settings_suppress_symbols_subtitle,
             setting = DISALLOW_SYMBOLS
         ).copy(visibilityCheck = visibilityCheckNotSystemVoiceInput),
 

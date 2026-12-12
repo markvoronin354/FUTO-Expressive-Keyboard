@@ -421,7 +421,7 @@
     <string name="morekey_settings_disable">Deactivate</string>
     <string name="morekey_settings_keys">Long-Press Keys</string>
     <string name="morekey_settings_show_hints">Show hints</string>
-    <string name="morekey_settings_show_hints_subtitle">Display a small hint on each key, showing the primary long-press key</string>
+    <string name="morekey_settings_show_hints_subtitle">A small hint of the first long-press key</string>
     <string name="morekey_settings_show_hints_tags">additional characters, alt keys, symbols, popup keys</string>
     <string name="morekey_settings_duration">Long Press Duration</string>
     <string name="morekey_settings_duration_subtitle">How long a key needs to be pressed to be considered a long-press</string>
@@ -481,15 +481,15 @@
     <string name="keyboard_settings_show_number_row">Show Number Row</string>
     <string name="keyboard_settings_show_number_row_subtitle">When active, the number row is shown on top of the keyboard on supported layouts</string>
     <string name="keyboard_settings_show_arrow_row">Show Arrow Keys</string>
-    <string name="keyboard_settings_show_arrow_row_subtitle">When active, the arrow keys row is shown on the bottom of the keyboard</string>
+    <string name="keyboard_settings_show_arrow_row_subtitle">Arrow keys row at the bottom</string>
     <string name="keyboard_settings_extra_layouts">Additional Layouts</string>
     <string name="keyboard_settings_extra_layouts_subtitle">Configure additional layouts in the languages screen</string>
     <string name="keyboard_settings_show_suggestion_row">Show action/suggestions bar</string>
     <string name="keyboard_settings_show_suggestion_row_subtitle">Show the bar containing suggestions. Recommended to keep enabled</string>
     <string name="keyboard_settings_inline_autofill">Inline autofill</string>
-    <string name="keyboard_settings_inline_autofill_subtitle">Display password manager autofill and auto-reply suggestions (provided by app) in suggestion bar</string>
+    <string name="keyboard_settings_inline_autofill_subtitle">Password manager and reply suggestions in the bar</string>
     <string name="keyboard_settings_period_key">Quick period key</string>
-    <string name="keyboard_settings_period_key_subtitle2">Replaces the layout of long-pressed period key with a flickable layout: ! , . ?</string>
+    <string name="keyboard_settings_period_key_subtitle2">Flick the period key for ! , . ?</string>
 
     <string name="keyboard_settings_number_row_title">Number row</string>
     <string name="keyboard_settings_number_row_style">Number row style</string>
@@ -539,11 +539,12 @@
     <string name="row_spacing_setting">Space between rows</string>
     <string name="row_spacing_setting_subtitle">Shows up the next time the keyboard opens. Rows get less tall when the space grows.</string>
     <string name="theme_settings_key_corners">Key corner roundness</string>
-    <string name="theme_settings_key_corners_subtitle">0% is square, 100% is the theme\'s own roundness, more is rounder</string>
+    <string name="theme_settings_key_corners_subtitle">100% is the theme\'s own roundness</string>
 
     <!-- Section labels in settings -->
     <string name="settings_section_layout">Layout</string>
     <string name="settings_section_size_spacing">Size and spacing</string>
+    <string name="size_spacing_subtitle">Space bar and Enter width, row and key spacing, key roundness</string>
     <string name="settings_section_suggestion_bar">Suggestion bar</string>
     <string name="settings_section_more">More</string>
     <string name="settings_section_text_entry">Text entry</string>
@@ -564,11 +565,11 @@
 
     <!-- Space bar width -->
     <string name="space_bar_width_setting">Space bar width</string>
-    <string name="space_bar_width_setting_subtitle">The other keys in the bottom row take up or give back the difference. Not used with a split keyboard.</string>
+    <string name="space_bar_width_setting_subtitle">Not used with a split keyboard</string>
 
     <!-- Look and layout -->
     <string name="enter_width_setting">Enter key width</string>
-    <string name="enter_width_setting_subtitle">The space bar gives up the difference. Not used with a split keyboard.</string>
+    <string name="enter_width_setting_subtitle">Not used with a split keyboard</string>
     <string name="number_row_height_setting">Number row height</string>
     <string name="emoji_return_to_letters_setting">Return to letters after an emoji</string>
     <string name="emoji_size_setting">Emoji size</string>
@@ -922,7 +923,7 @@ Default is %1$s</string>
     <string name="swipe_undo_redo_title">Swipe sideways to undo</string>
     <string name="swipe_undo_redo_subtitle">Swipe left on the suggestion bar to undo, right to redo</string>
     <string name="drag_selected_text_title">Drag selected text</string>
-    <string name="drag_selected_text_subtitle">With text selected, sliding on the space bar moves the text instead of the cursor</string>
+    <string name="drag_selected_text_subtitle">Slide on the space bar to move selected text</string>
     <string name="quick_clip_paste_password">Paste password</string>
     <string name="quick_clip_dismiss">Dismiss</string>
     <string name="action_clipboard_manager_settings_compact_paste">Compact paste button while typing</string>
@@ -953,7 +954,7 @@ Default is %1$s</string>
     <string name="space_line_speed_title">Cursor speed up and down</string>
     <string name="enter_and_language_keys_title">Enter and language keys</string>
     <string name="hold_enter_send_title">Hold Enter to send</string>
-    <string name="hold_enter_send_subtitle">In apps with a Send button. Elsewhere holding Enter opens its usual popup</string>
+    <string name="hold_enter_send_subtitle">Only in apps with a Send button</string>
     <string name="language_key_hold_title">Hold the language key</string>
     <string name="language_key_hold_same_as_space">Same as the space bar</string>
     <string name="language_key_hold_picker">Switch language</string>
