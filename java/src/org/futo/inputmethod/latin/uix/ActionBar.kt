@@ -124,6 +124,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.AnnotatedString
@@ -1111,6 +1112,11 @@ private fun HeaderActionButtonSurface(
     val fgCol = if (morphing) scheme.onPrimary
         else if (accentShape != null) scheme.onPrimaryContainer else scheme.onKeyboardContainer
     val radiusPx = with(LocalDensity.current) { (sizeDp / 2f).toPx() }
+    val voiceStateLabel = when {
+        voiceProcessing -> stringResource(R.string.voice_input_state_processing)
+        morphing -> stringResource(R.string.voice_input_state_recording)
+        else -> null
+    }
     val pressScale by animateFloatAsState(
         if (pressed) 0.86f else 1f,
         spring(dampingRatio = 0.45f, stiffness = 600f * animSpeed),
@@ -1153,7 +1159,8 @@ private fun HeaderActionButtonSurface(
                 onClickLabel = contentDescription,
                 onLongClick = onLongClick,
                 onClick = onClick
-            ),
+            )
+            .semantics { voiceStateLabel?.let { stateDescription = it } },
         contentAlignment = Center
     ) {
         if (voiceProcessing) {

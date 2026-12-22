@@ -131,6 +131,8 @@ import org.futo.inputmethod.latin.SupportsNavbarExtension
 import org.futo.inputmethod.latin.common.Constants
 import org.futo.inputmethod.latin.settings.Settings
 import org.futo.inputmethod.latin.suggestions.SuggestionStripViewListener
+import org.futo.inputmethod.latin.uix.actions.InlineVoiceInput
+import org.futo.inputmethod.latin.uix.actions.VoiceInputPersistentState
 import org.futo.inputmethod.latin.uix.actions.ActionEditor
 import org.futo.inputmethod.latin.uix.actions.ActionRegistry
 import org.futo.inputmethod.latin.uix.actions.AllActions
@@ -704,7 +706,7 @@ class UixManager(private val latinIME: LatinIME) {
         if (persistentStates[action] == null) {
             persistentStates[action] = action.persistentState?.let { it(keyboardManagerForAction) }
         }
-        val state = persistentStates[action] as? org.futo.inputmethod.latin.uix.actions.VoiceInputPersistentState
+        val state = persistentStates[action] as? VoiceInputPersistentState
             ?: return false
 
         val locales = keyboardManagerForAction.getActiveLocales()
@@ -712,12 +714,17 @@ class UixManager(private val latinIME: LatinIME) {
             latinIME, locales.firstOrNull() ?: java.util.Locale.ROOT
         )
 
-        return org.futo.inputmethod.latin.uix.actions.InlineVoiceInput.press(
+        return InlineVoiceInput.press(
             manager = keyboardManagerForAction,
             state = state,
             model = model,
             locales = locales,
-            openPanel = { enterActionWindowView(action) }
+            openPanel = { enterActionWindowView(action) },
+            keepScreenOn = { on ->
+                val window = latinIME.window.window
+                if (on) window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                else window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
         )
     }
 
@@ -854,7 +861,7 @@ class UixManager(private val latinIME: LatinIME) {
         assert(action.windowImpl != null)
 
         // A panel and an inline recording would fight over the microphone
-        org.futo.inputmethod.latin.uix.actions.InlineVoiceInput.cancel()
+        InlineVoiceInput.cancel()
 
         currWindowAction.value = action
 
@@ -1837,7 +1844,7 @@ class UixManager(private val latinIME: LatinIME) {
     }
 
     fun onInputFinishing() {
-        org.futo.inputmethod.latin.uix.actions.InlineVoiceInput.cancel()
+        InlineVoiceInput.cancel()
         closeActionWindow()
         languageSwitcherDialog?.dismiss()
         isShowingActionEditor.value = false
@@ -1891,7 +1898,7 @@ class UixManager(private val latinIME: LatinIME) {
                 cm?.removePrimaryClipChangedListener(clipboardListener)
             }
         }
-        org.futo.inputmethod.latin.uix.actions.InlineVoiceInput.cancel()
+        InlineVoiceInput.cancel()
         closeActionWindow()
         persistentStates.values.filterNotNull().forEach {
             it.close()

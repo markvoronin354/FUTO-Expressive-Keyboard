@@ -802,7 +802,9 @@
     <string name="voice_input_settings_autostop_vad">Auto-stop on silence</string>
     <string name="voice_input_settings_autostop_vad_subtitle">Automatically stop when silence is detected. You may need to manually stop regardless if there\'s too much background noise.</string>
     <string name="voice_input_settings_inline">Inline voice input</string>
-    <string name="voice_input_settings_inline_subtitle">The mic button records right away without opening a panel. Tap it again to insert the text, or long-press it to cancel</string>
+    <string name="voice_input_settings_inline_subtitle">The mic button records right away without opening a panel. Tap it again to insert the text, or long-press it to cancel.</string>
+    <string name="voice_input_state_recording">Recording</string>
+    <string name="voice_input_state_processing">Transcribing</string>
     <string name="voice_input_settings_animate_bubble">Animations</string>
     <string name="voice_input_settings_animate_bubble_subtitle">Display a bubble that reacts to speech</string>
     <string name="voice_input_settings_change_models">Models</string>

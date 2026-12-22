@@ -66,7 +66,8 @@ object InlineVoiceInput {
         state: VoiceInputPersistentState,
         model: ModelLoader?,
         locales: List<Locale>,
-        openPanel: () -> Unit
+        openPanel: () -> Unit,
+        keepScreenOn: (Boolean) -> Unit
     ): Boolean {
         if (session != null) {
             tapWhileActive()
@@ -75,7 +76,8 @@ object InlineVoiceInput {
 
         if (model == null) return false
 
-        session = Session(manager, state, model, locales, openPanel).also { it.begin() }
+        session = Session(manager, state, model, locales, openPanel, keepScreenOn).also { it.begin() }
+        keepScreenOn(true)
         setPhase(Phase.Starting)
         return true
     }
@@ -101,6 +103,7 @@ object InlineVoiceInput {
         val s = session ?: return
         session = null
         setPhase(Phase.Idle)
+        s.keepScreenOn(false)
         s.abort()
     }
 
@@ -108,6 +111,7 @@ object InlineVoiceInput {
         if (session === s) {
             session = null
             setPhase(Phase.Idle)
+            s.keepScreenOn(false)
         }
     }
 
@@ -116,23 +120,28 @@ object InlineVoiceInput {
         val state: VoiceInputPersistentState,
         val model: ModelLoader,
         val locales: List<Locale>,
-        val openPanel: () -> Unit
+        val openPanel: () -> Unit,
+        val keepScreenOn: (Boolean) -> Unit
     ) : RecognizerViewListener {
         private val context = manager.getContext()
         private val inputTransaction: ActionInputTransaction = manager.createInputTransaction()
 
-        private var shouldPlaySounds = false
-        private var recognizerView: RecognizerView? = null
-        private var recordingBegan = false
-        private var wasFinished = false
-        private var aborted = false
-        private var handedOver = false
+        /** Makes starting the recognizer (background thread) and aborting it (main thread) atomic. */
+        private val startLock = Any()
+
+        @Volatile private var shouldPlaySounds = false
+        @Volatile private var recognizerView: RecognizerView? = null
+        @Volatile private var recordingBegan = false
+        @Volatile private var wasFinished = false
+        @Volatile private var aborted = false
+        @Volatile private var handedOver = false
         private var initJob: Job? = null
         private var processingSince = 0L
 
         /** Keeps the decoding indicator on screen long enough to be seen, even if decoding is instant. */
         private suspend fun holdProcessingIndicator() {
-            if (phase.value != Phase.Processing) return
+            // The phase belongs to whichever session is current
+            if (session !== this || phase.value != Phase.Processing) return
             val remaining = MIN_PROCESSING_MS - (System.currentTimeMillis() - processingSince)
             if (remaining > 0) delay(remaining)
         }
@@ -157,29 +166,36 @@ object InlineVoiceInput {
                     return@launch
                 }
 
-                if (aborted) {
-                    view.cancel()
-                    return@launch
-                }
+                synchronized(startLock) {
+                    // A view that was never started holds nothing that needs releasing
+                    if (aborted) return@launch
 
-                recognizerView = view
-                view.reset()
-                view.start()
+                    recognizerView = view
+                    view.reset()
+                    view.start()
+                }
             }
         }
 
         /** The user tapped again: stop listening and decode what was said. */
         fun finish() {
+            recognizerView?.finish()
+        }
+
+        /** Listening stopped: the user tapped, silence was detected or the time limit was hit. */
+        override fun processing() {
+            if (session !== this) return
             processingSince = System.currentTimeMillis()
             setPhase(Phase.Processing)
-            recognizerView?.finish()
         }
 
         /** Throw everything away. */
         fun abort() {
-            aborted = true
-            initJob?.cancel()
-            recognizerView?.cancel()
+            synchronized(startLock) {
+                aborted = true
+                initJob?.cancel()
+                recognizerView?.cancel()
+            }
             state.modelManager.cancelAll()
             inputTransaction.cancel()
         }
@@ -189,6 +205,8 @@ object InlineVoiceInput {
             if (handedOver) return
             handedOver = true
             manager.getLifecycleScope().launch(Dispatchers.Main) {
+                // Cancelled in the meantime: don't pop the panel open
+                if (session !== this@Session) return@launch
                 abort()
                 sessionEnded(this@Session)
                 openPanel()
